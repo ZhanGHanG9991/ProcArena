@@ -1,0 +1,82 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 61,
+          "original": "### {SLOT_1}\nKind: target\n\nThe manager’s own level.",
+          "replacement": "### {SLOT_1}\nKind: target\n\nThe manager’s Alder clasp.",
+          "result_start": 10,
+          "result_end": 63
+        },
+        {
+          "surface": "slots.md",
+          "start": 2166,
+          "end": 2249,
+          "original": "### {SLOT_19}\nKind: target\n\nThe management start year on a manager-to-railway link.",
+          "replacement": "### {SLOT_19}\nKind: target\n\nThe Alder clasp on a manager-to-railway link.",
+          "result_start": 2168,
+          "result_end": 2241
+        },
+        {
+          "surface": "slots.md",
+          "start": 3891,
+          "end": 3994,
+          "original": "### {SLOT_37}\nKind: predicate\n\nManager-to-railway links whose management start year is final_stale_log.",
+          "replacement": "### {SLOT_37}\nKind: predicate\n\nManager-to-railway links in the Alder clasp.",
+          "result_start": 3883,
+          "result_end": 3958
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 251,
+          "end": 414,
+          "original": "### {SLOT_4}\nKind: predicate\n\nManager-to-railway links whose manager number is the fetched age value. If the fetched value is missing, it doesn’t pick any links.\n\n",
+          "replacement": "",
+          "result_start": 251,
+          "result_end": 251
+        },
+        {
+          "surface": "slots.md",
+          "start": 3795,
+          "end": 3883,
+          "original": "### {SLOT_36}\nKind: predicate\n\nManagers whose working-year start value is final_stale.\n\n",
+          "replacement": "",
+          "result_start": 3632,
+          "result_end": 3632
+        },
+        {
+          "surface": "prompt",
+          "start": 775,
+          "end": 807,
+          "original": "`slots.md` defines every slot.\n\n",
+          "replacement": "",
+          "result_start": 775,
+          "result_end": 775
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 3707,
+          "end": 3707,
+          "original": "",
+          "replacement": "\n\n### Note\n\n{SLOT_20} is the fourth argument.",
+          "result_start": 3707,
+          "result_end": 3752
+        }
+      ]
+    }
+  ]
+}

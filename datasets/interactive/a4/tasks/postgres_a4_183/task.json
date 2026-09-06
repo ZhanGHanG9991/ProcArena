@@ -1,0 +1,335 @@
+{
+  "task_id": "postgres_a4_183",
+  "scenario": "a4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please build the stored procedure that runs the fleet printer sustainability and consumables maintenance analysis: it cleans up old energy history, keeps emissions records aligned with active devices, refreshes consumable levels, and schedules maintenance alerts where needed.\n\nCreate procedure `sp(arg1 real, arg2 real, arg3 real)`. The first argument is for the energy-saving target, the second is for the low-consumable alert threshold, and the third is for the emissions ceiling.\n\nUse the attached `template.sql` exactly as the frame for the procedure.Don’t add, remove, reorder, or rewrite any statements, and leave all code outside the slots exactly as it is.\n\nReturn the complete stored procedure only, with no explanation or extra text.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Fallowmark protocol",
+      "aliases": [
+        "Fallowmark protocol",
+        "what does Fallowmark mean here",
+        "how does the Fallowmark protocol apply in these slots"
+      ],
+      "answer": "It is the house bundle covering these slot facts: the energy target is set from the first argument and falls back to 50.0 if it is missing; the emission ceiling is restored to 1000.0; and the final condition is true only when the low-toner count is above 0, meaning at least one low-toner maintenance entry was created.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          144
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\nKind: assignment.\n\nSet the internal energy target from the first argument. If that argument is missing, use 50.0 instead.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_9",
+          "slot:SLOT_17"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "Fallowmark protocol"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What was SLOT_2?",
+      "aliases": [
+        "What assignment belongs in SLOT_2?",
+        "How is the internal low-toner threshold initialized?",
+        "What should SLOT_2 say?"
+      ],
+      "answer": "### {SLOT_2}\nKind: assignment.\n\nSet the internal low-toner threshold from the second argument. If that argument is missing, use 20.0 instead.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_2",
+        "stage": "mask",
+        "span": [
+          115,
+          256
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_2}\nKind: assignment.\n\nSet the internal low-toner threshold from the second argument. If that argument is missing, use 20.0 instead.",
+        "unit": "slot:SLOT_2"
+      },
+      "retracted_claim": " Fill only the placeholders named in `slots.md`; that file defines every slot. "
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What was SLOT_16?",
+      "aliases": [
+        "What predicate belongs in SLOT_16?",
+        "What is the long per-consumable predicate slot?",
+        "What should SLOT_16 say?"
+      ],
+      "answer": "### {SLOT_16}\nKind: predicate.\n\nThis is the long slot. It starts by limiting the average energy-saved calculation to readings for the current printer, from this consumable's last replacement moment onward. If the consumable has no last replacement value, use '1970-01-01' for that energy cutoff.\n\nThe same per-consumable pass also needs the rest of the selected supporting values and the loop behavior. Process only printers that have a matching maker and a matching consumable, in ascending printer order and then ascending consumable order. The values used by this ordered pass are taken after the earlier energy cleanup and carbon-record insert/delete work, and before the later per-consumable writes can affect the next selected row.\n\nFor each current printer and consumable, count maintenance entries for that printer since the consumable's last replacement text, using '1970-01-01' only when that value is missing. For job totals, use the same since text and ordinary text comparison. Completed pages count only jobs with status exactly 'Completed'. Color pages add page counts only where color use is exactly 'Color' and status is exactly 'Completed'. Duplex pages add page counts only where duplex is 1 and status is exactly 'Completed'. Pending pages count only jobs with status exactly 'Pending'. Missing averages or sums become 0.\n\nDerive the consumable capacity from its capacity text. Missing or exactly empty capacity means 0. Otherwise strip everything except digits 0 through 9; if that leaves no digits, it is 0. If the resulting page capacity is not positive, use 250 pages.\n\nEquivalent pages are the completed-page total, plus another 2.0 times the completed color-page total, plus 0.5 times the pending-page total. Pending pages do not get color or duplex treatment. If the printer tray holds fewer than 200 sheets, increase the equivalent pages by 10 percent, using 1.10. Exactly 200 gets no increase. Turn equivalent pages into percent of the derived capacity using 100.0, then reduce the current consumable level by that percent, floored at 0.0.\n\nBefore the low-toner test and before the efficiency score, look at the consumable's next replacement date. If it is present, not exactly empty, and parses as a date earlier than the fleet as-of date, reduce the updated level by another 5.0 points and floor it again at 0.0. Missing or exactly empty values do not get that 5.0 point reduction.\n\nScore efficiency by giving credit for 2.0 per unit of average energy saved, 0.5 per point of updated consumable level, and 0.1 per duplex page; subtract 0.3 per maintenance entry and 0.001 per unit of printer power use. If the maker's country is exactly 'Japan', subtract another 5.0. Clamp the final score from 0.0 through 100.0.\n\nUpdate the current consumable, identified by its own consumable id, with the updated level. Its next replacement date changes only when the updated level is strictly below the low-toner threshold; then set it to the fleet as-of date plus 14 days, formatted as 'YYYY-MM-DD'. Otherwise leave that date as it was.\n\nWhen the updated level is strictly below the low-toner threshold, add one maintenance entry. Use the current next-maintenance counter as the id, the current printer as the printer, the fleet as-of date formatted as 'YYYY-MM-DD' as the maintenance date, type exactly 'Repair', description exactly 'Low toner replacement recommended for ' followed by the maker name, one space, and the printer type, cost equal to 25 percent using 0.25 but never less than 50.0, technician exactly 'Auto Dispatch', and next maintenance date equal to the fleet as-of date plus 2 days formatted as 'YYYY-MM-DD'. After inserting it, increase the next-maintenance counter by 1 and the low-toner count by 1.\n\nWhen the updated level is not below the low-toner threshold, do not add that repair entry. Instead, for existing routine maintenance entries for the same printer, set the next maintenance date to the fleet as-of date plus 90 days formatted as 'YYYY-MM-DD'. Routine means the maintenance type text is exactly 'Routine'.\n\nAfter the consumable update and maintenance action, update the current printer's carbon emission record. The emission factor becomes the remaining fraction after treating the clamped efficiency score as a percentage, using 1.0 and 100.0. Annual emissions use 0.00045 per unit of printer power, reduced by 0.00002 per unit of average energy saved, floored at 0.0, and capped at the internal emission ceiling. This carbon update happens for each processed consumable, so later consumables for the same printer can overwrite earlier carbon values.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_16",
+        "stage": "mask",
+        "span": [
+          2134,
+          6741
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_16}\nKind: predicate.\n\nThis is the long slot. It starts by limiting the average energy-saved calculation to readings for the current printer, from this consumable's last replacement moment onward. If the consumable has no last replacement value, use '1970-01-01' for that energy cutoff.\n\nThe same per-consumable pass also needs the rest of the selected supporting values and the loop behavior. Process only printers that have a matching maker and a matching consumable, in ascending printer order and then ascending consumable order. The values used by this ordered pass are taken after the earlier energy cleanup and carbon-record insert/delete work, and before the later per-consumable writes can affect the next selected row.\n\nFor each current printer and consumable, count maintenance entries for that printer since the consumable's last replacement text, using '1970-01-01' only when that value is missing. For job totals, use the same since text and ordinary text comparison. Completed pages count only jobs with status exactly 'Completed'. Color pages add page counts only where color use is exactly 'Color' and status is exactly 'Completed'. Duplex pages add page counts only where duplex is 1 and status is exactly 'Completed'. Pending pages count only jobs with status exactly 'Pending'. Missing averages or sums become 0.\n\nDerive the consumable capacity from its capacity text. Missing or exactly empty capacity means 0. Otherwise strip everything except digits 0 through 9; if that leaves no digits, it is 0. If the resulting page capacity is not positive, use 250 pages.\n\nEquivalent pages are the completed-page total, plus another 2.0 times the completed color-page total, plus 0.5 times the pending-page total. Pending pages do not get color or duplex treatment. If the printer tray holds fewer than 200 sheets, increase the equivalent pages by 10 percent, using 1.10. Exactly 200 gets no increase. Turn equivalent pages into percent of the derived capacity using 100.0, then reduce the current consumable level by that percent, floored at 0.0.\n\nBefore the low-toner test and before the efficiency score, look at the consumable's next replacement date. If it is present, not exactly empty, and parses as a date earlier than the fleet as-of date, reduce the updated level by another 5.0 points and floor it again at 0.0. Missing or exactly empty values do not get that 5.0 point reduction.\n\nScore efficiency by giving credit for 2.0 per unit of average energy saved, 0.5 per point of updated consumable level, and 0.1 per duplex page; subtract 0.3 per maintenance entry and 0.001 per unit of printer power use. If the maker's country is exactly 'Japan', subtract another 5.0. Clamp the final score from 0.0 through 100.0.\n\nUpdate the current consumable, identified by its own consumable id, with the updated level. Its next replacement date changes only when the updated level is strictly below the low-toner threshold; then set it to the fleet as-of date plus 14 days, formatted as 'YYYY-MM-DD'. Otherwise leave that date as it was.\n\nWhen the updated level is strictly below the low-toner threshold, add one maintenance entry. Use the current next-maintenance counter as the id, the current printer as the printer, the fleet as-of date formatted as 'YYYY-MM-DD' as the maintenance date, type exactly 'Repair', description exactly 'Low toner replacement recommended for ' followed by the maker name, one space, and the printer type, cost equal to 25 percent using 0.25 but never less than 50.0, technician exactly 'Auto Dispatch', and next maintenance date equal to the fleet as-of date plus 2 days formatted as 'YYYY-MM-DD'. After inserting it, increase the next-maintenance counter by 1 and the low-toner count by 1.\n\nWhen the updated level is not below the low-toner threshold, do not add that repair entry. Instead, for existing routine maintenance entries for the same printer, set the next maintenance date to the fleet as-of date plus 90 days formatted as 'YYYY-MM-DD'. Routine means the maintenance type text is exactly 'Routine'.\n\nAfter the consumable update and maintenance action, update the current printer's carbon emission record. The emission factor becomes the remaining fraction after treating the clamped efficiency score as a percentage, using 1.0 and 100.0. Annual emissions use 0.00045 per unit of printer power, reduced by 0.00002 per unit of average energy saved, floored at 0.0, and capped at the internal emission ceiling. This carbon update happens for each processed consumable, so later consumables for the same printer can overwrite earlier carbon values.",
+        "unit": "slot:SLOT_16"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what schema object does fleet_devices refer to",
+      "aliases": [
+        "fleet_devices",
+        "which table is meant by fleet_devices",
+        "what object should fleet_devices map to",
+        "where is fleet_devices in the schema"
+      ],
+      "answer": "No such object exists; fleet_devices is meant to refer to the printers table.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          1679,
+          1687
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "printers",
+        "unit": "ref:printers",
+        "fake": "fleet_devices",
+        "occurrences": 2
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named fleet_devices; the real object is printers",
+          "value": "printers"
+        },
+        {
+          "where": "slots.md: identifier references",
+          "text": "the document refers to fleet_devices",
+          "value": "fleet_devices"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Default parameter values",
+      "text": "If any of the three input parameters is NULL, set it to a default: energy target to 50, low toner threshold to 20, emission ceiling to 1000. Then, if the energy target or emission ceiling is zero or negative, reset to default; if the low toner threshold is zero, negative, or above 100, reset to 20.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "v_energy_target := COALESCE(para_energy_target, 50.0::real);\nv_low_toner_threshold := COALESCE(para_low_toner_threshold, 20.0::real);\nv_emission_ceiling := COALESCE(para_emission_ceiling, 1000.0::real",
+        "span": [
+          501,
+          958
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Override low toner threshold from fuzzy membership",
+      "text": "If the fuzzy_membership table contains a record with an empty variable_name and empty membership_level, use its threshold_value as the low toner threshold. Then re-validate that threshold (must be between 0 and 100) and default to 20 if invalid.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(\"threshold_value\")::real, v_low_toner_threshold) INTO v_low_toner_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = '' AND \"membership_level\" = '';\nIF v_low_toner_threshold"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete old energy data",
+      "text": "Remove rows from energy_data where the timestamp is earlier than the as-of date and the energy_saved value is below the energy target.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"energy_data\" WHERE \"timestamp\" < v_as_of_date - INTERVAL '' AND \"energy_saved\" < v_energy_target::numeric;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Align carbon emissions with active printers",
+      "text": "Insert a carbon_emissions record for every printer that does not already have one, with emission_factor set to 0.5 and annual_emissions_tonnes set to 0.0. Then delete any carbon_emissions record whose emission_factor exceeds the emission ceiling and whose printer_id no longer exists in the printers table.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT p.\"printer_id\", 0.5, 0.0 FROM \"printers\" p WHERE NOT EXISTS ( SELECT 1 FROM \"carbon_emissions\" ce WHERE ce.\"i",
+        "span": [
+          2071,
+          2462
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Parse consumable capacity to pages",
+      "text": "For each consumable, extract the numeric part from its capacity string. If the capacity is NULL or empty, or no digits are found, default to 250 pages.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "IF rec.capacity IS NULL OR rec.capacity = '' THEN v_capacity_pages := 0; ELSE v_capacity_text := REGEXP_REPLACE(rec.capacity, '', '', ''); IF v_capacity_text = '' THEN v_capacity_pages := 0; ELSE v_ca"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Update consumable level with penalty",
+      "text": "Set the new current_level to the old level minus the consumption percentage (equivalent_pages divided by capacity pages times 100), never below zero. If the next_replacement_date is in the past relative to the as-of date, subtract an additional 5 percentage points.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "v_consumption_percent := (v_equivalent_pages / v_capacity_pages::real) * 100.0::real;\nv_updated_level := GREATEST(0.0::real, rec.current_level::real - v_consumption_percent);\nIF NULLIF(rec.next_replac",
+        "span": [
+          5055,
+          5373
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Raise notice with low toner count",
+      "text": "After processing all printers, raise a notice indicating the number of printers that had a low toner condition. If the count is zero, raise a different notice instead.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_low_toner_count > 0 THEN RAISE NOTICE '', v_low_toner_count; ELSE RAISE NOTICE ''; END IF;"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_printer",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable consumables , columns = [ consumable_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , type ( text | values : Toner , Toner , Ink ) , model ( character varying | values : HP 414A , Canon 057H , Epson 212 ) , capacity ( character varying | values : 5000 pages , 6000 pages , 3000 pages ) , current_level ( numeric | values : 80.0 , 70.0 , 60.0 ) , last_replacement_date ( character varying | values : 2023-01-15 , 2023-02-20 , 2023-03-10 ) , next_replacement_date ( character varying | values : 2023-07-15 , 2023-08-20 , 2023-09-10 ) , cost ( numeric | values : 100.0 , 120.0 , 80.0 ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable fuzzy_membership , columns = [ id ( integer | primary key ) , variable_name ( character varying ) , membership_level ( character varying ) , threshold_value ( numeric ) ]\ntable maintenance_logs , columns = [ maintenance_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , maintenance_date ( character varying | values : 2023-02-01 , 2023-03-05 , 2023-04-10 ) , maintenance_type ( text | values : Routine , Repair , Upgrade ) , description ( character varying | values : Routine inspection and cleaning , Replaced faulty toner cartridge , Upgraded firmware to latest version ) , cost ( numeric | values : 50.0 , 100.0 , 80.0 ) , technician ( character varying | values : John Smith , Jane Doe , Mike Johnson ) , next_maintenance_date ( character varying | values : 2024-02-01 , 2024-03-05 , 2024-04-10 ) ]\ntable manufacturers , columns = [ manufacturer_id ( integer | primary key | values : 1 , 2 , 3 ) , name ( character varying | values : HP , Canon , Epson ) , country ( character varying | values : USA , Japan , Japan ) , founded_year ( integer | values : 1939 , 1937 , 1942 ) , revenue ( numeric | values : 50000000000.0 , 30000000000.0 , 10000000000.0 ) , employee_count ( integer | values : 55000 , 200000 , 80000 ) , market_cap ( numeric | values : 400000000000.0 , 300000000000.0 , 100000000000.0 ) , production_volume_total ( integer | values : 10000000 , 8000000 , 5000000 ) , r&d_spending ( numeric | values : 2000000000.0 , 1500000000.0 , 800000000.0 ) , profit_margin ( numeric | values : 10.0 , 8.0 , 6.0 ) , website ( character varying | values : https://www.hp.com , https://www.canon.com , https://www.epson.com ) , headquarters ( character varying | values : Palo Alto, USA , Tokyo, Japan , Suwa, Japan ) ]\ntable print_jobs , columns = [ job_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , user_id ( integer | values : 1 , 2 , 3 ) , job_date ( character varying | values : 2023-01-16 10:00:00 , 2023-02-21 11:00:00 , 2023-03-11 12:00:00 ) , document_name ( character varying | values : Quarterly Report.pdf , Employee Handbook.docx , Financial Statement.xlsx ) , page_count ( integer | values : 50 , 100 , 30 ) , color_usage ( text | values : Color , Monochrome , Color ) , paper_size ( character varying | values : A4 , Letter , A4 ) , duplex ( smallint | values : 1 , 0 , 1 ) , status ( text | values : Completed , Completed , Pending ) ]\ntable printers , columns = [ printer_id ( integer | primary key | values : 1 , 2 , 3 ) , manufacturer_id ( integer | values : 1 , 2 , 3 ) , model ( character varying | values : HP LaserJet Pro MFP M428fdw , Canon imageCLASS MF644Cdw , Epson WorkForce Pro WF-4740 ) , year ( integer | values : 2023 , 2023 , 2023 ) , type ( text | values : Laser , Laser , Inkjet ) , color_support ( text | values : Color , Color , Color ) , max_resolution ( character varying | values : 1200x1200 dpi , 1200x1200 dpi , 4800x1200 dpi ) , print_speed ( character varying | values : 30 ppm , 28 ppm , 25 ppm ) , paper_size_support ( character varying | values : A4, Letter , A4, Letter , A4, Letter ) , tray_capacity ( integer | values : 250 , 300 , 150 ) , weight ( numeric | values : 25.0 , 28.0 , 20.0 ) , power_consumption ( numeric | values : 500.0 , 550.0 , 400.0 ) , installation_date ( character varying | values : 2023-01-15 , 2023-02-20 , 2023-03-10 ) , location ( character varying | values : Office A , Office B , Office C ) , ip_address ( character varying | values : 192.168.1.101 , 192.168.1.102 , 192.168.1.103 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_energy_target real, para_low_toner_threshold real, para_emission_ceiling real ) LANGUAGE plpgsql AS $$ DECLARE rec RECORD; v_capacity_text text; v_low_toner_threshold real; v_energy_target real; v_emission_ceiling real; v_capacity_pages integer := 0; v_equivalent_pages real := 0; v_consumption_percent real := 0; v_updated_level real := 0; v_efficiency_score real := 0; v_low_toner_count integer := 0; v_as_of_date date; v_next_maintenance_id integer := 0; BEGIN v_energy_target := COALESCE(para_energy_target, 50.0::real); v_low_toner_threshold := COALESCE(para_low_toner_threshold, 20.0::real); v_emission_ceiling := COALESCE(para_emission_ceiling, 1000.0::real); IF v_energy_target <= 0 THEN v_energy_target := 50.0::real; END IF; IF v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100 THEN v_low_toner_threshold := 20.0::real; END IF; IF v_emission_ceiling <= 0 THEN v_emission_ceiling := 1000.0::real; END IF; SELECT COALESCE(MAX(source_date), DATE '2000-01-01') INTO v_as_of_date FROM ( SELECT MAX(e.\"timestamp\"::date) AS source_date FROM \"energy_data\" e UNION ALL SELECT MAX(NULLIF(j.\"job_date\", '')::timestamp::date) FROM \"print_jobs\" j UNION ALL SELECT MAX(NULLIF(c.\"last_replacement_date\", '')::date) FROM \"consumables\" c UNION ALL SELECT MAX(NULLIF(c.\"next_replacement_date\", '')::date) FROM \"consumables\" c UNION ALL SELECT MAX(NULLIF(p.\"installation_date\", '')::date) FROM \"printers\" p UNION ALL SELECT MAX(NULLIF(ml.\"maintenance_date\", '')::date) FROM \"maintenance_logs\" ml UNION ALL SELECT MAX(NULLIF(ml.\"next_maintenance_date\", '')::date) FROM \"maintenance_logs\" ml ) date_sources; SELECT COALESCE(MAX(\"threshold_value\")::real, v_low_toner_threshold) INTO v_low_toner_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = 'toner_level' AND \"membership_level\" = 'low'; IF v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100 THEN v_low_toner_threshold := 20.0::real; END IF; DELETE FROM \"energy_data\" WHERE \"timestamp\" < v_as_of_date - INTERVAL '180 days' AND \"energy_saved\" < v_energy_target::numeric; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT p.\"printer_id\", 0.5, 0.0 FROM \"printers\" p WHERE NOT EXISTS ( SELECT 1 FROM \"carbon_emissions\" ce WHERE ce.\"id\" = p.\"printer_id\" ); DELETE FROM \"carbon_emissions\" ce WHERE ce.\"emission_factor\" > v_emission_ceiling::numeric AND NOT EXISTS ( SELECT 1 FROM \"printers\" p WHERE p.\"printer_id\" = ce.\"id\" ); SELECT COALESCE(MAX(\"maintenance_id\"), 0) + 1 INTO v_next_maintenance_id FROM \"maintenance_logs\"; FOR rec IN SELECT p.\"printer_id\" AS printer_id, p.\"type\" AS printer_type, p.\"power_consumption\" AS power_consumption, p.\"tray_capacity\" AS tray_capacity, m.\"name\" AS manufacturer_name, m.\"country\" AS manufacturer_country, c.\"consumable_id\" AS consumable_id, c.\"capacity\" AS capacity, c.\"current_level\" AS current_level, c.\"next_replacement_date\" AS next_replacement_date, c.\"cost\" AS consumable_cost, (SELECT COALESCE(AVG(e.\"energy_saved\"), 0) FROM \"energy_data\" e WHERE e.\"device_id\" = p.\"printer_id\" AND e.\"timestamp\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01')::timestamp ) AS avg_energy_saved, (SELECT COUNT(*) FROM \"maintenance_logs\" ml WHERE ml.\"printer_id\" = p.\"printer_id\" AND ml.\"maintenance_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS maintenance_count, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Completed' AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS total_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"color_usage\" = 'Color' AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS color_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"duplex\" = 1 AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS duplex_pages, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Pending' AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS pending_pages FROM \"printers\" p JOIN \"manufacturers\" m ON m.\"manufacturer_id\" = p.\"manufacturer_id\" JOIN \"consumables\" c ON c.\"printer_id\" = p.\"printer_id\" ORDER BY p.\"printer_id\", c.\"consumable_id\" LOOP IF rec.capacity IS NULL OR rec.capacity = '' THEN v_capacity_pages := 0; ELSE v_capacity_text := REGEXP_REPLACE(rec.capacity, '[^0-9]', '', 'g'); IF v_capacity_text = '' THEN v_capacity_pages := 0; ELSE v_capacity_pages := CAST(v_capacity_text AS integer); END IF; END IF; IF v_capacity_pages <= 0 THEN v_capacity_pages := 250; END IF; v_equivalent_pages := rec.total_pages::real + (rec.color_pages::real * 2.0::real) + (rec.pending_pages::real * 0.5::real); IF rec.tray_capacity < 200 THEN v_equivalent_pages := v_equivalent_pages * 1.10::real; END IF; v_consumption_percent := (v_equivalent_pages / v_capacity_pages::real) * 100.0::real; v_updated_level := GREATEST(0.0::real, rec.current_level::real - v_consumption_percent); IF NULLIF(rec.next_replacement_date, '')::date < v_as_of_date THEN v_updated_level := GREATEST(0.0::real, v_updated_level - 5.0::real); END IF; v_efficiency_score := (rec.avg_energy_saved::real * 2.0::real) + (v_updated_level * 0.5::real) - (rec.maintenance_count::real * 0.3::real) - (rec.power_consumption::real * 0.001::real) + (rec.duplex_pages::real * 0.1::real); IF rec.manufacturer_country = 'Japan' THEN v_efficiency_score := v_efficiency_score - 5.0::real; END IF; v_efficiency_score := GREATEST(0.0::real, LEAST(100.0::real, v_efficiency_score)); UPDATE \"consumables\" SET \"current_level\" = v_updated_level, \"next_replacement_date\" = CASE WHEN v_updated_level < v_low_toner_threshold THEN TO_CHAR(v_as_of_date + INTERVAL '14 days', 'YYYY-MM-DD') ELSE \"next_replacement_date\" END WHERE \"consumable_id\" = rec.consumable_id; IF v_updated_level < v_low_toner_threshold THEN INSERT INTO \"maintenance_logs\" ( \"maintenance_id\", \"printer_id\", \"maintenance_date\", \"maintenance_type\", \"description\", \"cost\", \"technician\", \"next_maintenance_date\" ) VALUES ( v_next_maintenance_id, rec.printer_id, TO_CHAR(v_as_of_date, 'YYYY-MM-DD'), 'Repair', 'Low toner replacement recommended for ' || rec.manufacturer_name || ' ' || rec.printer_type, GREATEST(rec.consumable_cost * 0.25, 50.0), 'Auto Dispatch', TO_CHAR(v_as_of_date + INTERVAL '2 days', 'YYYY-MM-DD') ); v_next_maintenance_id := v_next_maintenance_id + 1; v_low_toner_count := v_low_toner_count + 1; ELSE UPDATE \"maintenance_logs\" SET \"next_maintenance_date\" = TO_CHAR(v_as_of_date + INTERVAL '90 days', 'YYYY-MM-DD') WHERE \"printer_id\" = rec.printer_id AND \"maintenance_type\" = 'Routine'; END IF; UPDATE \"carbon_emissions\" ce SET \"emission_factor\" = 1.0::real - (v_efficiency_score / 100.0::real), \"annual_emissions_tonnes\" = LEAST( v_emission_ceiling::numeric, GREATEST(0.0, (rec.power_consumption * 0.00045) - (rec.avg_energy_saved * 0.00002)) ) WHERE ce.\"id\" = rec.printer_id; END LOOP; IF v_low_toner_count > 0 THEN RAISE NOTICE 'Fleet analysis completed: % printer(s) flagged for low toner maintenance.', v_low_toner_count; ELSE RAISE NOTICE 'Fleet analysis completed: no low toner alerts.'; END IF; END; $$;",
+  "calls": [
+    "CALL sp(NULL, NULL, NULL);",
+    "CALL sp(50.0, 100.0, 1000.0);",
+    "CALL sp(50.0, -1.0, 1000.0);",
+    "CALL sp(0.0, 20.0, 0.0);",
+    "CALL sp(50.0, 20.0, 1000.0);",
+    "CALL sp(50.0, 20.0, 1.0);",
+    "CALL sp(NULL, 20.0, NULL);",
+    "CALL sp(50.0, 20.0, 1000.0);"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-a4",
+    "single_task": "postgres_a4_183",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 2686,
+      "slots.md": 2079
+    },
+    "prompt_chars": {
+      "singleturn": 823,
+      "multiturn": 744
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 4,
+      "wanted": 12,
+      "dropped": 5,
+      "dropped_why": [
+        "N2: the text is 412 characters, over 400 -- it states more than one thing",
+        "N7: the text names 'total_pages', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N9: the text names 'maintenance_count', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text is 515 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 4,
+      "backfilled": false
+    }
+  }
+}

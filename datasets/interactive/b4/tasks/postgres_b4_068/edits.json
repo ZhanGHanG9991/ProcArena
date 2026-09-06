@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 382,
+          "end": 686,
+          "original": "When the block is done, every home-game record included in the scan at the hole has had its league code replaced by the second argument followed immediately by that record’s own starting span; use PostgreSQL concat behavior, so null pieces are empty and there’s no separator. No scan should be left open.",
+          "replacement": "When the block is done, every home-game record included in the scan at the hole has had its league code replaced by the PostgreSQL concat of the second argument and that record’s own starting span. No scan should be left open.",
+          "result_start": 382,
+          "result_end": 608
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 813,
+          "end": 992,
+          "original": "For those targets, a third argument of 0 stores 0; below 0 stores its absolute value; from 1 through 50 stores the value itself; above 50 or null doesn’t change the opening count.",
+          "replacement": "For those targets, the target opening count is invariant except when the third argument is present and no greater than 50, in which case it must equal that argument’s nonnegative magnitude.",
+          "result_start": 813,
+          "result_end": 1002
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1112,
+          "end": 1283,
+          "original": "If it’s 50 or less, or null, remove none; if the team argument is null, normal equality means no team matches, and if it’s the empty string, only empty-string teams match.",
+          "replacement": "For the other branch, apply the Harbor cull fallback.",
+          "result_start": 1112,
+          "result_end": 1165
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1004,
+          "end": 1111,
+          "original": "If the third argument is above 50, remove postseason fielding entries for exactly the fourth-argument team.",
+          "replacement": "If the third argument is above 50, remove the applicable postseason fielding entries.",
+          "result_start": 1004,
+          "result_end": 1089
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 295,
+          "end": 520,
+          "original": "-- TODO: finish the cursor pass that derives league ids from the supplied league prefix and each row's span, then handle the openings buckets including the oversized cleanup and set the new row's team when a team was provided",
+          "replacement": "-- TODO: finish the cursor pass that derives league ids from the supplied league prefix and each row's span, then handle the openings buckets including the oversized cleanup and set the new row's coach when a team was provided",
+          "result_start": 295,
+          "result_end": 521
+        }
+      ]
+    }
+  ]
+}

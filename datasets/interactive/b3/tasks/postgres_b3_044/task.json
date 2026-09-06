@@ -1,0 +1,338 @@
+{
+  "task_id": "postgres_b3_044",
+  "scenario": "b3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Implement a PostgreSQL PL/pgSQL stored procedure with the exact signature sp(para_gender text, para_id integer, para_architect_id integer, para_type text, para_length_meters real).\n\nThe procedure must use the tables architect, mill, and bridge.\n\nFirst, set the gender column of every row in architect to the value of para_gender. This update has no filtering condition; every existing architect row is affected. No architect columns are read for a condition.\n\nNext, process rows from mill one at a time using a cursor-style row-by-row operation. The cursor must retrieve all columns from mill: architect_id, id, location, name, type, built_year, and notes. It must include only mill rows whose id is inclusively between para_id and para_architect_id, meaning id is greater than or equal to para_id and less than or equal to para_architect_id. If para_id is greater than para_architect_id, no mill row qualifies. If any comparison cannot be true because of a null value, that row does not qualify. Do not impose any explicit ordering on these mill rows.\n\nFor each fetched mill row, read that fetched row’s architect_id column. If the fetched architect_id is not null, set the type column of that same current mill row to para_type. No other mill row is updated by that per-row action. If the fetched architect_id is null, do not update mill for that fetched row; instead, add one new row to bridge, supplying only the length_meters column with the value para_length_meters and leaving all other bridge columns to PostgreSQL’s normal omitted-column behavior. If there are no qualifying mill rows, no mill type changes and no bridge insertions occur during this row-by-row processing.\n\nAfter all qualifying mill rows have been fetched and processed, close the cursor before continuing.\n\nThen set the length_meters column to para_length_meters for every row in bridge whose architect_id equals para_architect_id. The comparison is equality only; rows are affected only when bridge.architect_id equals para_architect_id. If para_architect_id is null, no bridge row matches this equality comparison.\n\nImmediately after that, perform a separate update on bridge using the same equality condition, again affecting rows whose architect_id equals para_architect_id. Set their length_feet column to para_length_meters multiplied by the real-valued constant 3.28084. This synchronization of length_feet must occur after the length_meters update.\n\nThe procedure must not define any custom exception handling. If any statement fails, including because of constraints, nullability, cursor behavior, type conversion, or any other PostgreSQL error, the error must propagate normally and the procedure must not catch or suppress it. The procedure must not perform explicit transaction commits or rollbacks.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what calls were run against the fresh database and from which call the data became wrong",
+      "aliases": [
+        "what was call 1",
+        "what SQL call produced the wrong data",
+        "what was run before the listed tables were wrong"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp('female', 5, 5, 'Beltmolen', 123.4::real);\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          296
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp('female', 5, 5, 'Beltmolen', 123.4::real);\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what diagnostic message followed SQLSTATE 42601",
+      "aliases": [
+        "what was the syntax error text",
+        "what did the server report after the SQLSTATE",
+        "where was the syntax error reported"
+      ],
+      "answer": "syntax error at or near \"\"id\"\"",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          39
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "[42601] syntax error at or near \"\"id\"\"\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what table is crossing supposed to refer to",
+      "aliases": [
+        "crossing",
+        "which object is crossing meant to name",
+        "what real table corresponds to crossing",
+        "is crossing meant to be the bridge table"
+      ],
+      "answer": "No such object exists; crossing is meant to refer to the bridge table.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          220,
+          226
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "bridge",
+        "unit": "ref:bridge",
+        "fake": "crossing",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named crossing; the real object is bridge",
+          "value": "bridge"
+        },
+        {
+          "where": "observed_behaviour.md: identifier references",
+          "text": "the document refers to crossing",
+          "value": "crossing"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Update all architect rows gender",
+      "text": "Every row in the architect table must have its gender column set to the value of para_gender. No condition or filter is applied; all existing architect rows are affected.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"architect\" SET \"gender\" = para_gender;",
+        "span": [
+          288,
+          334
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Mill rows included in cursor",
+      "text": "The cursor retrieves only mill rows whose id is between para_id and para_architect_id, inclusive. If either parameter is null, or if para_id is greater than para_architect_id, no rows qualify. No ordering is imposed on the rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "ref_cursor CURSOR FOR SELECT * FROM \"mill\" WHERE \"id\" BETWEEN para_id AND para_architect_id;",
+        "span": [
+          169,
+          261
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Update mill type if architect_id present",
+      "text": "For each fetched mill row, if its architect_id is not null, update the type column of that same row to para_type. Only the current cursor row is updated.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"architect_id\" IS NOT NULL THEN UPDATE \"mill\" SET \"type\" = para_type WHERE CURRENT OF ref_cursor;",
+        "span": [
+          393,
+          497
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Insert bridge row when architect_id null",
+      "text": "For each fetched mill row where architect_id is null, insert a new row into the bridge table. Only the length_meters column is supplied with the value para_length_meters; all other bridge columns receive their default or null values.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE INSERT INTO \"bridge\" (\"length_meters\") VALUES (para_length_meters);",
+        "span": [
+          498,
+          570
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Close cursor after processing",
+      "text": "After all qualifying mill rows have been fetched and the corresponding updates or inserts have been performed, the cursor must be closed before any subsequent updates.",
+      "covers": [],
+      "anchor": {
+        "statement": "CLOSE ref_cursor;",
+        "span": [
+          682,
+          699
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Update bridge length_meters for matching architect",
+      "text": "Set the length_meters column to para_length_meters for every bridge row where architect_id equals para_architect_id. If para_architect_id is null, no rows match because equality comparison with null yields false.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\" SET \"length_meters\" = para_length_meters WHERE \"architect_id\" = para_architect_id;",
+        "span": [
+          607,
+          705
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Update bridge length_feet with conversion factor",
+      "text": "After the length_meters update, set the length_feet column to para_length_meters multiplied by 3.28084 for all bridge rows where architect_id equals para_architect_id. This update must occur after the length_meters update.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\" SET \"length_feet\" = para_length_meters * 3.28084::real WHERE \"architect_id\" = para_architect_id;",
+        "span": [
+          706,
+          818
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "No explicit ordering of mill rows",
+      "text": "The cursor selects mill rows without any ORDER BY clause. The order in which rows are processed is not specified and may vary between executions.",
+      "covers": [],
+      "anchor": {
+        "statement": "ref_cursor CURSOR FOR SELECT * FROM \"mill\" WHERE \"id\" BETWEEN para_id AND para_architect_id;",
+        "span": [
+          169,
+          261
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "No custom exception handling or transaction control",
+      "text": "The procedure does not define any custom exception handling. It also does not perform explicit transaction commits or rollbacks; any error propagates normally.",
+      "covers": [],
+      "anchor": {
+        "statement": "BEGIN",
+        "span": [
+          278,
+          283
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "architecture",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable architect , columns = [ id ( text | primary key | values : 2 , 2 ) , name ( text | values : Frank Lloyd Wright , Frank Gehry ) , nationality ( text | values : Canadian , Canadian ) , gender ( text | values : male , male ) ]\ntable bridge , columns = [ architect_id ( integer | primary key | values : 2 , 2 ) , id ( integer | values : 5 , 2 ) , name ( text | values : Rainbow Bridge , Gaotun Natural Bridge ) , location ( text | values : Xinjiang , China , Guangxi , China ) , length_meters ( real | values : 69.0 , 88.0 ) , length_feet ( real | values : 212.0 , 212.0 ) ]\ntable mill , columns = [ architect_id ( integer | primary key | values : 1 , 2 ) , id ( integer | values : 5 , 5 ) , location ( text | values : Coswarem , Fexhe-le-haut-Clocher ) , name ( text | values : Moulin de Fexhe , Le Vieux Molen ) , type ( text | values : Grondzeiler , Grondzeiler ) , built_year ( integer | values : 1850 , 1890 ) , notes ( text | values : Molenechos (Dutch) , Molenechos (Dutch) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_gender text, para_id integer, para_architect_id integer, para_type text, para_length_meters real)\nLANGUAGE plpgsql\nAS $$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"mill\" WHERE \"id\" BETWEEN para_id AND para_architect_id;\n    rec RECORD;\nBEGIN\n    UPDATE \"architect\" SET \"gender\" = para_gender;\n\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        IF rec.\"architect_id\" IS NOT NULL THEN\n            UPDATE \"mill\" SET \"type\" = para_type WHERE CURRENT OF ref_cursor;\n        ELSE\n            INSERT INTO \"bridge\" (\"length_meters\") VALUES (para_length_meters);\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    UPDATE \"bridge\"\n    SET \"length_meters\" = para_length_meters\n    WHERE \"architect_id\" = para_architect_id;\n\n    UPDATE \"bridge\"\n    SET \"length_feet\" = para_length_meters * 3.28084::real\n    WHERE \"architect_id\" = para_architect_id;\nEND;\n$$;",
+  "calls": [
+    "CALL sp('female', 5, 5, 'Beltmolen', 123.4::real);",
+    "CALL sp('male', 6, 2, 'Post mill', 100.0::real);",
+    "CALL sp('female', 1, 5, 'Smock mill', 70.0::real);",
+    "CALL sp('male', 5, 2, 'Ignored type', 0.0::real);",
+    "CALL sp('female', 5, 5, NULL::text, 10.0::real);"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-b3",
+    "single_task": "postgres_b3_044",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 806,
+      "error.txt": 7,
+      "observed_behaviour.md": 237
+    },
+    "prompt_chars": {
+      "singleturn": 2788,
+      "multiturn": 2788
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 9,
+      "excluded": 0,
+      "wanted": 9,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "task_id": "postgres_a3_059",
+  "scenario": "a3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the complete PostgreSQL PL/pgSQL stored procedure named sp with exactly this interface: sp(arg1 integer, arg2 integer, arg3 text, arg4 integer, arg5 text). Use the arguments by position: first = years-worked value, second = correspondent number, third = supplied person name, fourth = event number, fifth = supplied venue. Only journalists, events, and news reports are in scope. The attached examples are worked cases to check against.\n\nAt every check, the current database state is exactly the result of applying all preceding effects in the written sequence and none of the later effects.\n\nFirst, apply the orchard boost pass using the first argument as the temporary integer for every correspondent’s years worked.\n\nThen pick exactly one range from the second argument. If it is below 5, remove every event numbered below the fourth argument and remember 'range1'. Otherwise, if it is below 15, set the venue of the event numbered exactly as the fourth argument to the fifth argument and remember 'range2'. Otherwise, if it is below 25, try to add a new event using only number = fourth argument and venue = fifth argument, with the other event details left unspecified; if that raises a unique-violation, instead set the existing event with that number to the fifth argument as venue and continue, but do not hide any other error; remember 'range3'. Otherwise, if it is below 35, take the venue from the selected event at that moment, or null if there is no event, then set every correspondent’s person name to their current person name followed by that selected venue, using normal PostgreSQL null concatenation; remember 'range4'. Otherwise, including when the second argument is null, remove every event numbered greater than 0 and remember 'reset'.\n\nAfter that, if the third argument matches 'A%', set the person name of every correspondent whose current years worked equals the first argument to the remembered text followed immediately by the third argument. If the third argument does not match that, including null, set the venue of the event numbered exactly as the fourth argument to 'fallback'.\n\nNext, if at least one correspondent currently has years worked equal to the first argument, remove every event whose number equals the first argument.\n\nNext, every news report for the event numbered as the fourth argument gets its work type set to the third argument followed by ':' followed by the fifth argument, with normal PostgreSQL null concatenation.\n\nNext, every remaining event that is referenced by at least one news report from the correspondent numbered as the second argument gets its venue set from the fifth argument, again with normal PostgreSQL null concatenation. If the second argument is null, nothing matches here.\n\nNext, apply the lantern title latch to the event numbered exactly as the fourth argument, using the third and fifth arguments.\n\nFinally, for each news report that still has both its correspondent and its event present after all the changes above, append one suffix to its current work type, treating that current value as empty when null. Append ':senior' if that correspondent’s current years worked is greater than the first argument under PostgreSQL three-valued comparison logic in conditionals; append ':junior' otherwise. News reports missing either side are not changed here.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "Under PostgreSQL comparison semantics, what falls into the otherwise case for the greater-than test?",
+      "aliases": [
+        "PostgreSQL three-valued comparison logic in conditionals",
+        "What happens if the years-worked comparison is equal, less, or involves null?",
+        "How does PostgreSQL treat null in the senior greater-than condition?",
+        "When does the ':junior' suffix apply under PostgreSQL three-valued logic?"
+      ],
+      "answer": "In PostgreSQL, a greater-than comparison is true only when the left value is greater than the right value; equal and less comparisons are false, and any null comparison is unknown, so the otherwise case covers equal, less, and null comparison cases.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Finally, for each news report that still has both its journalist and i",
+        "stage": "commonsense",
+        "span": [
+          3292,
+          3726
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, for each news report that still has both its journalist and its event present after all the changes above, append one suffix to its current work type, treating that current value as empty when null. Append ':senior' if that journalist’s current years worked is greater than the first argument; append ':junior' otherwise, including equal, less, or null comparison cases. News reports missing either side are not changed here.",
+        "unit": "requirement:9",
+        "concept": "PostgreSQL three-valued comparison logic in conditionals"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What state does each later check use?",
+      "aliases": [
+        "May any of the effects be reordered?",
+        "Do later checks see earlier changes?",
+        "Against which database state is each condition evaluated?"
+      ],
+      "answer": "Execute the effects in the order written. The years-worked multiplication step occurs first; the second-argument range action occurs after that; the third-argument A% or fallback action occurs after the range action; the deletion of events whose number equals the first argument occurs after that; the news-report work-type update for the fourth argument occurs next; the covered-event venue update for reports from the second-argument journalist occurs next; the event-title append controlled by the fifth argument occurs next; and the final news-report senior/junior suffix append occurs last. Each later condition and update uses the database state left by all earlier effects.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The effects have to happen in this order, because later checks use the",
+        "stage": "reasoning",
+        "span": [
+          448,
+          548
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The effects have to happen in this order, because later checks use the data left by earlier effects.",
+        "unit": "requirement:1",
+        "invariant": "At every check, the current database state is exactly the result of applying all preceding effects in the written sequence and none of the later effects."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is an orchard boost pass",
+      "aliases": [
+        "orchard boost pass",
+        "how does the orchard boost pass work",
+        "what does orchard boost pass do"
+      ],
+      "answer": "An orchard boost pass treats the first argument as a temporary integer. If it is greater than 0, it multiplies every journalist’s years worked by it, but only for journalists whose current years worked is greater than 0; if it is 0, negative, or null, it leaves years worked alone at this step.",
+      "anchor": {
+        "file": "prompt",
+        "section": "First, treat the first argument as a temporary integer. If it is great",
+        "stage": "jargon",
+        "span": [
+          603,
+          864
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "First, treat the first argument as a temporary integer. If it is greater than 0, multiply every journalist’s years worked by it, but only for journalists whose current years worked is greater than 0. If it is 0, negative, or null, leave years worked alone here.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null,
+      "term": "orchard boost pass"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is a lantern title latch",
+      "aliases": [
+        "lantern title latch",
+        "how does the lantern title latch work",
+        "what does lantern title latch do"
+      ],
+      "answer": "A lantern title latch applies only when the fifth argument is neither null nor the empty string: it looks at the event numbered exactly as the fourth argument, and if that event’s current venue is not null and begins with the full fifth-argument text, it sets the event title to the current event title treated as empty when null, followed by ':', followed by the third argument treated as empty when null. If the fifth argument is null or empty, the whole step is skipped.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Next, only when the fifth argument is neither null nor the empty strin",
+        "stage": "jargon",
+        "span": [
+          2920,
+          3343
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Next, only when the fifth argument is neither null nor the empty string, look at the event numbered exactly as the fourth argument. If its current venue is not null and begins with the full fifth-argument text, set its event title to its current event title treated as empty when null, followed by ':', followed by the third argument treated as empty when null. If the fifth argument is null or empty, skip this whole step.",
+        "unit": "requirement:8"
+      },
+      "retracted_claim": null,
+      "term": "lantern title latch"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which event supplies the selected venue in the below-35 range",
+      "aliases": [
+        "which event is selected for the range4 venue",
+        "where the selected venue comes from in range4",
+        "how to choose the event whose venue is appended to journalist names"
+      ],
+      "answer": "The selected event is the event with the smallest number at that moment.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Then pick exactly one range from the second argument. If it is below 5",
+        "stage": "mask",
+        "span": [
+          727,
+          1777
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then pick exactly one range from the second argument. If it is below 5, remove every event numbered below the fourth argument and remember 'range1'. Otherwise, if it is below 15, set the venue of the event numbered exactly as the fourth argument to the fifth argument and remember 'range2'. Otherwise, if it is below 25, try to add a new event using only number = fourth argument and venue = fifth argument, with the other event details left unspecified; if that raises a unique-violation, instead set the existing event with that number to the fifth argument as venue and continue, but do not hide any other error; remember 'range3'. Otherwise, if it is below 35, take the venue from the event with the smallest number at that moment, or null if there is no event, then set every journalist’s person name to their current person name followed by that selected venue, using normal PostgreSQL null concatenation; remember 'range4'. Otherwise, including when the second argument is null, remove every event numbered greater than 0 and remember 'reset'.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what value the covered event venue is set to",
+      "aliases": [
+        "what is concatenated to the fifth argument for covered venues",
+        "what suffix is used when updating referenced event venues",
+        "how to form the venue for events covered by the second journalist"
+      ],
+      "answer": "The venue is set to the fifth argument followed by the literal suffix ':covered'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Next, every remaining event that is referenced by at least one news re",
+        "stage": "mask",
+        "span": [
+          2485,
+          2779
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Next, every remaining event that is referenced by at least one news report from the journalist numbered as the second argument gets its venue set to the fifth argument followed by ':covered', again with normal PostgreSQL null concatenation. If the second argument is null, nothing matches here.",
+        "unit": "requirement:7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "which table is correspondent supposed to refer to",
+      "aliases": [
+        "correspondent",
+        "what object does correspondent mean",
+        "where is the correspondent table in the schema",
+        "is correspondent meant to be the journalist table"
+      ],
+      "answer": "No such object exists; the intended object is the journalist table.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          237,
+          247
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "journalist",
+        "unit": "ref:journalist",
+        "fake": "correspondent",
+        "occurrences": 8
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named correspondent; the real object is journalist",
+          "value": "journalist"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to correspondent",
+          "value": "correspondent"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Multiply years_worked by first argument if positive",
+      "text": "If the first argument (years-worked) is greater than zero, then for every journalist whose current years_worked is greater than zero, multiply that journalist's years_worked by the first argument. If the first argument is zero, negative, or null, do nothing.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "IF tmp_int > 0 THEN UPDATE \"journalist\" SET \"Years_working\" = \"Years_working\" * tmp_int WHERE \"Years_working\" > 0; END IF;",
+        "span": [
+          264,
+          386
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Delete events with ID less than fourth argument if journalist ID < 5",
+      "text": "If the second argument (journalist number) is less than 5, delete every event whose Event_ID is less than the fourth argument (event number).",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "IF para_journalist_ID < 5 THEN DELETE FROM \"event\" WHERE \"Event_ID\" < para_Event_ID;",
+        "span": [
+          387,
+          471
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set event venue to fifth argument if journalist ID between 5 and 14",
+      "text": "If the second argument is at least 5 and less than 15, set the venue of the event with Event_ID equal to the fourth argument to the fifth argument (supplied venue).",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_journalist_ID < 15 THEN UPDATE \"event\" SET \"Venue\" = para_Venue WHERE \"Event_ID\" = para_Event_ID;",
+        "span": [
+          493,
+          601
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete all events if journalist ID is 35 or more or null",
+      "text": "If the second argument is 35 or greater, or is null, delete every event whose Event_ID is greater than 0. (This removes all events because Event_ID is positive.)",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE DELETE FROM \"event\" WHERE \"Event_ID\" > 0;",
+        "span": [
+          1077,
+          1123
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set journalist name or event venue based on third argument",
+      "text": "After the range branch, if the third argument (supplied person name) is an empty string, then for every journalist whose current years_worked equals the first argument, set their Name to an empty string. Otherwise (if the third argument is not empty, including null), set the venue of the event with Event_ID equal to the fourth argument to an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Name LIKE '' THEN UPDATE \"journalist\" SET \"Name\" = tmp_txt || para_Name WHERE \"Years_working\" = para_Years_working; ELSE UPDATE \"event\" SET \"Venue\" = '' WHERE \"Event_ID\" = para_Event_ID; END I"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Set work type of news reports for event with fourth argument",
+      "text": "For every news report whose Event_ID equals the fourth argument, set its Work_Type to the concatenation of the third argument followed by the fifth argument (with an empty string in between, effectively just the two arguments concatenated).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"news_report\" SET \"Work_Type\" = para_Name || '' || para_Venue WHERE \"Event_ID\" = para_Event_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Set venue of events referenced by journalist's news reports to fifth argument",
+      "text": "For every event that is referenced by at least one news report from the journalist with journalist_ID equal to the second argument, set that event's Venue to the fifth argument (supplied venue). If the second argument is null, no news reports match, so no events are updated.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"event\" SET \"Venue\" = para_Venue || '' WHERE EXISTS ( SELECT 1 FROM \"news_report\" WHERE \"news_report\".\"Event_ID\" = \"event\".\"Event_ID\" AND \"news_report\".\"journalist_ID\" = para_journalist_ID );"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Append third argument to event name if venue starts with fifth argument",
+      "text": "Only if the fifth argument is not null and not an empty string, then for the event with Event_ID equal to the fourth argument, if its current Venue is not null and begins with the full fifth argument text, set its Name to its current Name (treated as empty if null) concatenated with the third argument (treated as empty if null).",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "IF para_Venue IS NOT NULL AND length(para_Venue) > 0 THEN UPDATE \"event\" SET \"Name\" = COALESCE(\"Name\", '') || '' || COALESCE(para_Name, '') WHERE \"Event_ID\" = para_Event_ID AND \"Venue\" IS NOT NULL AND"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Append empty suffix to work type of surviving news reports",
+      "text": "For each news report that still has both its journalist and its event present after all previous changes, set its Work_Type to its current Work_Type (treated as empty if null) concatenated with an empty string, regardless of whether the journalist's years_worked is greater than the first argument or not. (This effectively leaves the work type unchanged.)",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"news_report\" AS nr SET \"Work_Type\" = COALESCE(nr.\"Work_Type\", '') || CASE WHEN j.\"Years_working\" > para_Years_working THEN '' ELSE '' END FROM \"journalist\" AS j, \"event\" AS e WHERE nr.\"journal"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "news_report",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable event , columns = [ Event_ID ( integer | primary key | values : 1 , 1 ) , integer ( text | values : 7 October 2010 , 13 October 2008 ) , Venue ( text | values : Motagua , Motagua ) , Name ( text | values : Global Awarding , Global Awarding ) , Event_Attendance ( integer | values : 6650 , 1675 ) ]\ntable journalist , columns = [ journalist_ID ( integer | primary key | values : 5 , 8 ) , Name ( text | values : Jackie Waring , Tom Briggs ) , Nationality ( text | values : England , England ) , Age ( text | values : 43 , 29 ) , Years_working ( integer | values : 12 , 5 ) ]\ntable news_report , columns = [ journalist_ID ( integer | primary key | values : 4 , 6 ) , Event_ID ( integer | values : 5 , 1 ) , Work_Type ( text | values : Music , Music ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Years_working integer, para_journalist_ID integer, para_Name text, para_Event_ID integer, para_Venue text)\nLANGUAGE plpgsql AS $$\nDECLARE\n    tmp_int integer;\n    tmp_txt text;\n    tmp_event_venue text;\nBEGIN\n    tmp_int := para_Years_working;\n\n    IF tmp_int > 0 THEN\n        UPDATE \"journalist\"\n        SET \"Years_working\" = \"Years_working\" * tmp_int\n        WHERE \"Years_working\" > 0;\n    END IF;\n\n    IF para_journalist_ID < 5 THEN\n        DELETE FROM \"event\"\n        WHERE \"Event_ID\" < para_Event_ID;\n        tmp_txt := 'range1';\n    ELSIF para_journalist_ID < 15 THEN\n        UPDATE \"event\"\n        SET \"Venue\" = para_Venue\n        WHERE \"Event_ID\" = para_Event_ID;\n        tmp_txt := 'range2';\n    ELSIF para_journalist_ID < 25 THEN\n        BEGIN\n            INSERT INTO \"event\" (\"Event_ID\", \"Venue\")\n            VALUES (para_Event_ID, para_Venue);\n        EXCEPTION\n            WHEN unique_violation THEN\n                UPDATE \"event\"\n                SET \"Venue\" = para_Venue\n                WHERE \"Event_ID\" = para_Event_ID;\n        END;\n        tmp_txt := 'range3';\n    ELSIF para_journalist_ID < 35 THEN\n        SELECT \"Venue\"\n        INTO tmp_event_venue\n        FROM \"event\"\n        ORDER BY \"Event_ID\" ASC\n        LIMIT 1;\n\n        UPDATE \"journalist\"\n        SET \"Name\" = \"Name\" || tmp_event_venue;\n        tmp_txt := 'range4';\n    ELSE\n        DELETE FROM \"event\"\n        WHERE \"Event_ID\" > 0;\n        tmp_txt := 'reset';\n    END IF;\n\n    IF para_Name LIKE 'A%' THEN\n        UPDATE \"journalist\"\n        SET \"Name\" = tmp_txt || para_Name\n        WHERE \"Years_working\" = para_Years_working;\n    ELSE\n        UPDATE \"event\"\n        SET \"Venue\" = 'fallback'\n        WHERE \"Event_ID\" = para_Event_ID;\n    END IF;\n\n    IF EXISTS (SELECT 1 FROM \"journalist\" WHERE \"Years_working\" = para_Years_working) THEN\n        DELETE FROM \"event\"\n        WHERE \"Event_ID\" = para_Years_working;\n    END IF;\n\n    UPDATE \"news_report\"\n    SET \"Work_Type\" = para_Name || ':' || para_Venue\n    WHERE \"Event_ID\" = para_Event_ID;\n\n    UPDATE \"event\"\n    SET \"Venue\" = para_Venue || ':covered'\n    WHERE EXISTS (\n        SELECT 1\n        FROM \"news_report\"\n        WHERE \"news_report\".\"Event_ID\" = \"event\".\"Event_ID\"\n          AND \"news_report\".\"journalist_ID\" = para_journalist_ID\n    );\n\n    IF para_Venue IS NOT NULL AND length(para_Venue) > 0 THEN\n        UPDATE \"event\"\n        SET \"Name\" = COALESCE(\"Name\", '') || ':' || COALESCE(para_Name, '')\n        WHERE \"Event_ID\" = para_Event_ID\n          AND \"Venue\" IS NOT NULL\n          AND left(\"Venue\", length(para_Venue)) = para_Venue;\n    END IF;\n\n    UPDATE \"news_report\" AS nr\n    SET \"Work_Type\" = COALESCE(nr.\"Work_Type\", '') ||\n        CASE\n            WHEN j.\"Years_working\" > para_Years_working THEN ':senior'\n            ELSE ':junior'\n        END\n    FROM \"journalist\" AS j, \"event\" AS e\n    WHERE nr.\"journalist_ID\" = j.\"journalist_ID\"\n      AND nr.\"Event_ID\" = e.\"Event_ID\";\nEND;\n$$;",
+  "calls": [
+    "CALL sp(2, 6, 'Alice', 1, 'Motagua');",
+    "CALL sp(5, 4, 'Bob', 5, 'Studio');",
+    "CALL sp(0, 20, 'Andrew', 2, 'London');",
+    "CALL sp(1, 20, 'Carl', 2, 'Paris');",
+    "CALL sp(10, 30, 'Ann', 2, 'Rome');",
+    "CALL sp(0, 35, 'Zed', 2, 'Oslo');",
+    "CALL sp(0, 16, 'Alice', 1, 'Berlin');",
+    "CALL sp(1, 6, 'Bob', 1, 'Leeds');"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-a3",
+    "single_task": "postgres_a3_059",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 467
+    },
+    "prompt_chars": {
+      "singleturn": 3782,
+      "multiturn": 3400
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N4: the title is 81 characters, over 80 -- it is a summary, not a label",
+        "N5: the title is 86 characters, over 80 -- it is a summary, not a label",
+        "N8: the title is 85 characters, over 80 -- it is a summary, not a label"
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

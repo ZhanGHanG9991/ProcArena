@@ -1,0 +1,87 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 600,
+          "end": 842,
+          "original": "In the case where the first argument is at least 30 and below 40, append X to the language value of every country whose identifier is the same as any current roller coaster identifier, instead of limiting that effect to fixed country numbers.",
+          "replacement": "In the case where the first argument is at least 30 and below 40, the added `X` language suffix is identifier-based: it belongs exactly to countries whose identifiers are current roller coaster identifiers, not to a fixed country-number set.",
+          "result_start": 600,
+          "result_end": 841
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 463,
+          "end": 599,
+          "original": "In that same case, the language value from the fifth argument must be written to the country whose own identifier is the first argument.",
+          "replacement": "In that same case, apply the Bluebird posting.",
+          "result_start": 463,
+          "result_end": 509
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1468,
+          "end": 1663,
+          "original": "After that language suffix has been applied, append `_country_match` to the status of every roller coaster for the country identified by the fourth argument, treating a null status as empty text.",
+          "replacement": "After that language suffix has been applied, run the Rivet sweep.",
+          "result_start": 1378,
+          "result_end": 1443
+        },
+        {
+          "surface": "change_request.md",
+          "start": 2315,
+          "end": 2647,
+          "original": "Last, append `_below_height` to the status of every roller coaster for the country identified by the fourth argument whose height is strictly less than the second argument, treating a null status as empty text, so any roller coaster that also received the earlier status suffixes keeps those earlier suffixes before `_below_height`.",
+          "replacement": "Last, run the Foxglove closeout.",
+          "result_start": 2095,
+          "result_end": 2127
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1029,
+          "end": 1377,
+          "original": "Once the earlier branch work and that third-argument handling are done, the country identified by the fourth argument gets `_height_match` appended to its language, with a null existing language treated as empty text, but only when at least one current roller coaster for that same country has a height greater than or equal to the second argument.",
+          "replacement": "Once the earlier branch work and that third-argument handling are done, the country identified by the fourth argument gets `_height_match` appended to its language, with a null existing language treated as empty text, but only when at least one current roller coaster for that same country qualifies on height.",
+          "result_start": 1029,
+          "result_end": 1339
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1444,
+          "end": 1816,
+          "original": "Then, using the country language values as they stand at that point, append `_language_match` to the status of every roller coaster whose current country's language exactly equals the fifth argument, again treating a null status as empty text; this comes after `_country_match`, so any roller coaster that qualifies for both gets `_country_match` before `_language_match`.",
+          "replacement": "Then, using the country language values as they stand at that point, append `_language_match` to the status of every roller coaster whose current country's language exactly equals the fifth argument, again treating a null status as empty text.",
+          "result_start": 1406,
+          "result_end": 1649
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 244,
+          "end": 244,
+          "original": "",
+          "replacement": "\nAfter those updates, if the country identified by the fourth argument exists and at least one current roller coaster belongs to it, increase that country's area by the number of current roller coasters belonging to it, using 777 as the starting area if the existing area is null.\n\n",
+          "result_start": 244,
+          "result_end": 526
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1891,
+          "end": 2206,
+          "original": "The working emission factor is the average emission factor across all carbon-emissions ledger entries, ignoring missing values. If that average is missing, including no ledger entries or all missing factors, use 0.0002. Use this same working factor for every later emission calculation and for any new ledger entry.",
+          "replacement": "The working emission factor is the PostgreSQL AVG of emission factor across all carbon-emissions ledger entries, with its standard null-handling semantics. If that aggregate result is missing, use 0.0002. Use this same working factor for every later emission calculation and for any new ledger entry.",
+          "result_start": 1891,
+          "result_end": 2191
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 3070,
+          "end": 3358,
+          "original": "For each candidate, the mouse’s prior saved-energy total is the sum of cleaned saved-energy records for the same device. If there are none, or the sum is missing, use 0. This total is a snapshot after the initial cleanup and before any new candidate saved-energy rows from this run count.",
+          "replacement": "For each candidate, the mouse’s prior saved-energy total is the nonrecursive cleaned baseline for the same device: absent baseline energy is zero, and candidate saved-energy rows from this run never feed back into any prior total.",
+          "result_start": 3070,
+          "result_end": 3300
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 396,
+          "end": 1208,
+          "original": "Only these business areas and fields are in scope: saved-energy records, using device, saved amount, and event time; usage sessions, using session number, mouse, start and end times, distance moved in meters, clicks, average DPI, duration minutes, and energy consumed in joules; mouse catalogue entries, using mouse, model name, weight in grams, wireless flag, battery life hours, cable length meters, and maker; sensor data, using mouse, max DPI, acceleration G, polling rate Hz, sensor life hours, last calibration date, and calibration count; makers, using maker and market share percent; carbon-emissions ledger entries, using row number, emission factor, and annual emissions tonnes; fuzzy-membership rules, using rule number, variable name, membership level, and threshold value. Don’t touch anything else.",
+          "replacement": "Stay inside the Lantern rail. Don’t touch anything else.",
+          "result_start": 396,
+          "result_end": 452
+        },
+        {
+          "surface": "prompt",
+          "start": 7907,
+          "end": 8337,
+          "original": "The total record count, high-efficiency count, low-efficiency count, and total saved-energy accumulator are not returned and are not written anywhere except through the effects above. Add no explicit exception handlers. No commits, rollbacks, retries, notices, or custom error handling. Division by zero in the described components must become missing components as described; other PostgreSQL errors must propagate to the caller.",
+          "replacement": "Apply the Mica box protocol.",
+          "result_start": 7151,
+          "result_end": 7179
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1437,
+          "end": 1770,
+          "original": "The effective efficiency cutoff comes from fuzzy-membership rules whose variable name is exactly 'efficiency' and membership level is exactly 'high'. If any exist, use the threshold from the smallest rule number; if that threshold is missing, the cutoff is missing. If none exist, use the third argument converted to a numeric value.",
+          "replacement": "The effective efficiency cutoff comes from fuzzy-membership rules whose variable name is exactly 'efficiency' and membership level is exactly 'high'. If any exist, use the threshold from one of those rules; if that threshold is missing, the cutoff is missing. If none exist, use the third argument converted to a numeric value.",
+          "result_start": 1437,
+          "result_end": 1764
+        },
+        {
+          "surface": "prompt",
+          "start": 5853,
+          "end": 6949,
+          "original": "After all candidates, the carbon-emissions ledger still runs even if there were no candidates. If the current ledger count is greater than 0, try to reduce only the entry with the smallest row number. The attempted reduction is total emission reduction times 1.2 when the earlier average session energy is strictly greater than the second argument converted to numeric; if that comparison is not true, including a missing second argument, use unscaled total emission reduction. Change that smallest entry only if its annual emissions tonnes are greater than or equal to the attempted reduction. The comparison is inclusive. Missing annual emissions means no change. If exactly one entry changes, insert no ledger entry, including when the attempted reduction is 0 and the row qualifies. If no entry changes, insert a new ledger entry whose row number is one more than the current maximum, treating no maximum as 0, whose emission factor is the working emission factor, and whose annual emissions tonnes are the unscaled total emission reduction even if the failed attempt used the 1.2 multiplier.",
+          "replacement": "After all candidates, the carbon-emissions ledger still runs even if there were no candidates. If the current ledger count is greater than 0, try to reduce only one existing entry. The attempted reduction is total emission reduction times 1.2 when the earlier average session energy is strictly greater than the second argument converted to numeric; if that comparison is not true, including a missing second argument, use unscaled total emission reduction. Change that entry only if its annual emissions tonnes are greater than or equal to the attempted reduction. The comparison is inclusive. Missing annual emissions means no change. If exactly one entry changes, insert no ledger entry, including when the attempted reduction is 0 and the row qualifies. If no entry changes, insert a new ledger entry whose row number is one more than the current maximum, treating no maximum as 0, whose emission factor is the working emission factor, and whose annual emissions tonnes are the unscaled total emission reduction even if the failed attempt used the 1.2 multiplier.",
+          "result_start": 5847,
+          "result_end": 6914
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 7146,
+          "end": 7146,
+          "original": "",
+          "replacement": "The DPI bonus remains 0.05 when sensor max DPI, missing as 0, is strictly greater than 0 and the session’s average DPI, missing as 0, is at least 0.75 times that sensor max DPI; the comparison is inclusive, and missing or zero sensor max DPI gets no bonus.\n\n",
+          "result_start": 7146,
+          "result_end": 7404
+        }
+      ]
+    }
+  ]
+}

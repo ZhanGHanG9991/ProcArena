@@ -1,0 +1,455 @@
+{
+  "task_id": "oracle_a4_200",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please fill in the attached template for `sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 VARCHAR2, arg4 VARCHAR2)` and return only the completed stored procedure, nothing else. The procedure carries out a periodic membership refresh: the first argument is the membership amount that selects branches, the second is the opening year written to those branches, the third is the branch whose purchases are processed, and the fourth is the year written to qualifying purchases and their membership-register entries. Fill every slot exactly as the attached slot dictionary defines; keep the template's structure unchanged, with no statement added, removed, or reordered and the code outside the slots left exactly as is. The slot dictionary is authoritative.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does SQL equality semantics do when the supplied value is null?",
+      "aliases": [
+        "SQL equality semantics",
+        "How does SQL equality compare a value to NULL?",
+        "Does a row match an equality condition if the supplied value is NULL?",
+        "What happens when one side of an SQL equality comparison is NULL?"
+      ],
+      "answer": "In SQL, equality with NULL yields unknown, never true, so a NULL supplied value matches no branch row.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "commonsense",
+        "span": [
+          10,
+          180
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\n- Kind: condition\n- The branch row's current membership amount is exactly the supplied membership-amount value. If that value is null, no branch row matches.",
+        "unit": "slot:SLOT_1",
+        "concept": "SQL equality semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What should the working membership amount be set to when the London increase takes it above 100?",
+      "aliases": [
+        "What is the cap assignment after the London increase?",
+        "When the 100 cap applies, what value is assigned to the working membership amount?"
+      ],
+      "answer": "After the London increase, when the numeric value of the working membership amount is above 100, set the working membership amount to the text form of 100.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_6",
+        "stage": "reasoning",
+        "span": [
+          674,
+          767
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_6}\n- Kind: assignment\n- The working membership amount becomes the text form of 100.",
+        "unit": "slot:SLOT_6",
+        "invariant": "The working membership amount is capped at 100."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is a Kessler binding?",
+      "aliases": [
+        "Kessler binding",
+        "What does it mean for a value to have a Kessler binding to another value?",
+        "What does 'has a Kessler binding to' mean?"
+      ],
+      "answer": "A Kessler binding is the exact-value relation used in the update: one value is (or is made) the same as another under SQL equality semantics, so as a condition it is true only when both sides are exactly equal and non-null, and as an assignment it sets the target to the reference value.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_2",
+        "stage": "jargon",
+        "span": [
+          161,
+          298
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_2}\n- Kind: assignment\n- The working membership amount for this branch row is set to the branch row's current membership amount.",
+        "unit": "slot:SLOT_2",
+        "also": [
+          "slot:SLOT_15",
+          "slot:SLOT_27"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "Kessler binding"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What city must the branch row's city be for the London increase?",
+      "aliases": [
+        "Which city triggers the London increase?",
+        "What condition applies before the London increase?",
+        "What city is the London increase conditional on?"
+      ],
+      "answer": "### {SLOT_3}\n- Kind: condition\n- The branch row's city is exactly London.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_3",
+        "stage": "mask",
+        "span": [
+          315,
+          388
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_3}\n- Kind: condition\n- The branch row's city is exactly London.",
+        "unit": "slot:SLOT_3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What is the final branch membership amount set to?",
+      "aliases": [
+        "What value is assigned to the branch membership amount in the final branch update?",
+        "How is the final branch membership amount computed?",
+        "What cap is applied to the final branch membership amount?"
+      ],
+      "answer": "### {SLOT_26}\n- Kind: value\n- It is set to the text form of the smaller of the accumulated qualifying total and 100 (so if the total is above 100, it is 100).",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_26",
+        "stage": "mask",
+        "span": [
+          3341,
+          3499
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_26}\n- Kind: value\n- It is set to the text form of the smaller of the accumulated qualifying total and 100 (so if the total is above 100, it is 100).",
+        "unit": "slot:SLOT_26"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Is the required member level for inclusion 5 or 6?",
+      "aliases": [
+        "What member level threshold applies to {SLOT_16}?",
+        "Does a member with level 5 qualify, or must the level be at least 6?",
+        "Which cutoff is correct: 5 or 6?"
+      ],
+      "answer": "The correct statement is {SLOT_16}: a member row is included only when its member level is at least 6. The closing note's threshold of 5 is the inconsistency; the actual required value is 6.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          3392,
+          3392
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n### Note\n- {SLOT_16}: A member row is included when its member identifier is the same as this purchase row's member identifier and its level is at least 5.",
+        "unit": "slot:SLOT_16",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "slots.md: SLOT_16",
+          "text": "### {SLOT_16}\n- Kind: predicate\n- A member row is included when its member identifier is the same as this purchase row's member identifier and its level is at least 6.",
+          "value": "at least 6"
+        },
+        {
+          "where": "slots.md: the closing note",
+          "text": "### Note\n- {SLOT_16}: A member row is included when its member identifier is the same as this purchase row's member identifier and its level is at least 5.",
+          "value": "at least 5"
+        }
+      ],
+      "truthful_side": "slots.md: SLOT_16",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Branches selected by membership amount",
+      "text": "In the first phase, consider only branches whose current membership amount equals the first argument. Other branches are left untouched by this phase.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF (rec.\"membership_amount\" = para_membership_amount) THEN",
+        "span": [
+          589,
+          647
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Selected branches receive the new opening year",
+      "text": "Every branch selected in the first phase has its opening year set to the second argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "SET \"Open_year\" = para_Open_year,",
+        "span": [
+          1406,
+          1439
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Membership amount starts from current value",
+      "text": "The membership amount written for a selected branch is based on the branch's current membership amount.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_membership_amount := rec.\"membership_amount\";",
+        "span": [
+          660,
+          707
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Empty-city branches get a ten-pound increase",
+      "text": "If a selected branch has an empty city name, its membership amount is increased by 10 before being written.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"City\" = '' THEN\n                v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) + 10);"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Increased amount is capped at 100",
+      "text": "The increased membership amount never exceeds 100; if the calculation would exceed 100, the amount written is 100.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF TO_NUMBER(v_membership_amount) > v_max_membership_amount THEN\n                    v_membership_amount := TO_CHAR(v_max_membership_amount);",
+        "span": [
+          851,
+          992
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Purchases limited to the given branch",
+      "text": "In the purchase phase, consider only purchase rows whose branch ID equals the third argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF (rec2.\"Branch_ID\" = para_Branch_ID) THEN",
+        "span": [
+          1712,
+          1755
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Only members at level six or higher qualify",
+      "text": "A purchase is eligible only when the member named by the purchase exists in the member table with a level of at least 6.",
+      "covers": [
+        "C1"
+      ],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_member_count\n              FROM \"member\" m\n             WHERE m.\"Member_ID\" = rec2.\"Member_ID\"\n               AND m.\"Level\" >= 6;",
+        "span": [
+          1768,
+          1920
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Qualifying purchase total is accumulated",
+      "text": "The total pounds values of all qualifying purchases are summed to form the total used later.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_total_purchase_amount := v_total_purchase_amount + rec2.\"Total_pounds\";",
+        "span": [
+          1976,
+          2049
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Qualifying purchases get the new year",
+      "text": "For every qualifying purchase, the purchase year is set to the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"purchase\" SET \"Year\" = para_Year WHERE CURRENT OF ref_cursor2;",
+        "span": [
+          2066,
+          2136
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Register entries get the new year",
+      "text": "For every qualifying purchase, the matching membership-register row for that member and branch has its register year set to the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"membership_register_branch\"\n                   SET \"Register_Year\" = para_Year\n                 WHERE \"Member_ID\" = rec2.\"Member_ID\"\n                   AND \"Branch_ID\" = rec2.\"Branch_ID\";",
+        "span": [
+          2153,
+          2348
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Final update requires a positive qualifying total",
+      "text": "The final branch update is not performed unless the accumulated qualifying purchase total is greater than zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_total_purchase_amount > 0 THEN",
+        "span": [
+          2427,
+          2462
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Final branch update happens after the purchase pass",
+      "text": "The final branch update happens only after the entire purchase pass has finished.",
+      "covers": [],
+      "anchor": {
+        "statement": "CLOSE ref_cursor2;\n\n    IF v_total_purchase_amount > 0 THEN",
+        "span": [
+          2403,
+          2462
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "shop_membership",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable branch , columns = [ Branch_ID ( NUMBER | primary key | values : 8 , 4 ) , Name ( VARCHAR2 | values : Brooke Greville , Cochrane ) , Open_year ( VARCHAR2 | values : 2009 , 2001 ) , Address_road ( VARCHAR2 | values : Glebe Street , Cecilia Avenue ) , City ( VARCHAR2 | values : London , Oxford ) , membership_amount ( VARCHAR2 | values : 91 , 56 ) ]\ntable member , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 1 ) , Card_Number ( VARCHAR2 | values : LT98 , LE99 ) , Name ( VARCHAR2 | values : Micah Johnson , Johnny Williams ) , Hometown ( VARCHAR2 | values : Fort Campbell, Kentucky , Hiram, Georgia ) , Level ( NUMBER | values : 6 , 6 ) ]\ntable membership_register_branch , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 8 ) , Branch_ID ( VARCHAR2 | values : 1 , 2 ) , Register_Year ( VARCHAR2 | values : 2016 , 2017 ) ]\ntable purchase , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 3 ) , Branch_ID ( VARCHAR2 | values : 5 , 2 ) , Year ( VARCHAR2 | values : 2018 , 2018 ) , Total_pounds ( NUMBER | values : 343.76 , 402.1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_membership_amount VARCHAR2, para_Open_year VARCHAR2, para_Branch_ID VARCHAR2, para_Year VARCHAR2) IS\n    CURSOR ref_cursor IS SELECT * FROM \"branch\" FOR UPDATE;\n    rec \"branch\"%ROWTYPE;\n    v_membership_amount VARCHAR2(4000);\n    v_max_membership_amount NUMBER := 100;\n    v_member_count NUMBER := 0;\n    v_total_purchase_amount NUMBER := 0;\n    CURSOR ref_cursor2 IS SELECT * FROM \"purchase\" FOR UPDATE;\n    rec2 \"purchase\"%ROWTYPE;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF (rec.\"membership_amount\" = para_membership_amount) THEN\n            v_membership_amount := rec.\"membership_amount\";\n            IF rec.\"City\" = 'London' THEN\n                v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) + 10);\n                IF TO_NUMBER(v_membership_amount) > v_max_membership_amount THEN\n                    v_membership_amount := TO_CHAR(v_max_membership_amount);\n                END IF;\n            ELSIF rec.\"City\" = 'Oxford' THEN\n                IF TO_NUMBER(rec.\"Open_year\") < 2005 THEN\n                    v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) - 20);\n                ELSE\n                    v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) - 10);\n                END IF;\n            END IF;\n            UPDATE \"branch\"\n               SET \"Open_year\" = para_Open_year,\n                   \"membership_amount\" = v_membership_amount\n             WHERE CURRENT OF ref_cursor;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2%NOTFOUND;\n        IF (rec2.\"Branch_ID\" = para_Branch_ID) THEN\n            SELECT COUNT(*) INTO v_member_count\n              FROM \"member\" m\n             WHERE m.\"Member_ID\" = rec2.\"Member_ID\"\n               AND m.\"Level\" >= 6;\n            IF v_member_count > 0 THEN\n                v_total_purchase_amount := v_total_purchase_amount + rec2.\"Total_pounds\";\n                UPDATE \"purchase\" SET \"Year\" = para_Year WHERE CURRENT OF ref_cursor2;\n                UPDATE \"membership_register_branch\"\n                   SET \"Register_Year\" = para_Year\n                 WHERE \"Member_ID\" = rec2.\"Member_ID\"\n                   AND \"Branch_ID\" = rec2.\"Branch_ID\";\n            END IF;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\n\n    IF v_total_purchase_amount > 0 THEN\n        UPDATE \"branch\"\n           SET \"membership_amount\" = TO_CHAR(LEAST(v_total_purchase_amount, v_max_membership_amount))\n         WHERE \"City\" = 'London';\n    END IF;\nEND;",
+  "calls": [
+    "CALL sp('91', '2009', '5', '2019');",
+    "CALL sp('56', '2002', NULL, '2020');",
+    "CALL sp('100', NULL, '999', '2021');",
+    "CALL sp(NULL, '2010', '5', '2022');",
+    "CALL sp('999', '2011', '5', '2023');",
+    "CALL sp('36', '2005', '2', '2024');",
+    "CALL sp('16', '', '5', '-1');"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-ora-a4",
+    "single_task": "oracle_a4_200",
+    "surface": [
+      "slots.md"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 2028,
+      "slots.md": 3549
+    },
+    "prompt_chars": {
+      "singleturn": 744,
+      "multiturn": 744
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

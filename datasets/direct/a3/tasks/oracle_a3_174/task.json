@@ -1,0 +1,70 @@
+{
+  "task_id": "oracle_a3_174",
+  "scenario": "a3",
+  "dialect": "oracle",
+  "singleturn_prompt": "Write an Oracle PL/SQL stored procedure named sp with exactly four arguments, in this order: sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 NUMBER, arg4 NUMBER). arg1 is the city code, arg2 the sex, arg3 the secretary vote, arg4 the student ID. Use the attached examples.md as a check. Return the complete stored procedure and nothing else.\n\nDo this in order. First count voting records where the secretary vote equals arg3, and keep that count for the run.\n\nThen update students: if a student's city code equals arg1 and the count is greater than zero, set that student's sex to arg2. If no students were updated, stop there.\n\nIf at least one student changed, update voting records whose secretary vote equals arg3. Set their student ID to arg4. For records with election cycle exactly 'Spring', set treasurer vote and class president vote to arg4. For the other cycles, set treasurer vote and class senator vote to arg3.\n\nNext, for voting records whose secretary vote equals arg3 and election cycle is exactly 'Spring', set vice president vote to arg4.\n\nFinally, set president vote to arg3 for every voting record whose student ID is now arg4. Change nothing else. Do not commit or roll back, and do not add error/exception handling; if Oracle raises an error, let the procedure stop at that point. That's it.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called"
+    }
+  ],
+  "db_context": {
+    "database": "voter_2",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1017 , 1009 ) , LName ( VARCHAR2 | values : Andreou , Lee ) , Fname ( VARCHAR2 | values : Lisa , Eric ) , Age ( NUMBER | values : 18 , 18 ) , Sex ( VARCHAR2 | values : M , M ) , Major ( NUMBER | values : 600 , 600 ) , Advisor ( NUMBER | values : 8722 , 7271 ) , city_code ( VARCHAR2 | values : PHL , CHI ) ]\ntable Voting_record , columns = [ StuID ( NUMBER | primary key | values : 1004 , 1002 ) , Registration_integer ( VARCHAR2 | values : 08/30/2013 , 08/30/2014 ) , Election_Cycle ( VARCHAR2 | values : Spring , Spring ) , President_Vote ( NUMBER | values : 1004 , 1004 ) , Vice_President_Vote ( NUMBER | values : 1007 , 1007 ) , Secretary_Vote ( NUMBER | values : 1010 , 1020 ) , Treasurer_Vote ( NUMBER | values : 1035 , 1035 ) , Class_President_Vote ( NUMBER | values : 1031 , 1021 ) , Class_Senator_Vote ( NUMBER | values : 1028 , 1028 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_city_code VARCHAR2, para_Sex VARCHAR2, para_Secretary_Vote NUMBER, para_StuID NUMBER) IS\n    CURSOR ref_cursor IS SELECT * FROM \"Student\" FOR UPDATE;\n    rec \"Student\"%ROWTYPE;\n    CURSOR ref_cursor2 IS SELECT * FROM \"Voting_record\" FOR UPDATE;\n    rec2 \"Voting_record\"%ROWTYPE;\n    v_matching_vote_count NUMBER := 0;\n    v_updated_students NUMBER := 0;\nBEGIN\n    SELECT COUNT(*) INTO v_matching_vote_count FROM \"Voting_record\" WHERE \"Secretary_Vote\" = para_Secretary_Vote;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF (rec.\"city_code\" = para_city_code) AND (v_matching_vote_count > 0) THEN\n            UPDATE \"Student\" SET \"Sex\" = para_Sex WHERE CURRENT OF ref_cursor;\n            v_updated_students := v_updated_students + 1;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n    IF v_updated_students > 0 THEN\n        OPEN ref_cursor2;\n        LOOP\n            FETCH ref_cursor2 INTO rec2;\n            EXIT WHEN ref_cursor2%NOTFOUND;\n            IF (rec2.\"Secretary_Vote\" = para_Secretary_Vote) THEN\n                UPDATE \"Voting_record\" SET \"StuID\" = para_StuID WHERE CURRENT OF ref_cursor2;\n                IF (rec2.\"Election_Cycle\" = 'Spring') THEN\n                    UPDATE \"Voting_record\" SET \"Treasurer_Vote\" = para_StuID WHERE CURRENT OF ref_cursor2;\n                    UPDATE \"Voting_record\" SET \"Class_President_Vote\" = para_StuID WHERE CURRENT OF ref_cursor2;\n                ELSE\n                    UPDATE \"Voting_record\" SET \"Treasurer_Vote\" = para_Secretary_Vote WHERE CURRENT OF ref_cursor2;\n                    UPDATE \"Voting_record\" SET \"Class_Senator_Vote\" = para_Secretary_Vote WHERE CURRENT OF ref_cursor2;\n                END IF;\n            END IF;\n        END LOOP;\n        CLOSE ref_cursor2;\n        UPDATE \"Voting_record\" SET \"Vice_President_Vote\" = para_StuID WHERE \"Secretary_Vote\" = para_Secretary_Vote AND \"Election_Cycle\" = 'Spring';\n        UPDATE \"Voting_record\" SET \"President_Vote\" = para_Secretary_Vote WHERE \"StuID\" = para_StuID;\n    END IF;\nEND;",
+  "calls": [
+    "CALL sp('PHL', 'F', 1010, 2000)",
+    "CALL sp('CHI', 'F', 1020, 3000)",
+    "CALL sp('PHL', NULL, 1010, 4000)",
+    "CALL sp('CHI', 'M', 1020, 0)",
+    "CALL sp('CHI', 'F', 1020, 5000)",
+    "CALL sp('PHL', 'M', 1010, 0)",
+    "CALL sp('CHI', 'M', 1020, -1)",
+    "CALL sp('PHL', 'F', 1010, 9999)"
+  ],
+  "single_turn": {
+    "recipe": "a3",
+    "base_run": "o1-base-a3",
+    "base_task": "oracle_a3_174",
+    "identity": {
+      "check": "call_shape",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2772,
+      "singleturn": 2112
+    },
+    "material_chars": {
+      "examples.md": 442
+    },
+    "leakage": {
+      "gated": 14,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "examples.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

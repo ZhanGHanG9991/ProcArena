@@ -1,0 +1,83 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 4675,
+          "end": 5974,
+          "original": "For any other first argument value, including NULL: compute the average saved amount across all device readings using PostgreSQL average behavior; NULL saved amounts are ignored, and the result is NULL if there are no non-NULL values. For each selected customer with at least one location-history row, set the stored address from the matching location-history/location row chosen among matched rows by greatest start time in PostgreSQL descending time order, with NULL start times sorting before non-NULL ones, and ties broken by greatest location key. Do not filter by end time. The stored address is the building/line text, then the literal ', ', then the municipality. If the customer has history but none of it matches a location row, set the stored address to NULL. Add exactly one carbon record with key equal to current maximum carbon key, or 0 if none, plus 1. Its carbon factor is the average of existing carbon factors at that moment, ignoring NULLs and becoming NULL if there is no non-NULL existing factor. Its yearly tonnes are the saved-amount average computed at the start of this scenario, or 0 if that average is NULL. Remove fuzzy rows whose variable is exactly 'efficiency_score' and whose threshold is strictly less than 0.5; threshold 0.5, greater than 0.5, or NULL must remain.",
+          "replacement": "For any other first argument value, including NULL: compute the average saved amount across all device readings using PostgreSQL average behavior. For each selected customer with at least one location-history row, set the stored address from the matching location-history/location row chosen among matched rows by greatest start time in PostgreSQL descending time order, with NULL start times sorting before non-NULL ones, and ties broken by greatest location key. Do not filter by end time. The stored address is the building/line text, then the literal ', ', then the municipality. If the customer has history but none of it matches a location row, set the stored address to NULL. Add exactly one carbon record with key equal to current maximum carbon key, or 0 if none, plus 1. Its carbon factor is the average of existing carbon factors at that moment using PostgreSQL average behavior. Its yearly tonnes are the saved-amount average computed at the start of this scenario, or 0 if that average is NULL. Remove fuzzy rows whose variable is exactly 'efficiency_score' and whose threshold is strictly less than 0.5; threshold 0.5, greater than 0.5, or NULL must remain.",
+          "result_start": 4675,
+          "result_end": 5846
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 870,
+          "end": 1282,
+          "original": "For any customer-specific work, a NULL second argument means every customer record is selected. A non-NULL second argument means only the customer record with that key is selected. For other customer-linked rows, a non-NULL second argument requires equality to that value; with a NULL second argument, rows whose own customer key is NULL must not be affected just because the filter compares the value to itself.",
+          "replacement": "For any customer-specific work, customer records and other customer-linked rows are in scope only through the real customer-key identity selected by the second argument: NULL is the absence of that optional selector, while a non-NULL value names the single eligible key, and a NULL customer key on a linked row is never made eligible by self-comparison.",
+          "result_start": 870,
+          "result_end": 1223
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1673,
+          "end": 3389,
+          "original": "If the first argument is exactly 'efficiency_boost': for each selected customer, in ascending customer-key order, add one carbon record. Each new carbon key is the current maximum carbon key, or 0 if there are none, plus 1, checked separately for each new row. Each starts with carbon factor 0.90 and yearly tonnes equal to that customer's total line quantity reduced to 80%. The general carbon reduction must happen after those inserts, because positive new rows are included: every carbon record with yearly tonnes strictly greater than 0 has yearly tonnes reduced to 80% again and carbon factor reduced to 90%; yearly tonnes equal to 0, below 0, or NULL are unchanged. For device readings, find the greatest non-NULL reading time already present; if none exists, change no readings for this part. Otherwise, every reading at or after that time minus 365 days, inclusive, has its saved amount multiplied by 1.0 plus the third argument, using 0.15 when the third argument is NULL. Do not use the current clock time and do not add any upper time limit. Remove selected customers' location-history rows whose end time is NULL. Set the selected customer's payment method to 'ECO' only when they have at least one reached order line and their total line quantity is strictly greater than 0. Also compute every customer record's aggregate line quantity, including unselected customers; no orders or no order lines means 0. Average those aggregates across all customer records. A selected customer's customer number gets prefixed with 'ECO-' only if it is not NULL, does not already begin with the four characters 'ECO-', and that customer's aggregate is strictly greater than the average, using 0 if the average is NULL.",
+          "replacement": "If the first argument is exactly 'efficiency_boost': perform the Meadowline cascade.",
+          "result_start": 1673,
+          "result_end": 1757
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 291,
+          "end": 868,
+          "original": "Only use the needed business data: customer key, name, number, payment method, and stored address; order key and the order's customer key; order-line order key and line quantity; contact row customer key; location-history customer key, location key, start time, and end time; location key, building/line text, and municipality; carbon record key, carbon factor, and yearly carbon tonnes; device key, saved amount, and reading time; fuzzy variable and threshold. Deletes remove whole contact, location-history, or fuzzy rows as applicable. Don't read or change unrelated fields.",
+          "replacement": "Only use the needed business data: customer key, name, number, payment method, and stored address; order key and the order's customer key; order-line linkage and line quantity; contact row customer key; location-history customer key, location key, start time, and end time; location key, building/line text, and municipality; carbon record key, carbon factor, and yearly carbon tonnes; device key, saved amount, and reading time; fuzzy variable and threshold. Deletes remove whole contact, location-history, or fuzzy rows as applicable. Don't read or change unrelated fields.",
+          "result_start": 291,
+          "result_end": 866
+        },
+        {
+          "surface": "prompt",
+          "start": 1759,
+          "end": 2982,
+          "original": "If the first argument is exactly 'peak_load': for each device, average the saved amount using PostgreSQL average behavior. Devices with an average strictly below 100 have all their readings' saved amounts multiplied by 0.85. Averages equal to 100, above 100, or NULL are not selected. Separately, count order rows in each order customer-key group, including a NULL-key group if such rows exist, then average those counts; customer records with no order rows are not included, and if there are no groups the average is NULL. For each selected customer, if their reached order-line count is strictly greater than that average, using 0 when the average is NULL, and their total line quantity is strictly greater than 0, set their customer number to 'RISK-' followed by the current customer number. Do not check whether it already starts with 'RISK-'; if the current number is NULL, the result stays NULL. Remove contact rows for selected customers that have no order row for the same customer key; any order row prevents removal, regardless of order lines. Set the selected customer's payment method to 'PEAK_REVIEW' only when they have at least one reached order line and their total line quantity is less than or equal to 0.",
+          "replacement": "If the first argument is exactly 'peak_load': for each device, average the saved amount using PostgreSQL average behavior. Devices with an average strictly below 100 have all their readings' saved amounts multiplied by a fixed factor. Averages equal to 100, above 100, or NULL are not selected. Separately, count order rows in each order customer-key group, including a NULL-key group if such rows exist, then average those counts; customer records with no order rows are not included, and if there are no groups the average is NULL. For each selected customer, if their reached order-line count is strictly greater than that average, using 0 when the average is NULL, and their total line quantity is strictly greater than 0, set their customer number to 'RISK-' followed by the current customer number. Do not check whether it already starts with 'RISK-'; if the current number is NULL, the result stays NULL. Remove contact rows for selected customers that have no order row for the same customer key; any order row prevents removal, regardless of order lines. Set the selected customer's payment method to 'PEAK_REVIEW' only when they have at least one reached order line and their total line quantity is less than or equal to 0.",
+          "result_start": 1757,
+          "result_end": 2990
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 4662,
+          "end": 4662,
+          "original": "",
+          "replacement": "Finally, if no rows meet any condition, that change just affects two rows and the procedure continues.\n\n",
+          "result_start": 4662,
+          "result_end": 4766
+        }
+      ]
+    }
+  ]
+}

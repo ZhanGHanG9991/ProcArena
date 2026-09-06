@@ -1,0 +1,389 @@
+{
+  "task_id": "postgres_a5_032",
+  "scenario": "a5",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write a PostgreSQL PL/pgSQL stored procedure for the Equipment maintenance database. It must be named sp and have exactly this interface: sp(arg1 text, arg2 text, arg3 text, arg4 integer, arg5 integer, arg6 text). It returns nothing.\n\nThe first argument is the engineer surname to write. The second is the engineer extra-detail text to match, and also the fault status text to write. The third is the chargeable/status text to match, and the text to add to asset extra details. The fourth is the shared company/part/part-fault number used for matches, or the part threshold. The fifth is the skill number to write. The sixth is the rivet token.\n\nAfter a run: every maintenance engineer whose extra details equal the second argument, or whose company number equals the fourth argument, has the first argument as their last name. The post-run parts relation must satisfy the part-removal exclusion: no part remains when its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or it matches the sixth argument. Any skill whose code is the sixth argument doubled end-to-end has the fifth argument as its skill number. Any asset from the supplier company number given by the fourth argument has its previous extra details followed by the third argument. Any fault-log part entry whose part-fault number equals the fourth argument and whose current status equals the third argument has its status changed to the second argument.\n\nUse standard PostgreSQL NULL comparison semantics. Don’t introduce literal data values for comparisons or assignments; use the arguments, existing row values, and builtins.md as needed, and don’t reimplement or modify attached/existing components. No custom exception handling. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are standard PostgreSQL NULL comparison semantics?",
+      "aliases": [
+        "standard PostgreSQL NULL comparison semantics",
+        "How do ordinary PostgreSQL comparisons handle NULL?",
+        "Do NULL values match under normal PostgreSQL comparisons?",
+        "What happens when PostgreSQL compares a value with NULL?"
+      ],
+      "answer": "In PostgreSQL, ordinary comparisons involving NULL evaluate to NULL/unknown rather than true, so NULL values do not match unless handled with NULL-specific logic.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use normal PostgreSQL null/comparison behavior; don’t make nulls match",
+        "stage": "commonsense",
+        "span": [
+          1425,
+          1506
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use normal PostgreSQL null/comparison behavior; don’t make nulls match specially.",
+        "unit": "step:12",
+        "concept": "standard PostgreSQL NULL comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which part rows must be removed to satisfy the part-removal exclusion?",
+      "aliases": [
+        "What is the deletion predicate for parts?",
+        "Which parts are excluded from the post-run parts relation?",
+        "When is a part gone after the run?"
+      ],
+      "answer": "Delete every part for which at least one of these conditions is true: its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument. The three conditions are combined with OR and use standard PostgreSQL NULL comparison semantics.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Every part is gone if its chargeable flag equals the third argument, i",
+        "stage": "reasoning",
+        "span": [
+          846,
+          1008
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Every part is gone if its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument.",
+        "unit": "step:8",
+        "invariant": "The post-run parts relation must satisfy the part-removal exclusion: no part remains when its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the rivet token",
+      "aliases": [
+        "rivet token",
+        "what does rivet token mean",
+        "what is the sixth argument for",
+        "what does the rivet token refer to"
+      ],
+      "answer": "The rivet token is the part-name/skill-code text. It is the text used as the part name and also as the skill code.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The sixth is the part-name/skill-code text.",
+        "stage": "jargon",
+        "span": [
+          619,
+          662
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The sixth is the part-name/skill-code text.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null,
+      "term": "rivet token"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what part attribute is matched against the sixth argument",
+      "aliases": [
+        "which part column equals the sixth argument",
+        "what does the sixth argument match in the parts relation",
+        "which field is compared to the rivet token for part removal"
+      ],
+      "answer": "The part name equals the sixth argument.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The post-run parts relation must satisfy the part-removal exclusion: n",
+        "stage": "mask",
+        "span": [
+          832,
+          1062
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The post-run parts relation must satisfy the part-removal exclusion: no part remains when its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument.",
+        "unit": "step:7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "What object does Equipment refer to?",
+      "aliases": [
+        "Equipment",
+        "Which table is meant by Equipment?",
+        "Is Equipment an old name for one of the schema tables?",
+        "What should Equipment map to in the current schema?"
+      ],
+      "answer": "No such object exists in the schema; Equipment is meant to refer to the Assets table.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          60,
+          66
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Assets",
+        "unit": "ref:Assets",
+        "fake": "Equipment",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named Equipment; the real object is Assets",
+          "value": "Assets"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to Equipment",
+          "value": "Equipment"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "All maintenance engineers are examined",
+      "text": "The procedure must consider every row in the Maintenance_Engineers table. For each engineer, if the condition is met, update their last name.",
+      "covers": [],
+      "anchor": {
+        "statement": "OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN NOT FOUND; IF rec.\"other_details\" = para_other_details OR rec.\"company_id\" = para_part_id THEN UPDATE \"Maintenance_Engineers\" SET \"last_name\"",
+        "span": [
+          279,
+          543
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Engineer extra details match triggers name update",
+      "text": "When a maintenance engineer's other_details equals the second argument, set their last_name to the first argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"other_details\" = para_other_details OR rec.\"company_id\" = para_part_id THEN UPDATE \"Maintenance_Engineers\" SET \"last_name\" = para_last_name WHERE CURRENT OF ref_cursor; END IF;",
+        "span": [
+          349,
+          533
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Engineer company number match triggers name update",
+      "text": "When a maintenance engineer's company_id equals the fourth argument, set their last_name to the first argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"other_details\" = para_other_details OR rec.\"company_id\" = para_part_id THEN UPDATE \"Maintenance_Engineers\" SET \"last_name\" = para_last_name WHERE CURRENT OF ref_cursor; END IF;",
+        "span": [
+          349,
+          533
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete parts with matching chargeable flag",
+      "text": "Remove any part whose chargeable_yn equals the third argument.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"Parts\" WHERE \"chargeable_yn\" = para_chargeable_yn OR \"part_id\" < para_part_id OR \"part_name\" = para_skill_code;",
+        "span": [
+          544,
+          668
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Delete parts with low part number",
+      "text": "Remove any part whose part_id is strictly less than the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Parts\" WHERE \"chargeable_yn\" = para_chargeable_yn OR \"part_id\" < para_part_id OR \"part_name\" = para_skill_code;",
+        "span": [
+          544,
+          668
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete parts with matching name",
+      "text": "Remove any part whose part_name equals the sixth argument.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"Parts\" WHERE \"chargeable_yn\" = para_chargeable_yn OR \"part_id\" < para_part_id OR \"part_name\" = para_skill_code;",
+        "span": [
+          544,
+          668
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Update skill number for doubled skill code",
+      "text": "For any skill whose skill_code is the sixth argument repeated twice (concatenated with itself), set its skill_id to the fifth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Skills\" SET \"skill_id\" = para_skill_id WHERE \"skill_code\" = CONCAT(para_skill_code,para_skill_code);",
+        "span": [
+          669,
+          777
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Append chargeable flag to asset details for supplier",
+      "text": "For any asset whose supplier_company_id equals the fourth argument, append the third argument to its other_asset_details (so the existing value is followed by the third argument).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Assets\" SET \"other_asset_details\" = CONCAT(\"other_asset_details\", para_chargeable_yn) WHERE \"supplier_company_id\" = para_part_id;",
+        "span": [
+          778,
+          915
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Change fault status for matching part fault entries",
+      "text": "For any fault log part entry where part_fault_id equals the fourth argument and its current fault_status equals the third argument, set the fault_status to the second argument.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Fault_Log_Parts\" SET \"fault_status\" = para_other_details WHERE \"part_fault_id\" = para_part_id AND \"fault_status\" = para_chargeable_yn;",
+        "span": [
+          916,
+          1058
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "assets_maintenance",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Asset_Parts , columns = [ asset_id ( integer | primary key | values : 5 , 6 ) , part_id ( integer | values : 2 , 2 ) ]\ntable Assets , columns = [ asset_id ( integer | primary key | values : 14 , 4 ) , maintenance_contract_id ( integer | values : 8 , 8 ) , supplier_company_id ( integer | values : 5 , 13 ) , asset_details ( text | values : dell laptop1 , machine1 ) , asset_make ( text | values : RU , IT ) , asset_model ( text | values : 95 vn , 58 ub ) , asset_acquired_integer ( text | values : 2017-12-20 14:05:17 , 2017-04-16 12:19:25 ) , asset_disposed_integer ( text | values : 2018-03-22 23:48:15 , 2018-03-16 05:46:55 ) , other_asset_details ( text | values : Bad condition , Bad condition ) ]\ntable Engineer_Skills , columns = [ engineer_id ( integer | primary key | values : 6 , 8 ) , skill_id ( integer | values : 1 , 1 ) ]\ntable Engineer_Visits , columns = [ engineer_visit_id ( integer | primary key | values : 9 , 8 ) , contact_staff_id ( integer | values : 6 , 14 ) , engineer_id ( integer | values : 1 , 10 ) , fault_log_entry_id ( integer | values : 13 , 10 ) , fault_status ( text | values : Waiting , Fixed ) , visit_start_text ( text | values : 2010-02-23 18:16:23 , 1980-05-02 23:31:18 ) , visit_end_text ( text | values : 1970-08-01 15:35:51 , 1971-03-29 23:46:30 ) , other_visit_details ( text | values : nan , nan ) ]\ntable Fault_Log , columns = [ fault_log_entry_id ( integer | primary key | values : 5 , 5 ) , asset_id ( integer | values : 3 , 15 ) , recorded_by_staff_id ( integer | values : 9 , 11 ) , fault_log_entry_text ( text | values : 2018-03-21 04:25:00 , 2018-03-21 15:02:17 ) , fault_description ( text | values : failed parts , system error ) , other_fault_details ( text | values : nan , nan ) ]\ntable Parts , columns = [ part_id ( integer | primary key | values : 2 , 2 ) , part_name ( text | values : top , top ) , chargeable_yn ( text | values : 0 , 1 ) , chargeable_amount ( text | values : 4 , 9 ) , other_part_details ( text | values : nan , nan ) ]\ntable Fault_Log_Parts , columns = [ fault_log_entry_id ( integer | primary key | values : 1 , 12 ) , part_fault_id ( integer | values : 10 , 11 ) , fault_status ( text | values : Waiting , Fixed ) ]\ntable Maintenance_Contracts , columns = [ maintenance_contract_id ( integer | primary key | values : 2 , 14 ) , maintenance_contract_company_id ( integer | values : 15 , 11 ) , contract_start_integer ( text | values : 2017-06-14 01:46:59 , 2017-09-01 05:34:02 ) , contract_end_integer ( text | values : 2018-03-15 06:45:00 , 2018-03-22 06:00:37 ) , other_contract_details ( text | values : nan , nan ) ]\ntable Maintenance_Engineers , columns = [ engineer_id ( integer | primary key | values : 7 , 1 ) , company_id ( integer | values : 7 , 9 ) , first_name ( text | values : Samanta , Weston ) , last_name ( text | values : Harvey , Simonis ) , other_details ( text | values : Skilled , Skilled ) ]\ntable Part_Faults , columns = [ part_fault_id ( integer | primary key | values : 12 , 1 ) , part_id ( integer | values : 1 , 3 ) , fault_short_name ( text | values : PW , MW ) , fault_description ( text | values : Top Parts Wrong , Medium Scale Wrong ) , other_fault_details ( text | values : nan , nan ) ]\ntable Skills_Required_To_Fix , columns = [ part_fault_id ( integer | primary key | values : 10 , 7 ) , skill_id ( integer | values : 3 , 3 ) ]\ntable Skills , columns = [ skill_id ( integer | primary key | values : 2 , 1 ) , skill_code ( text | values : MECH , MECH ) , skill_description ( text | values : TV, Video , Electrical ) ]\ntable Staff , columns = [ staff_id ( integer | primary key | values : 5 , 13 ) , staff_name ( text | values : Jeffry , Edmond ) , gender ( text | values : 0 , 1 ) , other_staff_details ( text | values : Manager , Manager ) ]\ntable Third_Party_Companies , columns = [ company_id ( integer | primary key | values : 5 , 14 ) , company_type ( text | values : Supplier , Maintenance Contractor ) , company_name ( text | values : McDermott Group , Glover-Vandervort ) , company_address ( text | values : 066 Bechtelar Ridge , 9405 Leffler Hollow Apt. 753 ) , other_company_details ( text | values : Albania , Niue ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_last_name text, para_other_details text, para_chargeable_yn text, para_part_id integer, para_skill_id integer, para_skill_code text) LANGUAGE plpgsql AS $$ DECLARE ref_cursor CURSOR FOR SELECT * FROM \"Maintenance_Engineers\"; rec RECORD; BEGIN OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN NOT FOUND; IF rec.\"other_details\" = para_other_details OR rec.\"company_id\" = para_part_id THEN UPDATE \"Maintenance_Engineers\" SET \"last_name\" = para_last_name WHERE CURRENT OF ref_cursor; END IF; END LOOP; DELETE FROM \"Parts\" WHERE \"chargeable_yn\" = para_chargeable_yn OR \"part_id\" < para_part_id OR \"part_name\" = para_skill_code; UPDATE \"Skills\" SET \"skill_id\" = para_skill_id WHERE \"skill_code\" = CONCAT(para_skill_code,para_skill_code); UPDATE \"Assets\" SET \"other_asset_details\" = CONCAT(\"other_asset_details\", para_chargeable_yn) WHERE \"supplier_company_id\" = para_part_id; UPDATE \"Fault_Log_Parts\" SET \"fault_status\" = para_other_details WHERE \"part_fault_id\" = para_part_id AND \"fault_status\" = para_chargeable_yn; CLOSE ref_cursor; END; $$;",
+  "calls": [
+    "CALL sp('Alpha', 'Skilled', 'X', 1, 99, 'top');",
+    "CALL sp('Beta', 'NoMatch', '0', 5, 100, 'ZZ');",
+    "CALL sp('Gamma', 'Investigating', 'Waiting', 10, 101, 'ME');",
+    "CALL sp('Delta', 'Resolved', 'Fixed', 11, 102, 'MECH');",
+    "CALL sp('Epsilon', 'NoMatch', '1', 13, 103, 'RU');",
+    "CALL sp('Zeta', 'NoMatch', 'N', 7, 104, 'IT');",
+    "CALL sp('Eta', 'NoMatch', 'Y', 9, 105, 'PW');"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "builtin",
+    "single_run": "filtered-a5",
+    "single_task": "postgres_a5_032",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "builtins.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "builtins.md": 49
+    },
+    "prompt_chars": {
+      "singleturn": 1788,
+      "multiturn": 1809
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 9,
+      "excluded": 3,
+      "wanted": 9,
+      "dropped": 0,
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

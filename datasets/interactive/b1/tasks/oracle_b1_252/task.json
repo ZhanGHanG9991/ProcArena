@@ -1,0 +1,430 @@
+{
+  "task_id": "oracle_b1_252",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please take the attached current procedure and apply the attached change request. Keep the procedure name and exact signature sp(arg1 NUMBER, arg2 VARCHAR2); the first argument is the member ID, the second is the name value. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does 'ordinary sequential execution' mean here?",
+      "aliases": [
+        "ordinary sequential execution",
+        "What are the semantics of ordinary sequential execution?",
+        "What does it mean that this extra 30 runs in ordinary sequential execution?"
+      ],
+      "answer": "In a sequentially executed procedure, statements run in order: a later step cannot change an earlier decision, and a later decision sees the effects of all earlier steps.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "This extra 30 must come after the per-member register-year decisions, ",
+        "stage": "commonsense",
+        "span": [
+          1157,
+          1390
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "This extra 30 must come after the per-member register-year decisions, so it cannot change whether a register year was set, and it must come before the branch decision below, because that decision is based on purchase totals over 400.",
+        "unit": "step:5",
+        "concept": "ordinary sequential execution"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the register year chosen when more than one purchase row for a member has an increased total above 400?",
+      "aliases": [
+        "Which purchase row's year ends up in the register entry?",
+        "When is the register entry's register year updated?",
+        "What happens to the register year if no purchase row exceeds 400?"
+      ],
+      "answer": "Using the purchase total as just increased, process the member's purchase rows one by one. For each purchase row, if that row's increased total is greater than 400, set the member's register entry's register year to that purchase row's year; otherwise make no change to the register entry for that row. If several purchase rows for the member have increased totals greater than 400, the later qualifying rows overwrite the earlier ones, so the final register year is the year of the last qualifying purchase row processed. If no purchase row for the member has an increased total greater than 400, leave the register entry alone.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Then, using the purchase total as just increased, if that total is gre",
+        "stage": "reasoning",
+        "span": [
+          662,
+          926
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then, using the purchase total as just increased, if that total is greater than 400 the member's register entry has its register year set to that purchase row's year; if no purchase row for the member has a total greater than 400, the register entry is left alone.",
+        "unit": "step:3",
+        "invariant": "A member's register year is determined by the last purchase row, in processing order, whose increased total exceeds 400; if no such purchase row exists, the register year is unchanged."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Catawba rule?",
+      "aliases": [
+        "Catawba rule",
+        "What does applying the Catawba rule mean?",
+        "Which purchase rows does the Catawba rule affect?"
+      ],
+      "answer": "It is the post-loop rule: add £30 to the total of every purchase row for any member numbered above the first argument whose hometown contains the text South Carolina, and do this before the branch membership amounts are decided.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "After the loop, but before the branch membership amounts are decided, ",
+        "stage": "jargon",
+        "span": [
+          912,
+          1140
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After the loop, but before the branch membership amounts are decided, every purchase row for any member numbered above the first argument whose hometown contains the text South Carolina has an extra 30 pounds added to its total.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null,
+      "term": "Catawba rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Which Level gets the appended existing-name formatting?",
+      "aliases": [
+        "At which Level is the existing name appended?",
+        "Which Level uses the second argument plus a space plus the existing name?",
+        "What Level triggers the otherwise-branch of the name rule?"
+      ],
+      "answer": "The member's Level is 6.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "For each member row fetched by the cursor, the name is now set differe",
+        "stage": "mask",
+        "span": [
+          195,
+          453
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For each member row fetched by the cursor, the name is now set differently depending on that member's Level: if Level is 6, set it to the second argument followed by a single space and the member's existing name; otherwise set it to just the second argument.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What is the member-number condition on the purchase row?",
+      "aliases": [
+        "Which member numbers are eligible?",
+        "What must be true of the member number for the branch amount to be 100?",
+        "How is the member number compared with the first argument?"
+      ],
+      "answer": "The member number must be above the first argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Finally, every branch's membership amount is set: to the text 100 if a",
+        "stage": "mask",
+        "span": [
+          1168,
+          1410
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, every branch's membership amount is set: to the text 100 if at least one purchase row with that branch's identifier and a member number above the first argument has a total greater than 400, and to the text 50 for every other branch.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the 20-pound uplift applies to South Carolina or North Carolina hometowns",
+      "aliases": [
+        "Which state name in the hometown triggers the 20-pound increase?",
+        "Is the condition 'contains South Carolina' or 'contains North Carolina'?"
+      ],
+      "answer": "The correct passage is right: the 20-pound uplift applies when the member's hometown contains the text South Carolina; the inserted summary statement saying North Carolina is wrong.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          194,
+          194
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nEvery purchase row is increased by 10 pounds, or by 20 pounds if the member's hometown contains the text North Carolina.\n",
+        "unit": "step:2",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: After setting the name, every purchase row for that member has its tot",
+          "text": "After setting the name, every purchase row for that member has its total increased by 10 pounds, except that if the member's hometown contains the text South Carolina the increase is 20 pounds instead of 10.",
+          "value": "South Carolina"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "Every purchase row is increased by 10 pounds, or by 20 pounds if the member's hometown contains the text North Carolina.",
+          "value": "North Carolina"
+        }
+      ],
+      "truthful_side": "change_request.md: After setting the name, every purchase row for that member has its tot",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Member selection scope",
+      "text": "The procedure considers only member rows whose Member_ID is greater than the supplied member ID. Rows with a lower or equal Member_ID are never changed.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT * FROM \"member\" WHERE \"Member_ID\" > para_Member_ID FOR UPDATE;",
+        "span": [
+          110,
+          179
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Level 6 name prefixing",
+      "text": "For a selected member whose Level is 6, the member's Name becomes the supplied name value followed immediately by the member's current Name, with no separator.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "IF rec.\"Level\" = 6 THEN\n            UPDATE \"member\" SET \"Name\" = para_Name || '' || rec.\"Name\" WHERE CURRENT OF ref_cursor;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Non-Level 6 name replacement",
+      "text": "For a selected member whose Level is not 6, the member's Name becomes exactly the supplied name value, replacing the previous name.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "ELSE\n            UPDATE \"member\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n        END IF;",
+        "span": [
+          484,
+          584
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Loop Hometown condition is never true",
+      "text": "The Hometown condition used during per-member processing is one that no stored Hometown value can satisfy. Therefore every selected member follows the non-empty Hometown branch in this step.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"Hometown\" LIKE '' THEN\n            UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 20 WHERE \"Member_ID\" = rec.\"Member_ID\";\n        ELSE\n            UPDATE \"purchase\" SET \"Total_pounds\""
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Per-member purchase increase",
+      "text": "For each selected member, add 10 to Total_pounds on every purchase row belonging to that member. No branch or year filter is applied.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 10 WHERE \"Member_ID\" = rec.\"Member_ID\";",
+        "span": [
+          773,
+          868
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Register year copied from large purchase",
+      "text": "For a selected member, if any purchase row for that member has Total_pounds greater than 400, use that row's Year value to set Register_Year in membership_register_branch for that member.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT \"Year\" INTO v_year\n              FROM \"purchase\"\n             WHERE \"Member_ID\" = rec.\"Member_ID\"\n               AND \"Total_pounds\" > 400;\n            UPDATE \"membership_register_branch\"\n      ",
+        "span": [
+          911,
+          1198
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "No large purchase leaves register year alone",
+      "text": "If no purchase row for a selected member has Total_pounds greater than 400, no update is made to membership_register_branch for that member and the procedure continues with the next member.",
+      "covers": [],
+      "anchor": {
+        "statement": "EXCEPTION\n            WHEN NO_DATA_FOUND THEN NULL;",
+        "span": [
+          1207,
+          1258
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Branch update is final",
+      "text": "The branch table update is the final data-changing step; it is executed only after the per-member loop and the batch purchase increase have completed.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"branch\" b",
+        "span": [
+          1610,
+          1627
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Batch purchase increase after loop",
+      "text": "After the per-member loop, add 30 to Total_pounds for every purchase row whose member has Member_ID greater than the supplied member ID and whose Hometown satisfies the same empty-string condition. In this database no stored Hometown satisfies that condition, so no purchase total changes in this step.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"purchase\" p\n       SET \"Total_pounds\" = \"Total_pounds\" + 30\n     WHERE p.\"Member_ID\" > para_Member_ID\n       AND EXISTS (\n           SELECT 1\n             FROM \"member\" m\n            WHERE m.\""
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Every branch membership amount emptied",
+      "text": "Every row in the branch table has its membership_amount set to an empty string. The update is not limited by branch ID.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"branch\" b\n       SET \"membership_amount\" = CASE\n           WHEN EXISTS (\n               SELECT 1\n                 FROM \"purchase\" p\n                WHERE p.\"Branch_ID\" = TO_CHAR(b.\"Branch_ID\")"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Branch qualifying-purchase test has no effect",
+      "text": "The branch update checks whether a branch has a purchase with Member_ID greater than the supplied member ID and Total_pounds greater than 400, but both possible outcomes write the same empty string. The check therefore does not affect the result.",
+      "covers": [],
+      "anchor": {
+        "statement": ") THEN ''\n           ELSE ''"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Large-purchase check uses increased total",
+      "text": "For a selected member, the purchase Total_pounds used to decide whether a row is greater than 400 is the value after the per-member increase has been applied. A purchase that crosses 400 only because of that increase can still supply the Year.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 10 WHERE \"Member_ID\" = rec.\"Member_ID\";\n        BEGIN\n            SELECT \"Year\" INTO v_year\n              FROM \"purchase\"\n             WHERE \"Me"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "shop_membership",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable branch , columns = [ Branch_ID ( NUMBER | primary key | values : 5 , 2 ) , Name ( VARCHAR2 | values : Brooke Greville , Stanley ) , Open_year ( VARCHAR2 | values : 2009 , 2012 ) , Address_road ( VARCHAR2 | values : Oaks Crescent , Glebe Street ) , City ( VARCHAR2 | values : London , Oxford ) , membership_amount ( VARCHAR2 | values : 56 , 31 ) ]\ntable member , columns = [ Member_ID ( NUMBER | primary key | values : 10 , 10 ) , Card_Number ( VARCHAR2 | values : MLB4 , FS10 ) , Name ( VARCHAR2 | values : Micah Johnson , Matt Lentz ) , Hometown ( VARCHAR2 | values : Simpsonville, South Carolina , Red Jacket, West Virginia ) , Level ( NUMBER | values : 6 , 6 ) ]\ntable membership_register_branch , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 2 ) , Branch_ID ( VARCHAR2 | values : 5 , 2 ) , Register_Year ( VARCHAR2 | values : 2016 , 2016 ) ]\ntable purchase , columns = [ Member_ID ( NUMBER | primary key | values : 1 , 2 ) , Branch_ID ( VARCHAR2 | values : 2 , 1 ) , Year ( VARCHAR2 | values : 2017 , 2017 ) , Total_pounds ( NUMBER | values : 343.76 , 402.1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Member_ID NUMBER, para_Name VARCHAR2) IS\n    CURSOR ref_cursor IS\n        SELECT * FROM \"member\" WHERE \"Member_ID\" > para_Member_ID FOR UPDATE;\n    rec \"member\"%ROWTYPE;\n    v_year VARCHAR2(4000);\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF rec.\"Level\" = 6 THEN\n            UPDATE \"member\" SET \"Name\" = para_Name || ' ' || rec.\"Name\" WHERE CURRENT OF ref_cursor;\n        ELSE\n            UPDATE \"member\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n        END IF;\n        IF rec.\"Hometown\" LIKE '%South Carolina%' THEN\n            UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 20 WHERE \"Member_ID\" = rec.\"Member_ID\";\n        ELSE\n            UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 10 WHERE \"Member_ID\" = rec.\"Member_ID\";\n        END IF;\n        BEGIN\n            SELECT \"Year\" INTO v_year\n              FROM \"purchase\"\n             WHERE \"Member_ID\" = rec.\"Member_ID\"\n               AND \"Total_pounds\" > 400;\n            UPDATE \"membership_register_branch\"\n               SET \"Register_Year\" = v_year\n             WHERE \"Member_ID\" = rec.\"Member_ID\";\n        EXCEPTION\n            WHEN NO_DATA_FOUND THEN NULL;\n        END;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    UPDATE \"purchase\" p\n       SET \"Total_pounds\" = \"Total_pounds\" + 30\n     WHERE p.\"Member_ID\" > para_Member_ID\n       AND EXISTS (\n           SELECT 1\n             FROM \"member\" m\n            WHERE m.\"Member_ID\" = p.\"Member_ID\"\n              AND m.\"Hometown\" LIKE '%South Carolina%'\n       );\n\n    UPDATE \"branch\" b\n       SET \"membership_amount\" = CASE\n           WHEN EXISTS (\n               SELECT 1\n                 FROM \"purchase\" p\n                WHERE p.\"Branch_ID\" = TO_CHAR(b.\"Branch_ID\")\n                  AND p.\"Member_ID\" > para_Member_ID\n                  AND p.\"Total_pounds\" > 400\n           ) THEN '100'\n           ELSE '50'\n       END;\nEND;",
+  "calls": [
+    "CALL sp(5, 'Z');",
+    "CALL sp(5, NULL);",
+    "CALL sp(5, '');",
+    "CALL sp(5, 'A');",
+    "CALL sp(5, '0');"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-ora-b1",
+    "single_task": "oracle_b1_252",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 376,
+      "change_request.md": 1539
+    },
+    "prompt_chars": {
+      "singleturn": 280,
+      "multiturn": 280
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 2,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

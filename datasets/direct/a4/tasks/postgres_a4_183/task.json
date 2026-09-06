@@ -1,0 +1,111 @@
+{
+ "task_id": "postgres_a4_183",
+ "scenario": "a4",
+ "dialect": "postgres",
+ "singleturn_prompt": "Build the fleet printer sustainability and consumables maintenance procedure. Create procedure `sp(arg1 real, arg2 real, arg3 real)`. arg1 is the energy-saving target, arg2 is the low-consumable alert threshold, and arg3 is the emissions ceiling.\n\nUse template.sql exactly as the fixed frame and fill only the placeholders described in slots.md. Leave everything outside those slots unchanged. Return the complete stored procedure only, with no explanation or extra text.",
+ "materials": [
+  {
+   "file": "template.sql",
+   "kind": "template"
+  },
+  {
+   "file": "slots.md",
+   "kind": "slot dictionary"
+  }
+ ],
+ "db_context": {
+  "database": "lc_printer",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable consumables , columns = [ consumable_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , type ( text | values : Toner , Toner , Ink ) , model ( character varying | values : HP 414A , Canon 057H , Epson 212 ) , capacity ( character varying | values : 5000 pages , 6000 pages , 3000 pages ) , current_level ( numeric | values : 80.0 , 70.0 , 60.0 ) , last_replacement_date ( character varying | values : 2023-01-15 , 2023-02-20 , 2023-03-10 ) , next_replacement_date ( character varying | values : 2023-07-15 , 2023-08-20 , 2023-09-10 ) , cost ( numeric | values : 100.0 , 120.0 , 80.0 ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable fuzzy_membership , columns = [ id ( integer | primary key ) , variable_name ( character varying ) , membership_level ( character varying ) , threshold_value ( numeric ) ]\ntable maintenance_logs , columns = [ maintenance_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , maintenance_date ( character varying | values : 2023-02-01 , 2023-03-05 , 2023-04-10 ) , maintenance_type ( text | values : Routine , Repair , Upgrade ) , description ( character varying | values : Routine inspection and cleaning , Replaced faulty toner cartridge , Upgraded firmware to latest version ) , cost ( numeric | values : 50.0 , 100.0 , 80.0 ) , technician ( character varying | values : John Smith , Jane Doe , Mike Johnson ) , next_maintenance_date ( character varying | values : 2024-02-01 , 2024-03-05 , 2024-04-10 ) ]\ntable manufacturers , columns = [ manufacturer_id ( integer | primary key | values : 1 , 2 , 3 ) , name ( character varying | values : HP , Canon , Epson ) , country ( character varying | values : USA , Japan , Japan ) , founded_year ( integer | values : 1939 , 1937 , 1942 ) , revenue ( numeric | values : 50000000000.0 , 30000000000.0 , 10000000000.0 ) , employee_count ( integer | values : 55000 , 200000 , 80000 ) , market_cap ( numeric | values : 400000000000.0 , 300000000000.0 , 100000000000.0 ) , production_volume_total ( integer | values : 10000000 , 8000000 , 5000000 ) , r&d_spending ( numeric | values : 2000000000.0 , 1500000000.0 , 800000000.0 ) , profit_margin ( numeric | values : 10.0 , 8.0 , 6.0 ) , website ( character varying | values : https://www.hp.com , https://www.canon.com , https://www.epson.com ) , headquarters ( character varying | values : Palo Alto, USA , Tokyo, Japan , Suwa, Japan ) ]\ntable print_jobs , columns = [ job_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , user_id ( integer | values : 1 , 2 , 3 ) , job_date ( character varying | values : 2023-01-16 10:00:00 , 2023-02-21 11:00:00 , 2023-03-11 12:00:00 ) , document_name ( character varying | values : Quarterly Report.pdf , Employee Handbook.docx , Financial Statement.xlsx ) , page_count ( integer | values : 50 , 100 , 30 ) , color_usage ( text | values : Color , Monochrome , Color ) , paper_size ( character varying | values : A4 , Letter , A4 ) , duplex ( smallint | values : 1 , 0 , 1 ) , status ( text | values : Completed , Completed , Pending ) ]\ntable printers , columns = [ printer_id ( integer | primary key | values : 1 , 2 , 3 ) , manufacturer_id ( integer | values : 1 , 2 , 3 ) , model ( character varying | values : HP LaserJet Pro MFP M428fdw , Canon imageCLASS MF644Cdw , Epson WorkForce Pro WF-4740 ) , year ( integer | values : 2023 , 2023 , 2023 ) , type ( text | values : Laser , Laser , Inkjet ) , color_support ( text | values : Color , Color , Color ) , max_resolution ( character varying | values : 1200x1200 dpi , 1200x1200 dpi , 4800x1200 dpi ) , print_speed ( character varying | values : 30 ppm , 28 ppm , 25 ppm ) , paper_size_support ( character varying | values : A4, Letter , A4, Letter , A4, Letter ) , tray_capacity ( integer | values : 250 , 300 , 150 ) , weight ( numeric | values : 25.0 , 28.0 , 20.0 ) , power_consumption ( numeric | values : 500.0 , 550.0 , 400.0 ) , installation_date ( character varying | values : 2023-01-15 , 2023-02-20 , 2023-03-10 ) , location ( character varying | values : Office A , Office B , Office C ) , ip_address ( character varying | values : 192.168.1.101 , 192.168.1.102 , 192.168.1.103 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_energy_target real, para_low_toner_threshold real, para_emission_ceiling real ) LANGUAGE plpgsql AS $$ DECLARE rec RECORD; v_capacity_text text; v_low_toner_threshold real; v_energy_target real; v_emission_ceiling real; v_capacity_pages integer := 0; v_equivalent_pages real := 0; v_consumption_percent real := 0; v_updated_level real := 0; v_efficiency_score real := 0; v_low_toner_count integer := 0; v_as_of_date date; v_next_maintenance_id integer := 0; BEGIN v_energy_target := COALESCE(para_energy_target, 50.0::real); v_low_toner_threshold := COALESCE(para_low_toner_threshold, 20.0::real); v_emission_ceiling := COALESCE(para_emission_ceiling, 1000.0::real); IF v_energy_target <= 0 THEN v_energy_target := 50.0::real; END IF; IF v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100 THEN v_low_toner_threshold := 20.0::real; END IF; IF v_emission_ceiling <= 0 THEN v_emission_ceiling := 1000.0::real; END IF; SELECT COALESCE(MAX(source_date), DATE '2000-01-01') INTO v_as_of_date FROM ( SELECT MAX(e.\"timestamp\"::date) AS source_date FROM \"energy_data\" e UNION ALL SELECT MAX(NULLIF(j.\"job_date\", '')::timestamp::date) FROM \"print_jobs\" j UNION ALL SELECT MAX(NULLIF(c.\"last_replacement_date\", '')::date) FROM \"consumables\" c UNION ALL SELECT MAX(NULLIF(c.\"next_replacement_date\", '')::date) FROM \"consumables\" c UNION ALL SELECT MAX(NULLIF(p.\"installation_date\", '')::date) FROM \"printers\" p UNION ALL SELECT MAX(NULLIF(ml.\"maintenance_date\", '')::date) FROM \"maintenance_logs\" ml UNION ALL SELECT MAX(NULLIF(ml.\"next_maintenance_date\", '')::date) FROM \"maintenance_logs\" ml ) date_sources; SELECT COALESCE(MAX(\"threshold_value\")::real, v_low_toner_threshold) INTO v_low_toner_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = 'toner_level' AND \"membership_level\" = 'low'; IF v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100 THEN v_low_toner_threshold := 20.0::real; END IF; DELETE FROM \"energy_data\" WHERE \"timestamp\" < v_as_of_date - INTERVAL '180 days' AND \"energy_saved\" < v_energy_target::numeric; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT p.\"printer_id\", 0.5, 0.0 FROM \"printers\" p WHERE NOT EXISTS ( SELECT 1 FROM \"carbon_emissions\" ce WHERE ce.\"id\" = p.\"printer_id\" ); DELETE FROM \"carbon_emissions\" ce WHERE ce.\"emission_factor\" > v_emission_ceiling::numeric AND NOT EXISTS ( SELECT 1 FROM \"printers\" p WHERE p.\"printer_id\" = ce.\"id\" ); SELECT COALESCE(MAX(\"maintenance_id\"), 0) + 1 INTO v_next_maintenance_id FROM \"maintenance_logs\"; FOR rec IN SELECT p.\"printer_id\" AS printer_id, p.\"type\" AS printer_type, p.\"power_consumption\" AS power_consumption, p.\"tray_capacity\" AS tray_capacity, m.\"name\" AS manufacturer_name, m.\"country\" AS manufacturer_country, c.\"consumable_id\" AS consumable_id, c.\"capacity\" AS capacity, c.\"current_level\" AS current_level, c.\"next_replacement_date\" AS next_replacement_date, c.\"cost\" AS consumable_cost, (SELECT COALESCE(AVG(e.\"energy_saved\"), 0) FROM \"energy_data\" e WHERE e.\"device_id\" = p.\"printer_id\" AND e.\"timestamp\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01')::timestamp ) AS avg_energy_saved, (SELECT COUNT(*) FROM \"maintenance_logs\" ml WHERE ml.\"printer_id\" = p.\"printer_id\" AND ml.\"maintenance_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS maintenance_count, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Completed' AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS total_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"color_usage\" = 'Color' AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS color_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"duplex\" = 1 AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS duplex_pages, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Pending' AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS pending_pages FROM \"printers\" p JOIN \"manufacturers\" m ON m.\"manufacturer_id\" = p.\"manufacturer_id\" JOIN \"consumables\" c ON c.\"printer_id\" = p.\"printer_id\" ORDER BY p.\"printer_id\", c.\"consumable_id\" LOOP IF rec.capacity IS NULL OR rec.capacity = '' THEN v_capacity_pages := 0; ELSE v_capacity_text := REGEXP_REPLACE(rec.capacity, '[^0-9]', '', 'g'); IF v_capacity_text = '' THEN v_capacity_pages := 0; ELSE v_capacity_pages := CAST(v_capacity_text AS integer); END IF; END IF; IF v_capacity_pages <= 0 THEN v_capacity_pages := 250; END IF; v_equivalent_pages := rec.total_pages::real + (rec.color_pages::real * 2.0::real) + (rec.pending_pages::real * 0.5::real); IF rec.tray_capacity < 200 THEN v_equivalent_pages := v_equivalent_pages * 1.10::real; END IF; v_consumption_percent := (v_equivalent_pages / v_capacity_pages::real) * 100.0::real; v_updated_level := GREATEST(0.0::real, rec.current_level::real - v_consumption_percent); IF NULLIF(rec.next_replacement_date, '')::date < v_as_of_date THEN v_updated_level := GREATEST(0.0::real, v_updated_level - 5.0::real); END IF; v_efficiency_score := (rec.avg_energy_saved::real * 2.0::real) + (v_updated_level * 0.5::real) - (rec.maintenance_count::real * 0.3::real) - (rec.power_consumption::real * 0.001::real) + (rec.duplex_pages::real * 0.1::real); IF rec.manufacturer_country = 'Japan' THEN v_efficiency_score := v_efficiency_score - 5.0::real; END IF; v_efficiency_score := GREATEST(0.0::real, LEAST(100.0::real, v_efficiency_score)); UPDATE \"consumables\" SET \"current_level\" = v_updated_level, \"next_replacement_date\" = CASE WHEN v_updated_level < v_low_toner_threshold THEN TO_CHAR(v_as_of_date + INTERVAL '14 days', 'YYYY-MM-DD') ELSE \"next_replacement_date\" END WHERE \"consumable_id\" = rec.consumable_id; IF v_updated_level < v_low_toner_threshold THEN INSERT INTO \"maintenance_logs\" ( \"maintenance_id\", \"printer_id\", \"maintenance_date\", \"maintenance_type\", \"description\", \"cost\", \"technician\", \"next_maintenance_date\" ) VALUES ( v_next_maintenance_id, rec.printer_id, TO_CHAR(v_as_of_date, 'YYYY-MM-DD'), 'Repair', 'Low toner replacement recommended for ' || rec.manufacturer_name || ' ' || rec.printer_type, GREATEST(rec.consumable_cost * 0.25, 50.0), 'Auto Dispatch', TO_CHAR(v_as_of_date + INTERVAL '2 days', 'YYYY-MM-DD') ); v_next_maintenance_id := v_next_maintenance_id + 1; v_low_toner_count := v_low_toner_count + 1; ELSE UPDATE \"maintenance_logs\" SET \"next_maintenance_date\" = TO_CHAR(v_as_of_date + INTERVAL '90 days', 'YYYY-MM-DD') WHERE \"printer_id\" = rec.printer_id AND \"maintenance_type\" = 'Routine'; END IF; UPDATE \"carbon_emissions\" ce SET \"emission_factor\" = 1.0::real - (v_efficiency_score / 100.0::real), \"annual_emissions_tonnes\" = LEAST( v_emission_ceiling::numeric, GREATEST(0.0, (rec.power_consumption * 0.00045) - (rec.avg_energy_saved * 0.00002)) ) WHERE ce.\"id\" = rec.printer_id; END LOOP; IF v_low_toner_count > 0 THEN RAISE NOTICE 'Fleet analysis completed: % printer(s) flagged for low toner maintenance.', v_low_toner_count; ELSE RAISE NOTICE 'Fleet analysis completed: no low toner alerts.'; END IF; END; $$;",
+ "calls": [
+  "CALL sp(NULL, NULL, NULL);",
+  "CALL sp(50.0, 100.0, 1000.0);",
+  "CALL sp(50.0, -1.0, 1000.0);",
+  "CALL sp(0.0, 20.0, 0.0);",
+  "CALL sp(50.0, 20.0, 1000.0);",
+  "CALL sp(50.0, 20.0, 1.0);",
+  "CALL sp(NULL, 20.0, NULL);",
+  "CALL sp(50.0, 20.0, 1000.0);"
+ ],
+ "single_turn": {
+  "recipe": "a4",
+  "base_run": "x1-base-a4",
+  "base_task": "postgres_a4_183",
+  "identity": {
+   "check": "substitute",
+   "passed": true,
+   "slots": 17,
+   "slot_share": 0.705
+  },
+  "hidden": {
+   "bindings": {
+    "{SLOT_1}": "COALESCE(para_energy_target, 50.0::real)",
+    "{SLOT_2}": "COALESCE(para_low_toner_threshold, 20.0::real)",
+    "{SLOT_3}": "COALESCE(para_emission_ceiling, 1000.0::real)",
+    "{SLOT_4}": "v_energy_target <= 0",
+    "{SLOT_5}": "50.0::real",
+    "{SLOT_6}": "v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100",
+    "{SLOT_7}": "20.0::real",
+    "{SLOT_8}": "v_emission_ceiling <= 0",
+    "{SLOT_9}": "1000.0::real",
+    "{SLOT_10}": "\"variable_name\" = 'toner_level' AND \"membership_level\" = 'low'",
+    "{SLOT_11}": "v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100",
+    "{SLOT_12}": "20.0::real",
+    "{SLOT_13}": "\"timestamp\" < v_as_of_date - INTERVAL '180 days' AND \"energy_saved\" < v_energy_target::numeric",
+    "{SLOT_14}": "NOT EXISTS ( SELECT 1 FROM \"carbon_emissions\" ce WHERE ce.\"id\" = p.\"printer_id\" )",
+    "{SLOT_15}": "ce.\"emission_factor\" > v_emission_ceiling::numeric AND NOT EXISTS ( SELECT 1 FROM \"printers\" p WHERE p.\"printer_id\" = ce.\"id\" )",
+    "{SLOT_16}": "e.\"device_id\" = p.\"printer_id\" AND e.\"timestamp\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01')::timestamp ) AS avg_energy_saved, (SELECT COUNT(*) FROM \"maintenance_logs\" ml WHERE ml.\"printer_id\" = p.\"printer_id\" AND ml.\"maintenance_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS maintenance_count, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Completed' AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS total_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"color_usage\" = 'Color' AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS color_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"duplex\" = 1 AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS duplex_pages, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Pending' AND j.\"job_date\" >= COALESCE(c.\"last_replacement_date\", '1970-01-01') ) AS pending_pages FROM \"printers\" p JOIN \"manufacturers\" m ON m.\"manufacturer_id\" = p.\"manufacturer_id\" JOIN \"consumables\" c ON c.\"printer_id\" = p.\"printer_id\" ORDER BY p.\"printer_id\", c.\"consumable_id\" LOOP IF rec.capacity IS NULL OR rec.capacity = '' THEN v_capacity_pages := 0; ELSE v_capacity_text := REGEXP_REPLACE(rec.capacity, '[^0-9]', '', 'g'); IF v_capacity_text = '' THEN v_capacity_pages := 0; ELSE v_capacity_pages := CAST(v_capacity_text AS integer); END IF; END IF; IF v_capacity_pages <= 0 THEN v_capacity_pages := 250; END IF; v_equivalent_pages := rec.total_pages::real + (rec.color_pages::real * 2.0::real) + (rec.pending_pages::real * 0.5::real); IF rec.tray_capacity < 200 THEN v_equivalent_pages := v_equivalent_pages * 1.10::real; END IF; v_consumption_percent := (v_equivalent_pages / v_capacity_pages::real) * 100.0::real; v_updated_level := GREATEST(0.0::real, rec.current_level::real - v_consumption_percent); IF NULLIF(rec.next_replacement_date, '')::date < v_as_of_date THEN v_updated_level := GREATEST(0.0::real, v_updated_level - 5.0::real); END IF; v_efficiency_score := (rec.avg_energy_saved::real * 2.0::real) + (v_updated_level * 0.5::real) - (rec.maintenance_count::real * 0.3::real) - (rec.power_consumption::real * 0.001::real) + (rec.duplex_pages::real * 0.1::real); IF rec.manufacturer_country = 'Japan' THEN v_efficiency_score := v_efficiency_score - 5.0::real; END IF; v_efficiency_score := GREATEST(0.0::real, LEAST(100.0::real, v_efficiency_score)); UPDATE \"consumables\" SET \"current_level\" = v_updated_level, \"next_replacement_date\" = CASE WHEN v_updated_level < v_low_toner_threshold THEN TO_CHAR(v_as_of_date + INTERVAL '14 days', 'YYYY-MM-DD') ELSE \"next_replacement_date\" END WHERE \"consumable_id\" = rec.consumable_id; IF v_updated_level < v_low_toner_threshold THEN INSERT INTO \"maintenance_logs\" ( \"maintenance_id\", \"printer_id\", \"maintenance_date\", \"maintenance_type\", \"description\", \"cost\", \"technician\", \"next_maintenance_date\" ) VALUES ( v_next_maintenance_id, rec.printer_id, TO_CHAR(v_as_of_date, 'YYYY-MM-DD'), 'Repair', 'Low toner replacement recommended for ' || rec.manufacturer_name || ' ' || rec.printer_type, GREATEST(rec.consumable_cost * 0.25, 50.0), 'Auto Dispatch', TO_CHAR(v_as_of_date + INTERVAL '2 days', 'YYYY-MM-DD') ); v_next_maintenance_id := v_next_maintenance_id + 1; v_low_toner_count := v_low_toner_count + 1; ELSE UPDATE \"maintenance_logs\" SET \"next_maintenance_date\" = TO_CHAR(v_as_of_date + INTERVAL '90 days', 'YYYY-MM-DD') WHERE \"printer_id\" = rec.printer_id AND \"maintenance_type\" = 'Routine'; END IF; UPDATE \"carbon_emissions\" ce SET \"emission_factor\" = 1.0::real - (v_efficiency_score / 100.0::real), \"annual_emissions_tonnes\" = LEAST( v_emission_ceiling::numeric, GREATEST(0.0, (rec.power_consumption * 0.00045) - (rec.avg_energy_saved * 0.00002)) ) WHERE ce.\"id\" = rec.printer_id; END LOOP",
+    "{SLOT_17}": "v_low_toner_count > 0"
+   },
+   "slot_kinds": {
+    "{SLOT_1}": "assignment",
+    "{SLOT_2}": "assignment",
+    "{SLOT_3}": "assignment",
+    "{SLOT_4}": "condition",
+    "{SLOT_5}": "assignment",
+    "{SLOT_6}": "condition",
+    "{SLOT_7}": "assignment",
+    "{SLOT_8}": "condition",
+    "{SLOT_9}": "assignment",
+    "{SLOT_10}": "predicate",
+    "{SLOT_11}": "condition",
+    "{SLOT_12}": "assignment",
+    "{SLOT_13}": "predicate",
+    "{SLOT_14}": "predicate",
+    "{SLOT_15}": "predicate",
+    "{SLOT_16}": "predicate",
+    "{SLOT_17}": "condition"
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 13339,
+   "singleturn": 823
+  },
+  "material_chars": {
+   "template.sql": 2686,
+   "slots.md": 6892
+  },
+  "leakage": {
+   "gated": 31,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "slots.md": []
+   }
+  }
+ }
+}

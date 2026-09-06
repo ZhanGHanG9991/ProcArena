@@ -1,0 +1,445 @@
+{
+  "task_id": "postgres_b1_025",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please update the current stored procedure in current_procedure.sql by applying the attached change_request.md. Keep the interface fixed: the procedure is named sp and takes exactly sp(arg1 integer, arg2 real, arg3 text, arg4 integer, arg5 text). The argument names there are just placeholders; the first argument is the roller coaster identifier, the second is the height value, the third is the park name, the fourth is the country identifier, and the fifth is the language text. Don’t change the interface or add a return value. Please return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which countries receive the added `X` language suffix in the 30-to-39 branch?",
+      "aliases": [
+        "What is the target set for the `X` language update when the first argument is at least 30 and below 40?",
+        "Does the 30-to-39 `X` suffix use fixed country numbers or current roller coaster identifiers?",
+        "How is the country set for the `X` language suffix determined in the 30-to-39 case?"
+      ],
+      "answer": "When the first argument is at least 30 and below 40, append `X` to the language value of every country whose identifier is the same as any current roller coaster identifier. Do not limit that effect to fixed country numbers.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "In the case where the first argument is at least 30 and below 40, appe",
+        "stage": "reasoning",
+        "span": [
+          600,
+          842
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "In the case where the first argument is at least 30 and below 40, append X to the language value of every country whose identifier is the same as any current roller coaster identifier, instead of limiting that effect to fixed country numbers.",
+        "unit": "step:2",
+        "invariant": "The 30-to-39 branch’s added `X` language suffix is identifier-based: its country set is exactly the countries whose identifiers match current roller coaster identifiers, not a fixed country-number set."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Bluebird posting",
+      "aliases": [
+        "Bluebird posting",
+        "what Bluebird posting means",
+        "what happens during Bluebird posting",
+        "what the Bluebird posting rule does"
+      ],
+      "answer": "The language value from the fifth argument must be written to the country whose own identifier is the first argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "In that same case, the language value from the fifth argument must be ",
+        "stage": "jargon",
+        "span": [
+          463,
+          599
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "In that same case, the language value from the fifth argument must be written to the country whose own identifier is the first argument.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "Bluebird posting"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Rivet sweep",
+      "aliases": [
+        "Rivet sweep",
+        "what Rivet sweep means",
+        "what happens during the Rivet sweep",
+        "what the Rivet sweep updates"
+      ],
+      "answer": "Append `_country_match` to the status of every roller coaster for the country identified by the fourth argument, treating a null status as empty text.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "After that language suffix has been applied, append `_country_match` t",
+        "stage": "jargon",
+        "span": [
+          1468,
+          1663
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After that language suffix has been applied, append `_country_match` to the status of every roller coaster for the country identified by the fourth argument, treating a null status as empty text.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null,
+      "term": "Rivet sweep"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the Foxglove closeout",
+      "aliases": [
+        "Foxglove closeout",
+        "what Foxglove closeout means",
+        "what happens during the Foxglove closeout",
+        "what the Foxglove closeout updates"
+      ],
+      "answer": "Append `_below_height` to the status of every roller coaster for the country identified by the fourth argument whose height is strictly less than the second argument, treating a null status as empty text, so any roller coaster that also received the earlier status suffixes keeps those earlier suffixes before `_below_height`.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Last, append `_below_height` to the status of every roller coaster for",
+        "stage": "jargon",
+        "span": [
+          2315,
+          2647
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Last, append `_below_height` to the status of every roller coaster for the country identified by the fourth argument whose height is strictly less than the second argument, treating a null status as empty text, so any roller coaster that also received the earlier status suffixes keeps those earlier suffixes before `_below_height`.",
+        "unit": "step:8"
+      },
+      "retracted_claim": null,
+      "term": "Foxglove closeout"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what height condition makes a roller coaster qualify for the `_height_match` append",
+      "aliases": [
+        "what height threshold controls the `_height_match` language suffix",
+        "what height comparison is used for the country language append",
+        "how does a roller coaster qualify on height for `_height_match`"
+      ],
+      "answer": "A roller coaster qualifies on height when its height is greater than or equal to the second argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Once the earlier branch work and that third-argument handling are done",
+        "stage": "mask",
+        "span": [
+          1029,
+          1377
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Once the earlier branch work and that third-argument handling are done, the country identified by the fourth argument gets `_height_match` appended to its language, with a null existing language treated as empty text, but only when at least one current roller coaster for that same country has a height greater than or equal to the second argument.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "where does the `_language_match` status append occur relative to `_country_match`",
+      "aliases": [
+        "does `_language_match` come before or after `_country_match`",
+        "what is the ordering between `_country_match` and `_language_match`",
+        "which suffix is appended first when a roller coaster qualifies for both `_country_match` and `_language_match`"
+      ],
+      "answer": "The `_language_match` status append comes after `_country_match`, so any roller coaster that qualifies for both gets `_country_match` before `_language_match`.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Then, using the country language values as they stand at that point, a",
+        "stage": "mask",
+        "span": [
+          1444,
+          1816
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then, using the country language values as they stand at that point, append `_language_match` to the status of every roller coaster whose current country's language exactly equals the fifth argument, again treating a null status as empty text; this comes after `_country_match`, so any roller coaster that qualifies for both gets `_country_match` before `_language_match`.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether a null existing area starts from 0 or 777",
+      "aliases": [
+        "what starting area to use when the existing area is null",
+        "whether the area adjustment treats null as 0 or 777",
+        "which value replaces a null area before increasing it"
+      ],
+      "answer": "The detailed statement is right: a null existing area is treated as 0.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          244,
+          244
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nAfter those updates, if the country identified by the fourth argument exists and at least one current roller coaster belongs to it, increase that country's area by the number of current roller coasters belonging to it, using 777 as the starting area if the existing area is null.\n\n",
+        "unit": "step:7",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: After those updates, if the country identified by the fourth argument ",
+          "text": "After those updates, if the country identified by the fourth argument exists and at least one current roller coaster belongs to it, increase that country's area by the number of current roller coasters belonging to it, using 0 as the starting area if the existing area is null. Last, run the Foxglove closeout.",
+          "value": "0"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "After those updates, if the country identified by the fourth argument exists and at least one current roller coaster belongs to it, increase that country's area by the number of current roller coasters belonging to it, using 777 as the starting area if the existing area is null.",
+          "value": "777"
+        }
+      ],
+      "truthful_side": "change_request.md: After those updates, if the country identified by the fourth argument ",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "If roller coaster ID is less than 10",
+      "text": "When the first parameter (roller coaster identifier) is less than 10, update the roller coaster's ID by adding the height parameter to it, and set the language of the country whose ID equals the roller coaster identifier to the input language text.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "IF var1 < 10 THEN UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID + para_Height WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; UPDATE \"country\" SET \"Languages\" = para_Lan"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "If roller coaster ID is between 10 and 19",
+      "text": "When the first parameter is at least 10 but less than 20, delete the country with the given country identifier, then insert a new country with that same identifier and the input language text.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF var1 < 20 THEN DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages); var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "If roller coaster ID is between 20 and 29",
+      "text": "When the first parameter is at least 20 but less than 30, update the park name of every roller coaster to the concatenation of the input park name and the roller coaster's own ID.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF var1 < 30 THEN UPDATE \"roller_coaster\" SET \"Park\" = para_Park || '' || \"Roller_Coaster_ID\" WHERE \"Roller_Coaster_ID\" > 0; var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "If roller coaster ID is between 30 and 39",
+      "text": "When the first parameter is at least 30 but less than 40, update the languages of every country whose ID appears as a roller coaster ID to the concatenation of its existing languages with an empty string (replacing nulls with empty string).",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF var1 < 40 THEN UPDATE \"country\" SET \"Languages\" = \"Languages\" || '' WHERE \"Country_ID\" IN (SELECT \"Roller_Coaster_ID\" FROM \"roller_coaster\"); var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "If roller coaster ID is 40 or greater",
+      "text": "When the first parameter is 40 or more, set the height of the roller coaster with that identifier to an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE UPDATE \"roller_coaster\" SET \"Height\" = '' WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "If park name is provided, set it",
+      "text": "After the conditional block, if the input park name is not null, set the park name of the roller coaster with the given identifier to that park name (overwriting any existing value).",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Park IS NOT NULL THEN UPDATE \"roller_coaster\" SET \"Park\" = var2 || '' || para_Park WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "If park name is null, delete and insert country",
+      "text": "If the input park name is null, delete the country with the given country identifier and insert a new country with that identifier and the input language text (same as the branch for IDs 10-19).",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages); END IF;",
+        "span": [
+          1297,
+          1461
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update country languages if any tall coaster exists",
+      "text": "For the country with the given country identifier, if there exists any roller coaster in that country whose height is at least the input height, then set that country's languages to its current value (or empty string if null).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"country\" c SET \"Languages\" = COALESCE(c.\"Languages\", '') || '' WHERE c.\"Country_ID\" = para_Country_ID AND EXISTS (SELECT 1 FROM \"roller_coaster\" rc WHERE rc.\"Country_ID\" = c.\"Country_ID\" AND r"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Update status of coasters in the given country",
+      "text": "For all roller coasters belonging to the country with the given country identifier, set their status to their current value (or empty string if null).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '' WHERE \"Country_ID\" = para_Country_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Update status of coasters in countries with matching language",
+      "text": "For all roller coasters whose country's languages equal the input language text, set their status to their current value (or empty string if null).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '' WHERE EXISTS (SELECT 1 FROM \"country\" c WHERE c.\"Country_ID\" = \"roller_coaster\".\"Country_ID\" AND c.\"Languages\" = para_Languages);"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Add coaster count to country area",
+      "text": "For the country with the given country identifier, if any roller coaster exists in that country, add the number of roller coasters in that country to its area.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"country\" c SET \"Area\" = COALESCE(c.\"Area\", 0) + (SELECT COUNT(*)::integer FROM \"roller_coaster\" rc WHERE rc.\"Country_ID\" = c.\"Country_ID\") WHERE c.\"Country_ID\" = para_Country_ID AND EXISTS (SE",
+        "span": [
+          2036,
+          2310
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Update status of short coasters in the given country",
+      "text": "For all roller coasters in the country with the given country identifier that have height less than the input height, set their status to their current value (or empty string if null).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '' WHERE \"Country_ID\" = para_Country_ID AND \"Height\" < para_Height;"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( integer | primary key | values : 3 , 2 ) , Name ( text | values : Austria , Sweden ) , Population ( integer | values : 8206524 , 8206524 ) , Area ( integer | values : 449964 , 83871 ) , Languages ( text | values : Finnish Swedish , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( integer | primary key | values : 3 , 1 ) , Name ( text | values : Dauling Dragon , Twister ) , Park ( text | values : Holiday World , Kemah Boardwalk ) , Country_ID ( integer | values : 1 , 1 ) , Length ( real | values : 4726.0 , 6442.0 ) , Height ( real | values : 120.0 , 163.0 ) , Speed ( text | values : 37.9 , 51 ) , Opened ( text | values : August 31, 2007 , May 6, 2006 ) , Status ( text | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Roller_Coaster_ID integer, para_Height real, para_Park text, para_Country_ID integer, para_Languages text) LANGUAGE plpgsql AS $$ DECLARE var1 integer; var2 text; BEGIN var1 := para_Roller_Coaster_ID; var2 := 'init'; IF var1 < 10 THEN UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID + para_Height WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; UPDATE \"country\" SET \"Languages\" = para_Languages WHERE \"Country_ID\" = para_Roller_Coaster_ID; var2 := 'low'; ELSIF var1 < 20 THEN DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages); var2 := 'mid'; ELSIF var1 < 30 THEN UPDATE \"roller_coaster\" SET \"Park\" = para_Park || '_' || \"Roller_Coaster_ID\" WHERE \"Roller_Coaster_ID\" > 0; var2 := 'high'; ELSIF var1 < 40 THEN UPDATE \"country\" SET \"Languages\" = \"Languages\" || 'X' WHERE \"Country_ID\" IN (SELECT \"Roller_Coaster_ID\" FROM \"roller_coaster\"); var2 := 'veryhigh'; ELSE UPDATE \"roller_coaster\" SET \"Height\" = 'default' WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; var2 := 'reset'; END IF; IF para_Park IS NOT NULL THEN UPDATE \"roller_coaster\" SET \"Park\" = var2 || '_' || para_Park WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; ELSE DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages); END IF; UPDATE \"country\" c SET \"Languages\" = COALESCE(c.\"Languages\", '') || '_height_match' WHERE c.\"Country_ID\" = para_Country_ID AND EXISTS (SELECT 1 FROM \"roller_coaster\" rc WHERE rc.\"Country_ID\" = c.\"Country_ID\" AND rc.\"Height\" >= para_Height); UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '_country_match' WHERE \"Country_ID\" = para_Country_ID; UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '_language_match' WHERE EXISTS (SELECT 1 FROM \"country\" c WHERE c.\"Country_ID\" = \"roller_coaster\".\"Country_ID\" AND c.\"Languages\" = para_Languages); UPDATE \"country\" c SET \"Area\" = COALESCE(c.\"Area\", 0) + (SELECT COUNT(*)::integer FROM \"roller_coaster\" rc WHERE rc.\"Country_ID\" = c.\"Country_ID\") WHERE c.\"Country_ID\" = para_Country_ID AND EXISTS (SELECT 1 FROM \"roller_coaster\" rc2 WHERE rc2.\"Country_ID\" = c.\"Country_ID\"); UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '_below_height' WHERE \"Country_ID\" = para_Country_ID AND \"Height\" < para_Height; END; $$;",
+  "calls": [
+    "CALL sp(1, 0.0, 'Kemah Boardwalk', 1, 'English');",
+    "CALL sp(10, 100.0, NULL, 1, 'Finnish Swedish');",
+    "CALL sp(20, 130.0, 'Holiday World', 1, 'Finnish Swedish_height_match_height_match');",
+    "CALL sp(30, 50.0, NULL, 2, 'Swedish');",
+    "CALL sp(3, 4.0, 'Holiday World', 3, 'German');",
+    "CALL sp(15, 125.0, 'Prater', 3, 'Austrian German');",
+    "CALL sp(31, 160.0, 'Liseberg', 1, 'Finnish Swedish_height_match_height_matchX_height_match');"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-b1",
+    "single_task": "postgres_b1_025",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 1480,
+      "change_request.md": 2242
+    },
+    "prompt_chars": {
+      "singleturn": 593,
+      "multiturn": 593
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

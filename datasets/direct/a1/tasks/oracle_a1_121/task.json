@@ -1,0 +1,61 @@
+{
+  "task_id": "oracle_a1_121",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create an Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER). arg1 is the wine score, arg2 is the case count, arg3 is the appellation-record-number cutoff.\n\nOnly bottle records and appellation records may be affected; do not commit or roll back.\n\nFirst count bottle records with score = arg1. If any exist, update those records so case count = arg2 * 2. Otherwise try inserting a bottle record with score = arg1 and case count = arg2, setting no other fields. If that insert fails, insert one with bottle record number = current max bottle record number + 1, or 1, plus the same score and case count.\n\nThen process appellation records with number < arg3, ascending by number. For each one, first increase case count by 1 on bottle records whose appellation and state match. Then find the same county and state with number >= arg3 and the smallest number, and use that appellation as the replacement; update matching bottle records to that replacement appellation.\n\nAfter that, delete bottle records whose appellation and state appear in at least one appellation record with number < arg3 and in no appellation record with number >= arg3. Then delete all appellation records with number < arg3.\n\nDeliberately handle only the first insertion's exception and a no-row-found result from the replacement lookup; let any other exception propagate. Do not catch anything else. Return the complete stored procedure and nothing else.",
+  "materials": [],
+  "db_context": {
+    "database": "wine_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable appellations , columns = [ No ( NUMBER | primary key | values : 14 , 10 ) , Appelation ( VARCHAR2 | values : Bennett Valley , Contra Costa County ) , County ( VARCHAR2 | values : Napa , San Luis Obispo ) , State ( VARCHAR2 | values : California , California ) , Area ( VARCHAR2 | values : Central Coast , North Coast ) , isAVA ( VARCHAR2 | values : Yes , Yes ) ]\ntable grapes , columns = [ ID ( NUMBER | primary key | values : 17 , 9 ) , Grape ( VARCHAR2 | values : Roussanne , Merlot ) , Color ( VARCHAR2 | values : Red , White ) ]\ntable wine , columns = [ No ( NUMBER | primary key | values : 95 , 85 ) , Grape ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Winery ( VARCHAR2 | values : Sebastiani , Sequana ) , Appelation ( VARCHAR2 | values : Sta. Rita Hills , Sonoma Coast ) , State ( VARCHAR2 | values : California , California ) , Name ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Year ( NUMBER | values : 2007 , 2007 ) , Price ( NUMBER | values : 40 , 45 ) , Score ( NUMBER | values : 88 , 88 ) , Cases ( NUMBER | values : 4651 , 358 ) , Drink ( VARCHAR2 | values : now , now ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Score NUMBER, para_Cases NUMBER, para_No NUMBER) IS v_count NUMBER; v_new_no NUMBER; v_appelation VARCHAR2(4000); v_state VARCHAR2(4000); v_county VARCHAR2(4000); v_replacement_appelation VARCHAR2(4000); CURSOR cur IS SELECT \"Appelation\", \"County\", \"State\" FROM \"appellations\" WHERE \"No\" < para_No ORDER BY \"No\"; BEGIN SELECT COUNT(*) INTO v_count FROM \"wine\" WHERE \"Score\" = para_Score; IF v_count > 0 THEN UPDATE \"wine\" SET \"Cases\" = para_Cases * 2 WHERE \"Score\" = para_Score; ELSE BEGIN INSERT INTO \"wine\" (\"Score\", \"Cases\") VALUES (para_Score, para_Cases); EXCEPTION WHEN OTHERS THEN SELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\"; INSERT INTO \"wine\" (\"No\", \"Score\", \"Cases\") VALUES (v_new_no, para_Score, para_Cases); END; END IF; OPEN cur; LOOP FETCH cur INTO v_appelation, v_county, v_state; EXIT WHEN cur%NOTFOUND; UPDATE \"wine\" SET \"Cases\" = NVL(\"Cases\", 0) + 1 WHERE \"Appelation\" = v_appelation AND \"State\" = v_state; BEGIN SELECT \"Appelation\" INTO v_replacement_appelation FROM ( SELECT \"Appelation\" FROM \"appellations\" WHERE \"County\" = v_county AND \"State\" = v_state AND \"No\" >= para_No ORDER BY \"No\" ) WHERE ROWNUM = 1; UPDATE \"wine\" SET \"Appelation\" = v_replacement_appelation WHERE \"Appelation\" = v_appelation AND \"State\" = v_state; EXCEPTION WHEN NO_DATA_FOUND THEN NULL; END; END LOOP; CLOSE cur; DELETE FROM \"wine\" w WHERE EXISTS ( SELECT 1 FROM \"appellations\" d WHERE d.\"No\" < para_No AND d.\"Appelation\" = w.\"Appelation\" AND d.\"State\" = w.\"State\" ) AND NOT EXISTS ( SELECT 1 FROM \"appellations\" r WHERE r.\"No\" >= para_No AND r.\"Appelation\" = w.\"Appelation\" AND r.\"State\" = w.\"State\" ); DELETE FROM \"appellations\" WHERE \"No\" < para_No; END;",
+  "calls": [
+    "CALL sp(88, 10, 11);",
+    "CALL sp(90, 5, 10);",
+    "CALL sp(NULL, 20, 15);",
+    "CALL sp(0, 0, 0);",
+    "CALL sp(88, NULL, 10);",
+    "CALL sp(90, 7, NULL);",
+    "CALL sp(88, 2, 11);",
+    "CALL sp(88, 3, 14);"
+  ],
+  "single_turn": {
+    "recipe": "a1",
+    "base_run": "o1-base-a1",
+    "base_task": "oracle_a1_121",
+    "identity": {
+      "check": "no_material",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 3347,
+      "singleturn": 2620
+    },
+    "material_chars": {},
+    "leakage": {
+      "gated": 3,
+      "enforced": true,
+      "prompt": [],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

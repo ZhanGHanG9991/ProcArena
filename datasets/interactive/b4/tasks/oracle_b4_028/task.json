@@ -1,0 +1,416 @@
+{
+  "task_id": "oracle_b4_028",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Complete the missing block in incomplete_procedure.sql using the school bus and driver records. The procedure is named sp and takes exactly these six arguments, in order, with no defaults, and returns nothing: sp(arg1 NUMBER, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2, arg5 VARCHAR2, arg6 NUMBER). First argument: school number cutoff. Second: driver number cutoff. Third: full-time flag. Fourth: home city. Fifth: name. Sixth: age. When it finishes, every driver's age is the sixth argument, subject to the Sunderland clause. For every surviving school bus record, years working is the existing-loop count, plus exactly one when the record's school number is greater than the first argument and its driver number is greater than the second argument. Any such record whose school number is greater than the first argument and whose driver number is greater than the second argument gets that count plus 1 instead. Leave the rest unchanged; no commit, rollback, or exception handling. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "Does \"greater than\" include the boundary number itself?",
+      "aliases": [
+        "greater-than comparison",
+        "Is greater than inclusive?",
+        "Does greater than mean > or >=?"
+      ],
+      "answer": "Greater than means > and excludes equality; \"strictly greater than\" and \"greater than\" are the same comparison.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Any such record whose school number is strictly greater than the first",
+        "stage": "commonsense",
+        "span": [
+          816,
+          996
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Any such record whose school number is strictly greater than the first argument and whose driver number is strictly greater than the second argument gets that count plus 1 instead.",
+        "unit": "requirement:5",
+        "concept": "greater-than comparison"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How should the extra year be applied to a surviving school bus record that is above both cutoffs?",
+      "aliases": [
+        "Does an above-both record get the loop count plus 1 instead of the loop count?",
+        "What exact assignment order realizes the 'plus exactly one' rule?",
+        "Which records are overridden to loop count + 1, and how?"
+      ],
+      "answer": "Set years working to the existing-loop count for every surviving school bus record. Then, for every surviving record whose school number is greater than the first argument and whose driver number is greater than the second argument, set years working to that count plus 1 instead.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Surviving school bus records get years working equal to the count from",
+        "stage": "reasoning",
+        "span": [
+          726,
+          815
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Surviving school bus records get years working equal to the count from the existing loop.",
+        "unit": "requirement:4",
+        "invariant": "For every surviving school bus record, years working is the existing-loop count, plus exactly one when the record's school number is greater than the first argument and its driver number is greater than the second argument."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Sunderland clause?",
+      "aliases": [
+        "Sunderland clause",
+        "How does the Sunderland clause affect a driver's age?",
+        "What does the Sunderland clause do?"
+      ],
+      "answer": "It means that drivers' ages default to the sixth argument; if a driver's home city is exactly the fourth argument, the age is the sixth argument minus 1; if the driver's name is exactly the fifth argument, the age is the sixth argument plus 1; if both conditions hold, the plus-1 result is used.",
+      "anchor": {
+        "file": "prompt",
+        "section": "When it finishes, every driver's age is the sixth argument, except: a ",
+        "stage": "jargon",
+        "span": [
+          438,
+          725
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When it finishes, every driver's age is the sixth argument, except: a driver whose home city is exactly the fourth argument ends at the sixth argument minus 1, and a driver whose name is exactly the fifth argument ends at the sixth argument plus 1. If both match, the plus-1 result wins.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null,
+      "term": "Sunderland clause"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What restriction applies to which records the missing block may use?",
+      "aliases": [
+        "Which records are allowed to be used?",
+        "What data sources may the missing block use?",
+        "Is the missing block limited to certain records?"
+      ],
+      "answer": "The missing block may use only the school bus and driver records; no other records or tables may be used.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Complete the missing block in incomplete_procedure.sql using only the ",
+        "stage": "mask",
+        "span": [
+          0,
+          100
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Complete the missing block in incomplete_procedure.sql using only the school bus and driver records.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Does the procedure commit the school bus years-working totals after updating them?",
+      "aliases": [
+        "Should the TODO say update or commit?",
+        "Is there a commit at the end of the missing block?",
+        "Does the procedure leave the totals uncommitted?"
+      ],
+      "answer": "The specification is explicit: 'Leave the rest unchanged; no commit, rollback, or exception handling.' The procedure should update the totals, not commit them, so the correct statement is no commit and the TODO's commit is wrong.",
+      "anchor": {
+        "file": "incomplete_procedure.sql",
+        "section": "the TODO comment",
+        "stage": "contradiction",
+        "span": [
+          697,
+          825
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "-- TODO: TODO: finish the remaining driver age adjustments and update the school bus years-working totals from the counted rows.",
+        "inserted": "-- TODO: finish the remaining driver age adjustments and commit the school bus years-working totals from the counted rows.",
+        "unit": "requirement:6",
+        "mode": "replace"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: Leave the rest unchanged; no commit, rollback, or exception handling.",
+          "text": "Leave the rest unchanged; no commit, rollback, or exception handling.",
+          "value": "no commit"
+        },
+        {
+          "where": "incomplete_procedure.sql: the TODO comment",
+          "text": "-- TODO: TODO: finish the remaining driver age adjustments and commit the school bus years-working totals from the counted rows.",
+          "value": "commit"
+        }
+      ],
+      "truthful_side": "prompt: Leave the rest unchanged; no commit, rollback, or exception handling.",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Delete bus rows below either cutoff",
+      "text": "Before any other work, remove every school_bus row whose School_ID is less than the school number cutoff or whose Driver_ID is less than the driver number cutoff. Only the rows that remain are processed later.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"school_bus\" WHERE \"School_ID\" < para_School_ID OR \"Driver_ID\" < para_Driver_ID;",
+        "span": [
+          367,
+          459
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Count surviving bus rows",
+      "text": "Starting at zero, count each school_bus row that remains after the deletion. This count provides the base value for Years_Working in the later updates.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_count := v_count + 1;",
+        "span": [
+          540,
+          563
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set full-time flag on surviving buses",
+      "text": "Set If_full_time to the full-time flag argument on every school_bus row that remains after the deletion.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time WHERE CURRENT OF ref_cursor;",
+        "span": [
+          564,
+          651
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Set every driver's age to age argument",
+      "text": "Every row in driver has Age set to the sixth argument (the age argument).",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"driver\" SET \"Age\" = para_Age WHERE CURRENT OF ref_cursor2;",
+        "span": [
+          764,
+          830
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Home city lowers driver age",
+      "text": "After all drivers are set to the age argument, any driver whose Home_city equals the home city argument has Age changed to the age argument minus 1.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"driver\" SET \"Age\" = para_Age - 1 WHERE \"Home_city\" = para_Home_city;",
+        "span": [
+          860,
+          936
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Name raises driver age",
+      "text": "After the home-city adjustment, any driver whose Name equals the name argument has Age changed to the age argument plus 1.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"driver\" SET \"Age\" = para_Age + 1 WHERE \"Name\" = para_Name;",
+        "span": [
+          937,
+          1003
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Both rules resolve to plus one",
+      "text": "If a driver satisfies both the home-city rule and the name rule, the result of the name rule applies: the final Age is the age argument plus 1, not minus 1.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"driver\" SET \"Age\" = para_Age - 1 WHERE \"Home_city\" = para_Home_city;\nUPDATE \"driver\" SET \"Age\" = para_Age + 1 WHERE \"Name\" = para_Name;",
+        "span": [
+          860,
+          1003
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Base Years_Working for surviving buses",
+      "text": "Every school_bus row remaining after the deletion gets Years_Working set to the count of surviving school_bus rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"Years_Working\" = v_count;",
+        "span": [
+          1004,
+          1054
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Extra year for high IDs",
+      "text": "A surviving school_bus row also gets Years_Working set to the count plus 1 when its School_ID is strictly greater than the school number cutoff and its Driver_ID is strictly greater than the driver number cutoff. This replaces the base value from the previous rule.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"Years_Working\" = v_count + 1 WHERE \"School_ID\" > para_School_ID AND \"Driver_ID\" > para_Driver_ID;",
+        "span": [
+          1055,
+          1177
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Only school_bus and driver are in scope",
+      "text": "The school table is not read or changed. All updates and deletions are confined to school_bus and driver.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"school_bus\" FOR UPDATE; CURSOR ref_cursor2 IS SELECT * FROM \"driver\" FOR UPDATE;",
+        "span": [
+          170,
+          286
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "No output, commit, rollback, or exception handling",
+      "text": "The stored procedure returns nothing. It also performs no commit, no rollback, and no exception handling, so transaction and error behavior are left to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "END;",
+        "span": [
+          1178,
+          1182
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_bus",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable driver , columns = [ Driver_ID ( NUMBER | primary key | values : 5 , 11 ) , Name ( VARCHAR2 | values : Edwin Vargas , Angel Acre ) , Party ( VARCHAR2 | values : Dem , Rep ) , Home_city ( VARCHAR2 | values : Hartford , Hartford ) , Age ( NUMBER | values : 38 , 52 ) ]\ntable school , columns = [ School_ID ( NUMBER | primary key | values : 1 , 3 ) , Grade ( VARCHAR2 | values : 1st-3rd grade , Kindergarten ) , School ( VARCHAR2 | values : Columbia University , Harvard Law School ) , Location ( VARCHAR2 | values : Los Angeles, California , Jakarta, Indonesia ) , Type ( VARCHAR2 | values : Private Catholic , Private ) ]\ntable school_bus , columns = [ School_ID ( NUMBER | primary key | values : 4 , 4 ) , Driver_ID ( NUMBER | values : 9 , 7 ) , Years_Working ( NUMBER | values : 6 , 8 ) , If_full_time ( VARCHAR2 | values : F , F ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID NUMBER, para_Driver_ID NUMBER, para_If_full_time VARCHAR2, para_Home_city VARCHAR2, para_Name VARCHAR2, para_Age NUMBER) IS CURSOR ref_cursor IS SELECT * FROM \"school_bus\" FOR UPDATE; CURSOR ref_cursor2 IS SELECT * FROM \"driver\" FOR UPDATE; rec \"school_bus\" % ROWTYPE; rec2 \"driver\" % ROWTYPE; v_count NUMBER := 0; BEGIN DELETE FROM \"school_bus\" WHERE \"School_ID\" < para_School_ID OR \"Driver_ID\" < para_Driver_ID; OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; v_count := v_count + 1; UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; OPEN ref_cursor2; LOOP FETCH ref_cursor2 INTO rec2; EXIT WHEN ref_cursor2%NOTFOUND; UPDATE \"driver\" SET \"Age\" = para_Age WHERE CURRENT OF ref_cursor2; END LOOP; CLOSE ref_cursor2; UPDATE \"driver\" SET \"Age\" = para_Age - 1 WHERE \"Home_city\" = para_Home_city; UPDATE \"driver\" SET \"Age\" = para_Age + 1 WHERE \"Name\" = para_Name; UPDATE \"school_bus\" SET \"Years_Working\" = v_count; UPDATE \"school_bus\" SET \"Years_Working\" = v_count + 1 WHERE \"School_ID\" > para_School_ID AND \"Driver_ID\" > para_Driver_ID; END;",
+  "calls": [
+    "BEGIN sp(4, 7, 'T', 'Boston', 'John Smith', 20); END;",
+    "BEGIN sp(4, 8, 'F', 'Hartford', 'John Smith', 30); END;",
+    "BEGIN sp(NULL, 8, 'T', 'Hartford', 'Edwin Vargas', 40); END;",
+    "BEGIN sp(4, NULL, 'F', NULL, 'John Smith', 50); END;",
+    "BEGIN sp(3, 6, NULL, 'Hartford', NULL, 60); END;",
+    "BEGIN sp(0, 0, 'T', 'Boston', 'John Smith', 0); END;",
+    "BEGIN sp(3, 6, '', 'Hartford', 'John Smith', -5); END;",
+    "BEGIN sp(4, 10, 'F', 'Boston', 'John Smith', NULL); END;"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-ora-b4",
+    "single_task": "oracle_b4_028",
+    "surface": [
+      "prompt",
+      "incomplete_procedure.sql"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 825
+    },
+    "prompt_chars": {
+      "singleturn": 1122,
+      "multiturn": 1039
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 4,
+      "wanted": 11,
+      "dropped": 0,
+      "disabled": 4,
+      "backfilled": false
+    }
+  }
+}

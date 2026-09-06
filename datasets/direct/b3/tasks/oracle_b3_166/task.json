@@ -1,0 +1,296 @@
+{
+  "task_id": "oracle_b3_166",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "singleturn_prompt": "Define an Oracle PL/SQL stored procedure named `sp`. The exact signature is `sp(para_Roller_Coaster_ID NUMBER, para_Speed VARCHAR2)`, with first parameter `para_Roller_Coaster_ID` of type NUMBER and second parameter `para_Speed` of type VARCHAR2. The procedure has no return value and no output parameters.\n\nIt works only on `roller_coaster` (all lowercase). Columns are `Roller_Coaster_ID`, `Name`, `Park`, `Country_ID`, `Length`, `Height`, `Speed`, `Opened`, and `Status`; the logic uses `Roller_Coaster_ID`, `Height`, and `Length`, and only writes `Speed`.\n\nUse a cursor reading complete rows from `roller_coaster` where `Roller_Coaster_ID` > `para_Roller_Coaster_ID` and `Height` > 100, ordered by ascending `Roller_Coaster_ID`, locked for update.\n\nStart a running total at 0. For each cursor row, if total + `Length` would exceed 5000, stop right away. Otherwise update that row's `Speed` to exactly `para_Speed`, then add its `Length` to the total. A total of exactly 5000 is still okay.\n\nDon't do transaction control; do not commit or rollback. Do not define exception handlers. Close the cursor on normal completion. Basically just do that, that's it.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure"
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic"
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 3 , 2 ) , Name ( VARCHAR2 | values : Finland , Finland ) , Population ( NUMBER | values : 5261008 , 9047752 ) , Area ( NUMBER | values : 83871 , 83871 ) , Languages ( VARCHAR2 | values : Finnish Swedish , German ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 2 , 3 ) , Name ( VARCHAR2 | values : Ravine Flyer II , Twister ) , Park ( VARCHAR2 | values : Mt. Olympus , Happy Valley ) , Country_ID ( NUMBER | values : 1 , 2 ) , Length ( NUMBER | values : 2900 , 3236 ) , Height ( NUMBER | values : 96 , 163 ) , Speed ( VARCHAR2 | values : 37.9 , 37.9 ) , Opened ( VARCHAR2 | values : 2011 , May 17, 2008 ) , Status ( VARCHAR2 | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Roller_Coaster_ID NUMBER, para_Speed VARCHAR2) IS\nCURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > para_Roller_Coaster_ID AND \"Height\" > 100 ORDER BY \"Roller_Coaster_ID\" FOR UPDATE;\nrec \"roller_coaster\"%ROWTYPE;\nv_cumulative_length NUMBER := 0;\nBEGIN\nOPEN ref_cursor;\nLOOP\nFETCH ref_cursor INTO rec;\nEXIT WHEN ref_cursor%NOTFOUND;\nIF v_cumulative_length + rec.\"Length\" > 5000 THEN\nEXIT;\nEND IF;\nUPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor;\nv_cumulative_length := v_cumulative_length + rec.\"Length\";\nEND LOOP;\nCLOSE ref_cursor;\nEND;",
+  "calls": [
+    "CALL sp(0, NULL);",
+    "CALL sp(2, '37.9');",
+    "CALL sp(-1, '150');",
+    "CALL sp(1, '0');",
+    "CALL sp(2, '200');"
+  ],
+  "single_turn": {
+    "recipe": "b3",
+    "base_run": "o1-base-b3",
+    "base_task": "oracle_b3_166",
+    "identity": {
+      "check": "unmutate",
+      "passed": true,
+      "syntax_mutations": 10,
+      "semantic_mutations": 5,
+      "create_rejected": true,
+      "diverges_at_call": 1
+    },
+    "hidden": {
+      "mutations": [
+        {
+          "start": 204,
+          "end": 207,
+          "original": "100",
+          "replacement": "101",
+          "surface": "",
+          "result_start": 192,
+          "result_end": 195,
+          "rule": "shift_boundary",
+          "family": "semantic"
+        },
+        {
+          "start": 309,
+          "end": 310,
+          "original": "0",
+          "replacement": "10",
+          "surface": "",
+          "result_start": 297,
+          "result_end": 299,
+          "rule": "shift_number",
+          "family": "semantic"
+        },
+        {
+          "start": 164,
+          "end": 165,
+          "original": ">",
+          "replacement": "<",
+          "surface": "",
+          "result_start": 164,
+          "result_end": 165,
+          "rule": "flip_comparison",
+          "family": "semantic"
+        },
+        {
+          "start": 583,
+          "end": 584,
+          "original": "+",
+          "replacement": "-",
+          "surface": "",
+          "result_start": 572,
+          "result_end": 573,
+          "rule": "flip_arithmetic",
+          "family": "semantic"
+        },
+        {
+          "start": 166,
+          "end": 188,
+          "original": "para_Roller_Coaster_ID",
+          "replacement": "para_Speed",
+          "surface": "",
+          "result_start": 166,
+          "result_end": 176,
+          "rule": "swap_parameter",
+          "family": "semantic"
+        },
+        {
+          "start": 346,
+          "end": 350,
+          "original": "INTO",
+          "replacement": "",
+          "surface": "",
+          "result_start": 340,
+          "result_end": 340,
+          "rule": "drop_into",
+          "family": "syntax"
+        },
+        {
+          "start": 449,
+          "end": 450,
+          "original": ";",
+          "replacement": ",",
+          "surface": "",
+          "result_start": 429,
+          "result_end": 430,
+          "rule": "replace_semicolon_with_comma",
+          "family": "syntax"
+        },
+        {
+          "start": 592,
+          "end": 596,
+          "original": "LOOP",
+          "replacement": "LOOP LOOP",
+          "surface": "",
+          "result_start": 571,
+          "result_end": 580,
+          "rule": "duplicate_keyword",
+          "family": "syntax"
+        },
+        {
+          "start": 322,
+          "end": 323,
+          "original": ";",
+          "replacement": "",
+          "surface": "",
+          "result_start": 321,
+          "result_end": 321,
+          "rule": "drop_semicolon",
+          "family": "syntax"
+        },
+        {
+          "start": 443,
+          "end": 449,
+          "original": "END IF",
+          "replacement": "",
+          "surface": "",
+          "result_start": 429,
+          "result_end": 429,
+          "rule": "drop_end_if",
+          "family": "syntax"
+        },
+        {
+          "start": 616,
+          "end": 619,
+          "original": "END",
+          "replacement": "",
+          "surface": "",
+          "result_start": 600,
+          "result_end": 600,
+          "rule": "drop_end",
+          "family": "syntax"
+        },
+        {
+          "start": 324,
+          "end": 328,
+          "original": "LOOP",
+          "replacement": "",
+          "surface": "",
+          "result_start": 322,
+          "result_end": 322,
+          "rule": "drop_loop",
+          "family": "syntax"
+        },
+        {
+          "start": 432,
+          "end": 436,
+          "original": "THEN",
+          "replacement": "",
+          "surface": "",
+          "result_start": 422,
+          "result_end": 422,
+          "rule": "drop_then",
+          "family": "syntax"
+        },
+        {
+          "start": 585,
+          "end": 586,
+          "original": "\"",
+          "replacement": "",
+          "surface": "",
+          "result_start": 565,
+          "result_end": 565,
+          "rule": "unterminated_identifier",
+          "family": "syntax"
+        },
+        {
+          "start": 86,
+          "end": 92,
+          "original": "CURSOR",
+          "replacement": "CURSR",
+          "surface": "",
+          "result_start": 86,
+          "result_end": 91,
+          "rule": "misspell_keyword",
+          "family": "syntax"
+        }
+      ],
+      "reference_diff": {
+        "edits": [
+          {
+            "line": 2,
+            "old": "CURSR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" < para_Speed AND \"Height\" > 101 ORDER BY \"Roller_Coaster_ID\" FOR UPDATE;",
+            "new": "CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > para_Roller_Coaster_ID AND \"Height\" > 100 ORDER BY \"Roller_Coaster_ID\" FOR UPDATE;"
+          },
+          {
+            "line": 4,
+            "old": "v_cumulative_length NUMBER := 10;",
+            "new": "v_cumulative_length NUMBER := 0;"
+          },
+          {
+            "line": 6,
+            "old": "OPEN ref_cursor\n\nFETCH ref_cursor  rec;",
+            "new": "OPEN ref_cursor;\nLOOP\nFETCH ref_cursor INTO rec;"
+          },
+          {
+            "line": 10,
+            "old": "IF v_cumulative_length + rec.\"Length\" > 5000 ",
+            "new": "IF v_cumulative_length + rec.\"Length\" > 5000 THEN"
+          },
+          {
+            "line": 12,
+            "old": ",",
+            "new": "END IF;"
+          },
+          {
+            "line": 14,
+            "old": "v_cumulative_length := v_cumulative_length - rec.\"Length;\nEND LOOP LOOP;",
+            "new": "v_cumulative_length := v_cumulative_length + rec.\"Length\";\nEND LOOP;"
+          },
+          {
+            "line": 17,
+            "old": ";",
+            "new": "END;"
+          }
+        ]
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "full"
+    },
+    "prompt_chars": {
+      "wellrounded": 2527,
+      "singleturn": 2527
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 601,
+      "error.txt": 241,
+      "observed_behaviour.md": 353
+    },
+    "leakage": {
+      "gated": 4,
+      "enforced": true,
+      "prompt": [
+        "para_Roller_Coaster_ID",
+        "para_Speed",
+        "roller_coaster",
+        "Roller_Coaster_ID"
+      ],
+      "materials": {
+        "observed_behaviour.md": [
+          "roller_coaster"
+        ]
+      }
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

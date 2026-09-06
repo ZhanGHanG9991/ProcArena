@@ -1,0 +1,87 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1067,
+          "end": 1266,
+          "original": "- If at least one asset has the chosen part and that asset’s maintenance contract number is strictly less than the sixth argument, the chosen part’s charge amount becomes '0'. Equality doesn’t count.",
+          "replacement": "- If at least one asset has the chosen part and that asset’s maintenance contract number is less than the sixth argument under strict inequality, the chosen part’s charge amount becomes '0'.",
+          "result_start": 1067,
+          "result_end": 1257
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 942,
+          "end": 1066,
+          "original": "- On the non-even path, if the original fifth argument is exactly 'N', the chosen part’s own details become 'Updated by sp'.",
+          "replacement": "- On the non-even path, apply the Kestrel note rule.",
+          "result_start": 942,
+          "result_end": 994
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 0,
+          "end": 98,
+          "original": "Please write the PL/pgSQL stored procedure for the assets_maintenance database. Signature exactly:",
+          "replacement": "Please write the stored procedure for the assets_maintenance database. Signature exactly:",
+          "result_start": 0,
+          "result_end": 89
+        },
+        {
+          "surface": "prompt",
+          "start": 1606,
+          "end": 1992,
+          "original": "- If the original fifth argument is exactly 'Y', every staff member who recorded at least one fault log where that log has a part-fault entry matching the first argument, that part fault is for the third argument’s part, and the logged asset also has the third argument’s part, gets staff details set to 'Chargeable fault reviewed by sp'. Don’t require any status for this staff update.",
+          "replacement": "- If the original fifth argument is exactly 'Y', every staff member who recorded at least one fault log where that log has a part-fault entry matching the first argument, that part fault is for the third argument’s part, and the logged asset also has the third argument’s part, gets staff details updated. Don’t require any status for this staff update.",
+          "result_start": 1597,
+          "result_end": 1950
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1652,
+          "end": 1657,
+          "original": "staff",
+          "replacement": "Personnel",
+          "result_start": 1652,
+          "result_end": 1661
+        },
+        {
+          "surface": "prompt",
+          "start": 1880,
+          "end": 1885,
+          "original": "staff",
+          "replacement": "Personnel",
+          "result_start": 1884,
+          "result_end": 1893
+        },
+        {
+          "surface": "prompt",
+          "start": 1937,
+          "end": 1942,
+          "original": "staff",
+          "replacement": "Personnel",
+          "result_start": 1945,
+          "result_end": 1954
+        }
+      ]
+    }
+  ]
+}

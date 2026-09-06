@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1167,
+          "end": 1589,
+          "original": "Then refresh every surviving race entry’s vote percentage from the current vote counts. The total ignores null vote counts. If that total is not null and is not 0, each entry gets its current share of the total multiplied by 100.0 and stored as a real value; a null vote count gives that entry a null percentage. If the total is null or 0, leave existing percentages alone. A negative nonzero total still counts as usable.",
+          "replacement": "Then refresh every surviving race entry’s vote percentage from the current vote counts, using the standard percentage convention. The total ignores null vote counts. If that total is not null and is not 0, each entry’s current share of the total is stored as a real-valued percentage; a null vote count gives that entry a null percentage. If the total is null or 0, leave existing percentages alone. A negative nonzero total still counts as usable.",
+          "result_start": 1167,
+          "result_end": 1615
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1617,
+          "end": 1947,
+          "original": "Finally, every surviving race entry needs a new real-valued placing: 1, 2, 3, and so on, no gaps and no ties. Order them by highest percentage, then highest vote count, then lowest race entry number, using PostgreSQL’s normal null ordering. Do this even when the percentages were left unchanged because the total couldn’t be used.",
+          "replacement": "Finally, placing is the real-valued order isomorphism from the surviving race entries to the consecutive one-based ordinals under the final survivor order: higher percentage, then higher vote count, then lower race entry number, with PostgreSQL’s normal null ordering, regardless of whether the percentage refresh changed any percentages.",
+          "result_start": 1617,
+          "result_end": 1955
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 929,
+          "end": 1165,
+          "original": "Only entries that survived the removal can be changed. For the representative numbered by the fourth argument, surviving race entries should have their vote count set to the first argument before percentages and placings are worked out.",
+          "replacement": "Apply the harbor latch before percentages and placings are worked out.",
+          "result_start": 929,
+          "result_end": 999
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 428,
+          "end": 927,
+          "original": "Only fill the missing block; don’t change anything outside it. After the already-present removal, every remaining race entry should have its seat count set to the third argument. Every representative should have their party set to the sixth argument, and the representative whose number exactly matches the fourth argument should have their lifespan set to the fifth argument. If the fourth argument is null or has no match, those targeted lifespan and vote-count changes just don’t affect anything.",
+          "replacement": "Only fill the missing block; don’t change anything outside it. After the already-present removal, every remaining race entry should have its seat count set to the third argument. Representatives should have their party set to the sixth argument, and the representative whose number exactly matches the fourth argument should have their lifespan set to the fifth argument. If the fourth argument is null or has no match, those targeted lifespan and vote-count changes just don’t affect anything.",
+          "result_start": 428,
+          "result_end": 922
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 407,
+          "end": 660,
+          "original": "-- TODO: finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering",
+          "replacement": "-- TODO: finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering before running the harbor latch",
+          "result_start": 407,
+          "result_end": 692
+        }
+      ]
+    }
+  ]
+}

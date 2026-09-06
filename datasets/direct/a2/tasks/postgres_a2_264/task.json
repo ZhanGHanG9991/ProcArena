@@ -1,0 +1,106 @@
+{
+ "task_id": "postgres_a2_264",
+ "scenario": "a2",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please implement the PostgreSQL procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)` described in `design_document.md`. `arg1` is the school number cutoff and final bus removal key; `arg2` is the caller’s school-bus full-time value; `arg3` is the driver age removed at the end; `arg4` is the caller’s driver home city. Return the complete stored procedure, and nothing else.",
+ "materials": [
+  {
+   "file": "design_document.md",
+   "kind": "design document"
+  }
+ ],
+ "db_context": {
+  "database": "school_bus",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable driver , columns = [ Driver_ID ( integer | primary key | values : 7 , 1 ) , Name ( text | values : Matthew Ritter , Minnie Gonzalez ) , Party ( text | values : Dem , Dem ) , Home_city ( text | values : Hartford , East Hartford ) , Age ( integer | values : 36 , 30 ) ]\ntable school , columns = [ School_ID ( integer | primary key | values : 4 , 7 ) , Grade ( text | values : College , Junior–Senior year ) , School ( text | values : Columbia University , Harvard Law School ) , Location ( text | values : Honolulu, Hawaii , Los Angeles, California ) , Type ( text | values : Private , Private ) ]\ntable school_bus , columns = [ School_ID ( integer | primary key | values : 4 , 7 ) , Driver_ID ( integer | values : 10 , 7 ) , Years_Working ( integer | values : 6 , 6 ) , If_full_time ( text | values : T , T ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID integer, para_If_full_time text, para_Age integer, para_Home_city text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; cursor_limit integer := 10; cur CURSOR FOR SELECT \"School_ID\", \"If_full_time\" FROM \"school_bus\" WHERE \"School_ID\" > para_School_ID ORDER BY \"School_ID\" ASC LIMIT cursor_limit; BEGIN UPDATE \"school_bus\" SET \"If_full_time\" = 'init'; DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val; EXIT WHEN NOT FOUND; IF rec_id > 1000 THEN DELETE FROM \"school_bus\" WHERE \"School_ID\" = rec_id; DELETE FROM \"driver\" WHERE \"Age\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"school_bus\" SET \"If_full_time\" = rec_val || '_updated' WHERE \"School_ID\" = rec_id; UPDATE \"driver\" SET \"Home_city\" = 'UPDATED_LOG' WHERE \"Age\" = rec_id; ELSE UPDATE \"school_bus\" SET \"If_full_time\" = rec_val || '_checked' WHERE \"School_ID\" = rec_id; DELETE FROM \"driver\" WHERE \"Age\" = rec_id; END IF; END LOOP; CLOSE cur; UPDATE \"school_bus\" SET \"If_full_time\" = 'finished'; UPDATE \"driver\" SET \"Home_city\" = 'finished_log'; DELETE FROM \"school_bus\" WHERE \"If_full_time\" IS NULL; DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; UPDATE \"school_bus\" SET \"If_full_time\" = 'final_pass'; UPDATE \"driver\" SET \"Home_city\" = 'final_pass_log'; DELETE FROM \"school_bus\" WHERE \"If_full_time\" LIKE '%error%'; DELETE FROM \"driver\" WHERE \"Home_city\" LIKE '%error%'; UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time; UPDATE \"driver\" SET \"Home_city\" = para_Home_city; IF para_Home_city IS NULL THEN DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; END IF; IF para_If_full_time IS NULL THEN DELETE FROM \"school_bus\" WHERE \"If_full_time\" IS NULL; END IF; UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time || '_above_param' WHERE \"School_ID\" > para_School_ID AND para_If_full_time IS NOT NULL; DELETE FROM \"school_bus\" WHERE \"School_ID\" = para_School_ID; DELETE FROM \"driver\" WHERE \"Age\" = para_Age; END; $$;",
+ "calls": [
+  "CALL sp(0, 'morning', 99, 'Hartford');",
+  "CALL sp(7, 'evening', 99, 'East Hartford');",
+  "CALL sp(4, 'full', 36, 'Honolulu');",
+  "CALL sp(100, 'boundary100', 100, 'Los Angeles');",
+  "CALL sp(7, NULL, 99, 'Hartford');",
+  "CALL sp(1000, 'after_empty', 30, NULL);"
+ ],
+ "single_turn": {
+  "recipe": "a2",
+  "base_run": "x2-base-a2",
+  "base_task": "postgres_a2_264",
+  "identity": {
+   "check": "document_coverage",
+   "passed": true,
+   "elements": 27
+  },
+  "hidden": {
+   "coverage_inventory": {
+    "parameters": [
+     "para_School_ID",
+     "para_If_full_time",
+     "para_Age",
+     "para_Home_city"
+    ],
+    "tables": [
+     "driver",
+     "school_bus"
+    ],
+    "columns": [
+     "Age",
+     "Home_city",
+     "If_full_time",
+     "School_ID"
+    ],
+    "literals": [
+     "%error%",
+     "UPDATED_LOG",
+     "_above_param",
+     "_checked",
+     "_updated",
+     "final_pass",
+     "final_pass_log",
+     "finished",
+     "finished_log",
+     "init"
+    ],
+    "numbers": [
+     "10",
+     "100",
+     "1000"
+    ],
+    "operations": [
+     "delete:driver",
+     "delete:school_bus",
+     "update:driver",
+     "update:school_bus"
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 4753,
+   "singleturn": 814
+  },
+  "material_chars": {
+   "design_document.md": 7077
+  },
+  "leakage": {
+   "gated": 8,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "design_document.md": []
+   }
+  }
+ }
+}

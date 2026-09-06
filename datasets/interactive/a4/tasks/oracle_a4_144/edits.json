@@ -1,0 +1,96 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 573,
+          "end": 763,
+          "original": "### {SLOT_2}\nKind: assignment.\nThe normalized cost used for the optimistic branch's preventive maintenance inserts: ninety percent of the initial average cost, rounded to two decimal places.",
+          "replacement": "### {SLOT_2}\nKind: assignment.\nThe normalized cost used for the optimistic branch's preventive maintenance inserts: ninety percent of the initial average cost, using currency rounding.",
+          "result_start": 573,
+          "result_end": 757
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 387,
+          "end": 571,
+          "original": "### {SLOT_1}\nKind: assignment.\nThe optimistic deletion threshold: the initial average cost, increased by one hundredth of itself for every maintenance record that existed at the start.",
+          "replacement": "### {SLOT_1}\nKind: assignment.\nThe optimistic deletion threshold: the run anchor.",
+          "result_start": 387,
+          "result_end": 468
+        },
+        {
+          "surface": "slots.md",
+          "start": 3827,
+          "end": 3894,
+          "original": "### {SLOT_36}\nKind: target.\nThe manufacturer's support-email field.",
+          "replacement": "### {SLOT_36}\nKind: target.\nThe manufacturer's run anchor.",
+          "result_start": 3724,
+          "result_end": 3782
+        },
+        {
+          "surface": "slots.md",
+          "start": 7032,
+          "end": 7109,
+          "original": "### {SLOT_70}\nKind: condition.\nThe cursor over device rows is currently open.",
+          "replacement": "### {SLOT_70}\nKind: condition.\nThe cursor over device rows is currently at run anchor.",
+          "result_start": 6920,
+          "result_end": 7006
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 1066,
+          "end": 1314,
+          "original": "### {SLOT_8}\nKind: predicate.\nOnly device rows that are still exactly 'Operational', have at least one maintenance record for the device, and have no maintenance record for the device whose next maintenance date is on or after the reference date.\n\n",
+          "replacement": "",
+          "result_start": 1066,
+          "result_end": 1066
+        },
+        {
+          "surface": "slots.md",
+          "start": 6698,
+          "end": 6920,
+          "original": "### {SLOT_69}\nKind: predicate.\nOnly device rows that have at least one remaining maintenance record and whose current last-maintenance date is null or is earlier than the latest remaining maintenance date for the device.\n\n",
+          "replacement": "",
+          "result_start": 6450,
+          "result_end": 6450
+        },
+        {
+          "surface": "prompt",
+          "start": 387,
+          "end": 522,
+          "original": " The slot dictionary (`slots.md`) defines every slot; use its values exactly, including thresholds, rounding, dates, and literal text. ",
+          "replacement": "",
+          "result_start": 387,
+          "result_end": 387
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 6536,
+          "end": 6536,
+          "original": "",
+          "replacement": "\n\n### Note\nSLOT_37 is the exact email address 'escalation@example.org'.",
+          "result_start": 6536,
+          "result_end": 6607
+        }
+      ]
+    }
+  ]
+}

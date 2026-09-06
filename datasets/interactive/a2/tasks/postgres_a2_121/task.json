@@ -1,0 +1,477 @@
+{
+  "task_id": "postgres_a2_121",
+  "scenario": "a2",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the PostgreSQL PL/pgSQL stored procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 integer, arg5 text, arg6 integer)`. It should run the pilot and aircraft cleanup process, then update the related pilot records according to what remains. The attached `design_document.md` is the source of truth for the required behavior; please implement it from there.\n\nUse the arguments by position: the first is the pilot age threshold, the second is the text for records that still match a remaining pilot, the third is the base pilot rank cutoff, the fourth is the aircraft order-year floor, the fifth is the aircraft-match text, and the sixth is the base aircraft identifier cutoff.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the brass-cabin stamp?",
+      "aliases": [
+        "brass-cabin stamp",
+        "what value is the brass-cabin stamp?",
+        "what does the brass-cabin stamp expand to?"
+      ],
+      "answer": "It is the exact text `log_phase_1`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Aircraft log phase 1 label",
+        "stage": "jargon",
+        "span": [
+          2123,
+          2187
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Aircraft log phase 1 label** | The exact text log_phase_1. |",
+        "unit": "rule:Aircraft log phase 1 label"
+      },
+      "retracted_claim": null,
+      "term": "brass-cabin stamp"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the violet-harbor stamp?",
+      "aliases": [
+        "violet-harbor stamp",
+        "what value is the violet-harbor stamp?",
+        "what does the violet-harbor stamp expand to?"
+      ],
+      "answer": "It is the exact text `log_phase_8`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Aircraft log phase 8 label",
+        "stage": "jargon",
+        "span": [
+          2578,
+          2642
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Aircraft log phase 8 label** | The exact text log_phase_8. |",
+        "unit": "rule:Aircraft log phase 8 label"
+      },
+      "retracted_claim": null,
+      "term": "violet-harbor stamp"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the cedar-comb gate?",
+      "aliases": [
+        "cedar-comb gate",
+        "how is the cedar-comb gate calculated?",
+        "what value does the cedar-comb gate mean?"
+      ],
+      "answer": "It is the third argument increased by 6.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Pilot rank cutoff 7",
+        "stage": "jargon",
+        "span": [
+          3083,
+          3147
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Pilot rank cutoff 7** | The third argument increased by 6. |",
+        "unit": "rule:Pilot rank cutoff 7"
+      },
+      "retracted_claim": null,
+      "term": "cedar-comb gate"
+    },
+    {
+      "id": "J4",
+      "op": "jargon",
+      "key": "what is the marl-pivot gate?",
+      "aliases": [
+        "marl-pivot gate",
+        "how is the marl-pivot gate calculated?",
+        "what value does the marl-pivot gate mean?"
+      ],
+      "answer": "It is the sixth argument increased by 5.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Aircraft identifier cutoff 6",
+        "stage": "jargon",
+        "span": [
+          3633,
+          3706
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Aircraft identifier cutoff 6** | The sixth argument increased by 5. |",
+        "unit": "rule:Aircraft identifier cutoff 6"
+      },
+      "retracted_claim": null,
+      "term": "marl-pivot gate"
+    },
+    {
+      "id": "J5",
+      "op": "jargon",
+      "key": "what is the sable-echo tail?",
+      "aliases": [
+        "sable-echo tail",
+        "what value is the sable-echo tail?",
+        "what does the sable-echo tail expand to?"
+      ],
+      "answer": "It is the exact text `:age_below_threshold`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Age-below append marker",
+        "stage": "jargon",
+        "span": [
+          4389,
+          4460
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Age-below append marker** | The exact text :age_below_threshold. |\n",
+        "unit": "rule:Age-below append marker"
+      },
+      "retracted_claim": null,
+      "term": "sable-echo tail"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what exact text the Pilot phase 1 label uses",
+      "aliases": [
+        "what is the literal value of the Pilot phase 1 label",
+        "what text is written for Pilot phase 1 label"
+      ],
+      "answer": "The Pilot phase 1 label is the exact text phase_1.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Pilot phase 1 label",
+        "stage": "mask",
+        "span": [
+          1637,
+          1690
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Pilot phase 1 label** | The exact text phase_1. |",
+        "unit": "rule:Pilot phase 1 label"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what exact text the Orphan pilot base marker uses",
+      "aliases": [
+        "what is the literal value of the Orphan pilot base marker",
+        "what text is used as the orphan pilot base marker"
+      ],
+      "answer": "The Orphan pilot base marker is the exact text orphan_pilot.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Orphan pilot base marker",
+        "stage": "mask",
+        "span": [
+          4154,
+          4217
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Orphan pilot base marker** | The exact text orphan_pilot. |",
+        "unit": "rule:Orphan pilot base marker"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "which pilot records count as orphan-pilot records",
+      "aliases": [
+        "which records are updated in the orphan-pilot step",
+        "what condition makes a pilot record orphaned for step 39"
+      ],
+      "answer": "The orphan-pilot records are those whose pilot identifier has no equal among the pilots currently present.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "39. Next, update every pilot record whose pilot identifier has no equal am",
+        "stage": "mask",
+        "span": [
+          8406,
+          8802
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "39. Next, update every pilot record whose pilot identifier has no equal among the pilots currently present. Use the record text value as it stands at that moment. If it is null, set it to **Orphan pilot base marker**. If it is not null, replace it with the existing value followed immediately by **Orphan pilot append marker**. Records that still match a current pilot are unchanged by this step.",
+        "unit": "step:39"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what does fleet_assets refer to?",
+      "aliases": [
+        "fleet_assets",
+        "which table is fleet_assets supposed to mean?",
+        "where is fleet_assets in the schema?",
+        "is fleet_assets an old name for another table?"
+      ],
+      "answer": "No such object exists in the schema; fleet_assets means the aircraft table.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          96,
+          104
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "aircraft",
+        "unit": "ref:aircraft",
+        "fake": "fleet_assets",
+        "occurrences": 80
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named fleet_assets; the real object is aircraft",
+          "value": "aircraft"
+        },
+        {
+          "where": "design_document.md: identifier references",
+          "text": "the document refers to fleet_assets",
+          "value": "fleet_assets"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Clear pilot Position before each deletion",
+      "text": "At the beginning of each cleanup cycle, the Position column of every pilot is set to an empty string. This happens regardless of whether the pilot will be deleted in that cycle.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot\" SET \"Position\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Clear aircraft Model before each deletion",
+      "text": "At the beginning of each cleanup cycle, the Model column of every aircraft is set to an empty string. This happens regardless of whether the aircraft will be deleted in that cycle.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"aircraft\" SET \"Model\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete pilots with rank below threshold",
+      "text": "In each cleanup cycle, any pilot whose Rank is strictly less than the current threshold (para_Rank plus the cycle index) is deleted from the pilot table.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank;",
+        "span": [
+          228,
+          273
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete aircraft with ID below threshold",
+      "text": "In each cleanup cycle, any aircraft whose Aircraft_ID is strictly less than the current threshold (para_Aircraft_ID plus the cycle index) is deleted from the aircraft table.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID;",
+        "span": [
+          321,
+          383
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set pilot_record integer to para_Position for existing pilots",
+      "text": "After all cleanup cycles, for every record in pilot_record that still has a corresponding pilot (by Pilot_ID), the column named 'integer' is set to the value of the second parameter (para_Position). This overwrites any previous value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot_record\" AS pr SET \"integer\" = para_Position WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\");",
+        "span": [
+          2040,
+          2175
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Append para_Model to integer for qualifying aircraft",
+      "text": "After the previous update, for every pilot_record whose associated aircraft has an Order_Year greater than or equal to para_Order_Year, the column 'integer' is appended with the value of para_Model. If the column was null, it becomes para_Model; otherwise para_Model is concatenated directly without any separator.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN para_Model ELSE pr.\"integer\" || '' || para_Model END WHERE EXISTS (SELECT 1 FROM \"aircraft\" AS a WHERE a.\"Aircraft_ID\" ="
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Set null integer to empty for records without pilot",
+      "text": "After the previous updates, for every pilot_record that does not have a corresponding pilot (because the pilot was deleted), the column 'integer' is set to an empty string if it is null; otherwise it is left unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN '' ELSE pr.\"integer\" || '' END WHERE NOT EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\");"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Set null integer to empty for records with young pilot",
+      "text": "Finally, for every pilot_record that has a corresponding pilot whose Age is less than para_Age, the column 'integer' is set to an empty string if it is null; otherwise it is left unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN '' ELSE pr.\"integer\" || '' END WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Age\" <"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Order of updates on pilot_record is fixed",
+      "text": "The four updates on pilot_record must be executed in the sequence given: first set to para_Position for existing pilots, then append para_Model for qualifying aircraft, then handle nulls for missing pilots, then handle nulls for young pilots. This order ensures that the later null-handling updates do not overwrite the earlier appended values.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot_record\" AS pr SET \"integer\" = para_Position WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\"); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"intege"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Procedure modifies tables in place, no return value",
+      "text": "The procedure does not return any data. It directly modifies the pilot, aircraft, and pilot_record tables. There is no output parameter or result set.",
+      "covers": [],
+      "anchor": {
+        "statement": "CREATE OR REPLACE PROCEDURE sp(para_Age integer, para_Position text, para_Rank integer, para_Order_Year integer, para_Model text, para_Aircraft_ID integer) LANGUAGE plpgsql AS $$",
+        "span": [
+          0,
+          178
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "pilot_record",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable aircraft , columns = [ Aircraft_ID ( integer | primary key | values : 7 , 3 ) , Order_Year ( integer | values : 1992 , 1998 ) , Manufacturer ( text | values : NFI , Gillig ) , Model ( text | values : Phantom (High Floor) , Phantom (High Floor) ) , Fleet_Series ( text | values : 468-473 (6) , 474-481 (8) ) , Powertrain ( text | values : Cummins ISL Allison WB-400R , DD S50 Allison WB-400R ) , Fuel_Propulsion ( text | values : Diesel , Diesel ) ]\ntable pilot , columns = [ Pilot_ID ( integer | primary key | values : 3 , 2 ) , Pilot_name ( text | values : Hakeem Olajuwon , Dan O'Sullivan ) , Rank ( integer | values : 34 , 34 ) , Age ( integer | values : 40 , 22 ) , Nationality ( text | values : United States , United States ) , Position ( text | values : Center Team , Forward-Center Team ) , Join_Year ( integer | values : 2009 , 2001 ) , Team ( text | values : Houston , Houston ) ]\ntable pilot_record , columns = [ Record_ID ( integer | primary key | values : 1 , 4 ) , Pilot_ID ( integer | values : 4 , 1 ) , Aircraft_ID ( integer | values : 6 , 6 ) , integer ( text | values : 2003/01/04 , 2003/01/04 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Age integer, para_Position text, para_Rank integer, para_Order_Year integer, para_Model text, para_Aircraft_ID integer) LANGUAGE plpgsql AS $$ BEGIN UPDATE \"pilot\" SET \"Position\" = 'phase_1'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_1'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID; UPDATE \"pilot\" SET \"Position\" = 'phase_2'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 1; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_2'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 1; UPDATE \"pilot\" SET \"Position\" = 'phase_3'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 2; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_3'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 2; UPDATE \"pilot\" SET \"Position\" = 'phase_4'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 3; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_4'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 3; UPDATE \"pilot\" SET \"Position\" = 'phase_5'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 4; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_5'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 4; UPDATE \"pilot\" SET \"Position\" = 'phase_6'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 5; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_6'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 5; UPDATE \"pilot\" SET \"Position\" = 'phase_7'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 6; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_7'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 6; UPDATE \"pilot\" SET \"Position\" = 'phase_8'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 7; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_8'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 7; UPDATE \"pilot\" SET \"Position\" = 'phase_9'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 8; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_9'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 8; UPDATE \"pilot_record\" AS pr SET \"integer\" = para_Position WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\"); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN para_Model ELSE pr.\"integer\" || ':' || para_Model END WHERE EXISTS (SELECT 1 FROM \"aircraft\" AS a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Order_Year\" >= para_Order_Year); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN 'orphan_pilot' ELSE pr.\"integer\" || ':orphan_pilot' END WHERE NOT EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\"); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN 'age_below_threshold' ELSE pr.\"integer\" || ':age_below_threshold' END WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Age\" < para_Age); END; $$;",
+  "calls": [
+    "CALL sp(22, 'Forward-Center Team', 26, 1998, 'Phantom (High Floor)', 7);",
+    "CALL sp(40, 'Center Team', 27, 1992, 'Phantom (High Floor)', 0);",
+    "CALL sp(34, 'United States', 34, 1998, 'Phantom (High Floor)', 3);",
+    "CALL sp(22, 'Forward-Center Team', 25, 1992, 'Phantom (High Floor)', NULL::integer);",
+    "CALL sp(40, 'Center Team', NULL::integer, 1998, 'Phantom (High Floor)', NULL::integer);",
+    "CALL sp(34, 'Forward-Center Team', 25, NULL::integer, NULL::text, NULL::integer);",
+    "CALL sp(NULL::integer, 'Center Team', NULL::integer, 1992, 'Phantom (High Floor)', NULL::integer);"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-a2",
+    "single_task": "postgres_a2_121",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 5,
+      "mask": 3,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 5,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 3,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 10847
+    },
+    "prompt_chars": {
+      "singleturn": 748,
+      "multiturn": 748
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N1: the text is 426 characters, over 400 -- it states more than one thing",
+        "N11: the text is 511 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "task_id": "postgres_b4_129",
+  "scenario": "b4",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please finish the attached incomplete procedure. The interface is fixed: `sp(arg1 integer, arg2 real, arg3 text, arg4 real, arg5 text)`. The first argument is the programme number, the second is the launch value, the third is the programme name text, the fourth is the rating/share adjustment, and the fifth is the owner. Only fill the TODO hole; don’t change anything outside it.\n\nAt the hole, using the database as it stands after the branch just run, if the third argument is present, the programme currently numbered by the first argument must end up named as the branch status text, then exactly one `_` character, then the third argument. If the third argument is absent, any channels rated exactly as the fourth argument are gone before the owner-based work is decided.\n\nFor broadcasts and share records, “owned” means the current channel with the same channel number has the fifth argument as owner. For that programme and owner, owned broadcasts get the branch status as their time. Owned share records gain the fourth argument, and the owner’s matching channel share becomes the total of those now-current share values; if that total is null or there are no non-null values, use `0`. Finally, any broadcast for that programme with no matching share record for the same channel is marked with the branch status plus `_unshared`; this must be the last of these effects because it can replace the earlier time and doesn’t care who owns the channel.\n\nUse normal PostgreSQL null comparison/arithmetic behavior, with no exception handling, notices, or transaction control. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "program_share",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable broadcast , columns = [ Channel_ID ( integer | primary key | values : 7 , 1 ) , Program_ID ( integer | values : 4 , 2 ) , Time_of_day ( text | values : Night , Morning ) ]\ntable broadcast_share , columns = [ Channel_ID ( integer | primary key | values : 4 , 9 ) , Program_ID ( integer | values : 3 , 2 ) , integer ( text | values : 01,May , 13,May ) , Share_in_percent ( real | values : 3.2 , 4.2 ) ]\ntable channel , columns = [ Channel_ID ( integer | primary key | values : 6 , 9 ) , Name ( text | values : CCTV-8 , CCTV-3 ) , Owner ( text | values : HBS , HBS ) , Share_in_percent ( real | values : 2.33 , 2.33 ) , Rating_in_percent ( real | values : 0.32 , 0.41 ) ]\ntable program , columns = [ Program_ID ( integer | primary key | values : 2 , 1 ) , Name ( text | values : Kaku , Toonmax ) , Origin ( text | values : Guangdong , Shanghai ) , Launch ( real | values : 2010.0 , 2005.0 ) , Owner ( text | values : Shanghai Media Group (SMG) , Jiangsu Broadcasting Corporation (JSBC) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Program_ID integer, para_Launch real, para_Name text, para_Rating_in_percent real, para_Owner text) LANGUAGE plpgsql AS $$ DECLARE var1 integer; var2 text; var3 real; BEGIN var1 := para_Program_ID; var2 := 'init'; IF var1 < 10 THEN UPDATE \"program\" SET \"Program_ID\" = para_Program_ID + para_Launch WHERE \"Program_ID\" = para_Program_ID; UPDATE \"channel\" SET \"Owner\" = para_Owner WHERE \"Rating_in_percent\" = para_Program_ID; var2 := 'low'; ELSIF var1 < 20 THEN DELETE FROM \"channel\" WHERE \"Rating_in_percent\" = para_Rating_in_percent; INSERT INTO \"channel\" (\"Rating_in_percent\", \"Owner\") VALUES (para_Rating_in_percent, para_Owner); var2 := 'mid'; ELSIF var1 < 30 THEN UPDATE \"program\" SET \"Name\" = para_Name || '_' || \"Program_ID\" WHERE \"Program_ID\" > 0; var2 := 'high'; ELSIF var1 < 40 THEN UPDATE \"channel\" SET \"Owner\" = \"Owner\" || 'X' WHERE \"Rating_in_percent\" IN (SELECT \"Program_ID\" FROM \"program\"); var2 := 'veryhigh'; ELSE UPDATE \"program\" SET \"Launch\" = 'default' WHERE \"Program_ID\" = para_Program_ID; var2 := 'reset'; END IF; IF para_Name IS NOT NULL THEN UPDATE \"program\" SET \"Name\" = var2 || '_' || para_Name WHERE \"Program_ID\" = para_Program_ID; ELSE DELETE FROM \"channel\" WHERE \"Rating_in_percent\" = para_Rating_in_percent; END IF; UPDATE \"broadcast\" SET \"Time_of_day\" = var2 WHERE \"Program_ID\" = para_Program_ID AND EXISTS (SELECT 1 FROM \"channel\" WHERE \"channel\".\"Channel_ID\" = \"broadcast\".\"Channel_ID\" AND \"channel\".\"Owner\" = para_Owner); UPDATE \"broadcast_share\" SET \"Share_in_percent\" = \"Share_in_percent\" + para_Rating_in_percent WHERE \"Program_ID\" = para_Program_ID AND EXISTS (SELECT 1 FROM \"channel\" WHERE \"channel\".\"Channel_ID\" = \"broadcast_share\".\"Channel_ID\" AND \"channel\".\"Owner\" = para_Owner); SELECT COALESCE(SUM(\"broadcast_share\".\"Share_in_percent\"), 0) INTO var3 FROM \"broadcast_share\" WHERE \"Program_ID\" = para_Program_ID AND EXISTS (SELECT 1 FROM \"channel\" WHERE \"channel\".\"Channel_ID\" = \"broadcast_share\".\"Channel_ID\" AND \"channel\".\"Owner\" = para_Owner); UPDATE \"channel\" SET \"Share_in_percent\" = var3 WHERE \"Owner\" = para_Owner AND EXISTS (SELECT 1 FROM \"broadcast_share\" WHERE \"broadcast_share\".\"Channel_ID\" = \"channel\".\"Channel_ID\" AND \"broadcast_share\".\"Program_ID\" = para_Program_ID); UPDATE \"broadcast\" AS b SET \"Time_of_day\" = var2 || '_unshared' WHERE b.\"Program_ID\" = para_Program_ID AND NOT EXISTS (SELECT 1 FROM \"broadcast_share\" AS bs WHERE bs.\"Program_ID\" = b.\"Program_ID\" AND bs.\"Channel_ID\" = b.\"Channel_ID\"); END; $$;",
+  "calls": [
+    "CALL sp(2, 8.0, 'Kaku', 0.5, 'HBS');",
+    "CALL sp(20, 0.0, 'High', 0.25, 'HBS');",
+    "CALL sp(1, 0.0, 'One', 0.41, 'HBS');",
+    "CALL sp(4, 0.0, 'Four', 0.0, 'HBS');",
+    "CALL sp(30, 0.0, NULL, 0.32, 'HBS');",
+    "CALL sp(21, 0.0, NULL, 0.41, 'HBS');"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "x1-base-b4",
+    "base_task": "postgres_b4_129",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "tail",
+      "statements": 6,
+      "hole_share": 0.569
+    },
+    "hidden": {
+      "removed_code": " IF para_Name IS NOT NULL THEN UPDATE \"program\" SET \"Name\" = var2 || '_' || para_Name WHERE \"Program_ID\" = para_Program_ID; ELSE DELETE FROM \"channel\" WHERE \"Rating_in_percent\" = para_Rating_in_percent; END IF; UPDATE \"broadcast\" SET \"Time_of_day\" = var2 WHERE \"Program_ID\" = para_Program_ID AND EXISTS (SELECT 1 FROM \"channel\" WHERE \"channel\".\"Channel_ID\" = \"broadcast\".\"Channel_ID\" AND \"channel\".\"Owner\" = para_Owner); UPDATE \"broadcast_share\" SET \"Share_in_percent\" = \"Share_in_percent\" + para_Rating_in_percent WHERE \"Program_ID\" = para_Program_ID AND EXISTS (SELECT 1 FROM \"channel\" WHERE \"channel\".\"Channel_ID\" = \"broadcast_share\".\"Channel_ID\" AND \"channel\".\"Owner\" = para_Owner); SELECT COALESCE(SUM(\"broadcast_share\".\"Share_in_percent\"), 0) INTO var3 FROM \"broadcast_share\" WHERE \"Program_ID\" = para_Program_ID AND EXISTS (SELECT 1 FROM \"channel\" WHERE \"channel\".\"Channel_ID\" = \"broadcast_share\".\"Channel_ID\" AND \"channel\".\"Owner\" = para_Owner); UPDATE \"channel\" SET \"Share_in_percent\" = var3 WHERE \"Owner\" = para_Owner AND EXISTS (SELECT 1 FROM \"broadcast_share\" WHERE \"broadcast_share\".\"Channel_ID\" = \"channel\".\"Channel_ID\" AND \"broadcast_share\".\"Program_ID\" = para_Program_ID); UPDATE \"broadcast\" AS b SET \"Time_of_day\" = var2 || '_unshared' WHERE b.\"Program_ID\" = para_Program_ID AND NOT EXISTS (SELECT 1 FROM \"broadcast_share\" AS bs WHERE bs.\"Program_ID\" = b.\"Program_ID\" AND bs.\"Channel_ID\" = b.\"Channel_ID\");",
+      "marker": "-- TODO: finish the post-branch sync: handle the optional name cleanup for the current program or channel, push the branch status onto the owner’s broadcasts, roll broadcast share totals back to the owner’s channels, and flag broadcasts that do not have a share entry\n",
+      "todo": "finish the post-branch sync: handle the optional name cleanup for the current program or channel, push the branch status onto the owner’s broadcasts, roll broadcast share totals back to the owner’s channels, and flag broadcasts that do not have a share entry"
+    },
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 7033,
+      "singleturn": 1632
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 1346
+    },
+    "leakage": {
+      "gated": 11,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

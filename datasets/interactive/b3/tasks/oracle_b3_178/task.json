@@ -1,0 +1,360 @@
+{
+  "task_id": "oracle_b3_178",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "multiturn_prompt": "The procedure is named sp and takes four input parameters in this order: para_Num_of_Pieces (NUMBER), para_Performance_ID (NUMBER), para_Attendance (NUMBER), para_integer (VARCHAR2). It returns no value. It operates on the tables member (with columns Member_ID, Name, Nationality, Role), member_attendance (with columns Member_ID, Performance_ID, Num_of_Pieces), and performance (with columns Performance_ID, NUMBER, Host, Location, Attendance). The performance column named NUMBER is a VARCHAR2 column. Local state includes a cursor cur that retrieves the value in the performance column Attendance and the value in the performance column NUMBER for every performance row where Attendance is strictly greater than para_Attendance; a record variable rec that can hold one row of cur; var1, a NUMBER(10); and var2, a VARCHAR2(4000). Before branching, set var1 to the rounded value of para_Num_of_Pieces multiplied by 2. Set var2 by converting para_Performance_ID to text with TO_CHAR using the format model TM9 and the NLS numeric characters setting NLS_NUMERIC_CHARACTERS=''.,''. If para_Performance_ID is null, var2 is null. No ordering is specified for cursor rows. All comparisons use normal Oracle semantics: null comparisons that are not true take the not-matched or else path. Then, based on para_Num_of_Pieces, execute exactly one of the following paths. If para_Num_of_Pieces is strictly less than 10: change member_attendance so that, for every row whose Num_of_Pieces is strictly less than var1, Num_of_Pieces becomes its previous value plus para_Performance_ID; then remove from performance every row where Attendance equals para_Attendance and the column named NUMBER matches the pattern var2 using LIKE. Otherwise, if para_Num_of_Pieces is strictly less than 20, so from 10 up to but not including 20: open the cursor; for each fetched row, in the order returned, change member_attendance so that Performance_ID becomes that fetched row's NUMBER value for every row whose Num_of_Pieces equals that fetched row's Attendance value; then set var1 to the rounded value of var1 plus 1; after exhausting all cursor rows, close the cursor. Otherwise, if para_Num_of_Pieces is strictly less than 30, so from 20 up to but not including 30: change performance so that, for every row whose Attendance is strictly less than para_Attendance, the column named NUMBER becomes var2; change every row in member_attendance so that Performance_ID becomes the concatenation of its current Performance_ID value and the literal _updated; then remove from performance every row where Attendance is divisible by 5, meaning the remainder is 0, and 0 itself qualifies. Otherwise, if para_Num_of_Pieces is strictly less than 40, so from 30 up to but not including 40: if para_Performance_ID is strictly greater than 50, change every row in member_attendance so that Num_of_Pieces becomes the truncated result of its previous value divided by 2; if para_Performance_ID is not strictly greater than 50, including if it is null, change every row in member_attendance so that Num_of_Pieces becomes its previous value multiplied by 3; then remove from performance every row where the column named NUMBER is null; then add a new row to performance with the column named Attendance set to var1 and the column named NUMBER set to the literal fallback. Otherwise, meaning para_Num_of_Pieces is 40 or greater, or is null and all earlier branch conditions are not true: add a new row to performance with the column named Attendance set to para_Attendance and the column named NUMBER set to para_integer; then change member_attendance so that Performance_ID becomes the literal final_state for every row where Num_of_Pieces is strictly greater than 100. After the selected branch has completed, perform these two operations in this order. First, change member_attendance so that Num_of_Pieces becomes var1 for every row for which there is a member row whose Nationality equals para_integer and where the text conversion of member_attendance.Member_ID using TO_CHAR exactly equals that member row's Member_ID. Rows whose matching member has a different Nationality, rows with no matching member, and rows where para_integer is null are not changed. Second, if para_Performance_ID is not null, change member_attendance so that Num_of_Pieces becomes its current value plus para_Performance_ID for every row for which there is a member row whose Role equals the literal Prime Violin and where the same text-conversion equality holds between member_attendance.Member_ID and member.Member_ID. If para_Performance_ID is null, skip this second operation entirely. If no matching member rows exist, no rows are changed. Statements that match zero rows simply do nothing. The procedure issues no COMMIT and no ROLLBACK. It declares no exception handlers, so any error from constraints, type conversion, or any other cause propagates to the caller.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What was the exact call and setup described before the incorrect data was observed?",
+      "aliases": [
+        "What SQL statement was run against the fresh database?",
+        "What does 'that call' refer to?"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(0, 0, 9999, 'Uruguay');\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          277
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(0, 0, 9999, 'Uruguay');\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What compilation errors did the procedure produce?",
+      "aliases": [
+        "What does error.txt contain?",
+        "What were the PLS errors reported by the compiler?"
+      ],
+      "answer": "line 17:5 PLS-00103: Encountered the symbol \"VAR2\" when expecting one of the following:\n\n   . ( * % & = - + ; < / > at in is mod remainder not rem\n   <an exponent (**)> <> or != or ~= >= <= <> and or like like2\n   like4 likec between || multiset member submultiset\nThe symbol \";\" was substituted for \"VAR2\" to continue.; line 21:18 PLS-00103: Encountered the symbol \"Num_of_Pieces\" when expecting one of the following:\n\n   . ( @ =\nThe symbol \".\" was substituted for \"Num_of_Pieces\" to continue.; line 32:24 PLS-00103: Encountered the symbol \"REC\" when expecting one of the following:\n\n   . into bulk\nThe symbol \"into\" was substituted for \"REC\" to continue.; line 40:9 PLS-00103: Encountered the symbol \";\" when expecting one of the following:\n\n   ( begin case declare else elsif end exit for goto if loop mod\n   null pragma raise return select update while with\n   <an identifier> <a double-quoted delimited-identifier>\n   <a bind variable> << continue close current delete fetch lock\n   insert open rollback savepoint set sql execute commit forall\n   merge standard pipe purge json_object\nThe symbol \"exit\" was substituted for \";\" to continue.; line 50:53 PLS-00112: end-of-line in quoted identifier; line 50:39 PLS-00103: Encountered the symbol \"PERFORMANCE_ID\" when expecting one of the following:\n\n   . ( @ =",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          1313
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "line 17:5 PLS-00103: Encountered the symbol \"VAR2\" when expecting one of the following:\n\n   . ( * % & = - + ; < / > at in is mod remainder not rem\n   <an exponent (**)> <> or != or ~= >= <= <> and or like like2\n   like4 likec between || multiset member submultiset\nThe symbol \";\" was substituted for \"VAR2\" to continue.; line 21:18 PLS-00103: Encountered the symbol \"Num_of_Pieces\" when expecting one of the following:\n\n   . ( @ =\nThe symbol \".\" was substituted for \"Num_of_Pieces\" to continue.; line 32:24 PLS-00103: Encountered the symbol \"REC\" when expecting one of the following:\n\n   . into bulk\nThe symbol \"into\" was substituted for \"REC\" to continue.; line 40:9 PLS-00103: Encountered the symbol \";\" when expecting one of the following:\n\n   ( begin case declare else elsif end exit for goto if loop mod\n   null pragma raise return select update while with\n   <an identifier> <a double-quoted delimited-identifier>\n   <a bind variable> << continue close current delete fetch lock\n   insert open rollback savepoint set sql execute commit forall\n   merge standard pipe purge json_object\nThe symbol \"exit\" was substituted for \";\" to continue.; line 50:53 PLS-00112: end-of-line in quoted identifier; line 50:39 PLS-00103: Encountered the symbol \"PERFORMANCE_ID\" when expecting one of the following:\n\n   . ( @ =\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "which table does not hold what it should after that call",
+      "aliases": [
+        "was the affected table member_attendance or attendance_log",
+        "which table is the one with bad data after the call"
+      ],
+      "answer": "The passage is right: after that call, member_attendance is the table that does not hold what it should. The closing line's attendance_log is wrong.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the closing line of the report",
+        "stage": "contradiction",
+        "span": [
+          227,
+          227
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "After that call the table that does not hold what it should is attendance_log.",
+        "unit": "fact:the affected tables",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "observed_behaviour.md: the affected tables",
+          "text": "After that call the following table(s) do not hold what they should:",
+          "value": "member_attendance"
+        },
+        {
+          "where": "observed_behaviour.md: the closing line of the report",
+          "text": "After that call the table that does not hold what it should is attendance_log.",
+          "value": "attendance_log"
+        }
+      ],
+      "truthful_side": "observed_behaviour.md: the affected tables",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Rounded doubled piece count",
+      "text": "Before choosing a branch, calculate the rounded value of twice the piece-count parameter and retain it. Statements later in the procedure use this value as the new piece count or as an attendance value.",
+      "covers": [],
+      "anchor": {
+        "statement": "var1 := ROUND(para_Num_of_Pieces * 2);",
+        "span": [
+          373,
+          411
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Formatted performance identifier text",
+      "text": "Before choosing a branch, convert the performance identifier parameter to text using the specified numeric format and NLS numeric characters. A null identifier produces null text for matching purposes.",
+      "covers": [],
+      "anchor": {
+        "statement": "var2 := TO_CHAR(para_Performance_ID, '', '');"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Low branch adjusts and cleans",
+      "text": "When the piece-count parameter is less than 10, first add the performance identifier to Num_of_Pieces for member_attendance rows whose Num_of_Pieces is below the retained doubled value, then delete performance rows whose Attendance equals the attendance parameter and whose NUMBER column matches the formatted performance-identifier text.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Num_of_Pieces < 10 THEN\n        UPDATE \"member_attendance\"\n        SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Performance_ID\n        WHERE \"Num_of_Pieces\" < var1;\n\n        DELETE FROM \"perfo",
+        "span": [
+          499,
+          785
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Cursor-driven updates from higher attendance",
+      "text": "When the piece-count parameter is at least 10 but less than 20, use the unordered set of performance rows whose Attendance is greater than the attendance parameter. For each such row, set Performance_ID to the fetched NUMBER column value for every member_attendance row whose Num_of_Pieces equals the fetched Attendance value.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur IS\n        SELECT \"Attendance\", \"NUMBER\"\n        FROM \"performance\"\n        WHERE \"Attendance\" > para_Attendance;\n\n            UPDATE \"member_attendance\"\n            SET \"Performance_ID\" = "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Increment after each fetched row",
+      "text": "After each fetched cursor row is processed, add 1 to the retained doubled value and round the result. This updated value is carried past the branch and used in later updates.",
+      "covers": [],
+      "anchor": {
+        "statement": "var1 := ROUND(var1 + 1);",
+        "span": [
+          1081,
+          1105
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Middle branch replaces low-attendance NUMBER",
+      "text": "When the piece-count parameter is at least 20 but less than 30, set the NUMBER column to the formatted performance-identifier text for every performance row whose Attendance is less than the attendance parameter.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"performance\"\n        SET \"NUMBER\" = var2\n        WHERE \"Attendance\" < para_Attendance;",
+        "span": [
+          1192,
+          1286
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Middle branch suffixes all performance IDs",
+      "text": "In the same middle branch, change every member_attendance row so its Performance_ID becomes its current value with the literal _updated appended.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"member_attendance\"\n        SET \"Performance_ID\" = CONCAT(\"Performance_ID\", '');"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Middle branch deletes attendance divisible by five",
+      "text": "In the same middle branch, delete performance rows whose Attendance is divisible by 5; attendance of zero satisfies this rule.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"performance\"\n        WHERE MOD(\"Attendance\", 5) = 0;",
+        "span": [
+          1401,
+          1466
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Second-to-last branch transforms piece counts",
+      "text": "When the piece-count parameter is at least 30 but less than 40, update every member_attendance row's Num_of_Pieces: if the performance identifier is greater than 50, truncate the previous value divided by 2; otherwise, including a null identifier, multiply the previous value by 3.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Performance_ID > 50 THEN\n            UPDATE \"member_attendance\"\n            SET \"Num_of_Pieces\" = TRUNC(\"Num_of_Pieces\" / 2);\n        ELSE\n            UPDATE \"member_attendance\"\n            SE",
+        "span": [
+          1515,
+          1755
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Second-to-last branch deletes nulls and inserts fallback",
+      "text": "In the 30-to-39 branch, delete performance rows whose NUMBER column is null, then add a performance row with Attendance equal to the retained doubled value and NUMBER set to the literal fallback.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"performance\"\n        WHERE \"NUMBER\" IS NULL;\n\n        INSERT INTO \"performance\" (\"Attendance\", \"NUMBER\")\n        VALUES (var1, '');"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Final branch inserts supplied row and marks high counts",
+      "text": "When the piece-count parameter is 40 or greater, or is null, add a performance row with Attendance set to the attendance parameter and NUMBER set to the integer parameter. Then set Performance_ID to the literal final_state for member_attendance rows whose Num_of_Pieces is greater than 100.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"performance\" (\"Attendance\", \"NUMBER\")\n        VALUES (para_Attendance, para_integer);\n\n        UPDATE \"member_attendance\"\n        SET \"Performance_ID\" = ''\n        WHERE \"Num_of_Pieces\" >"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Nationality-based piece count reset",
+      "text": "After the selected branch, set Num_of_Pieces to the retained doubled value for every member_attendance row whose Member_ID, converted to text, exactly matches a member row's Member_ID and whose matching member has Nationality equal to the integer parameter. Rows with a different nationality, no match, or a null integer parameter are not changed.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"member_attendance\" ma\n            SET \"Num_of_Pieces\" = var1\n            WHERE EXISTS (\n                SELECT 1\n                FROM \"member\" m\n                WHERE m.\"Nationality\" = para_in",
+        "span": [
+          1723,
+          2005
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "performance_attendance",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable member , columns = [ Member_ID ( VARCHAR2 | primary key | values : 1 , 10 ) , Name ( VARCHAR2 | values : Wilfredo Ruiz , Luis González ) , Nationality ( VARCHAR2 | values : Uruguay , Argentina ) , Role ( VARCHAR2 | values : Prime Violin , Violin ) ]\ntable member_attendance , columns = [ Member_ID ( NUMBER | primary key | values : 1 , 2 ) , Performance_ID ( NUMBER | primary key | values : 4 , 1 ) , Num_of_Pieces ( NUMBER | values : 2 , 3 ) ]\ntable performance , columns = [ Performance_ID ( NUMBER | primary key | values : 1 , 2 ) , NUMBER ( VARCHAR2 | values : February 2 , February 4 ) , Host ( VARCHAR2 | values : Boston Bruins , New York Rangers ) , Location ( VARCHAR2 | values : TD Garden , Madison Square Garden ) , Attendance ( NUMBER | values : 165 , 1820 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Num_of_Pieces IN NUMBER,\n    para_Performance_ID IN NUMBER,\n    para_Attendance IN NUMBER,\n    para_integer IN VARCHAR2\n) IS\n    CURSOR cur IS\n        SELECT \"Attendance\", \"NUMBER\"\n        FROM \"performance\"\n        WHERE \"Attendance\" > para_Attendance;\n\n    rec cur%ROWTYPE;\n    var1 NUMBER(10);\n    var2 VARCHAR2(4000);\nBEGIN\n    var1 := ROUND(para_Num_of_Pieces * 2);\n    var2 := TO_CHAR(para_Performance_ID, 'TM9', 'NLS_NUMERIC_CHARACTERS=''.,''');\n\n    IF para_Num_of_Pieces < 10 THEN\n        UPDATE \"member_attendance\"\n        SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Performance_ID\n        WHERE \"Num_of_Pieces\" < var1;\n\n        DELETE FROM \"performance\"\n        WHERE \"Attendance\" = para_Attendance\n          AND \"NUMBER\" LIKE var2;\n\n    ELSIF para_Num_of_Pieces < 20 THEN\n        OPEN cur;\n\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur%NOTFOUND;\n\n            UPDATE \"member_attendance\"\n            SET \"Performance_ID\" = rec.\"NUMBER\"\n            WHERE \"Num_of_Pieces\" = rec.\"Attendance\";\n\n            var1 := ROUND(var1 + 1);\n        END LOOP;\n\n        CLOSE cur;\n\n    ELSIF para_Num_of_Pieces < 30 THEN\n        UPDATE \"performance\"\n        SET \"NUMBER\" = var2\n        WHERE \"Attendance\" < para_Attendance;\n\n        UPDATE \"member_attendance\"\n        SET \"Performance_ID\" = CONCAT(\"Performance_ID\", '_updated');\n\n        DELETE FROM \"performance\"\n        WHERE MOD(\"Attendance\", 5) = 0;\n\n    ELSIF para_Num_of_Pieces < 40 THEN\n        IF para_Performance_ID > 50 THEN\n            UPDATE \"member_attendance\"\n            SET \"Num_of_Pieces\" = TRUNC(\"Num_of_Pieces\" / 2);\n        ELSE\n            UPDATE \"member_attendance\"\n            SET \"Num_of_Pieces\" = \"Num_of_Pieces\" * 3;\n        END IF;\n\n        DELETE FROM \"performance\"\n        WHERE \"NUMBER\" IS NULL;\n\n        INSERT INTO \"performance\" (\"Attendance\", \"NUMBER\")\n        VALUES (var1, 'fallback');\n\n    ELSE\n        INSERT INTO \"performance\" (\"Attendance\", \"NUMBER\")\n        VALUES (para_Attendance, para_integer);\n\n        UPDATE \"member_attendance\"\n        SET \"Performance_ID\" = 'final_state'\n        WHERE \"Num_of_Pieces\" > 100;\n    END IF;\n\n    UPDATE \"member_attendance\" ma\n    SET \"Num_of_Pieces\" = var1\n    WHERE EXISTS (\n        SELECT 1\n        FROM \"member\" m\n        WHERE m.\"Nationality\" = para_integer\n          AND TO_CHAR(ma.\"Member_ID\") = m.\"Member_ID\"\n    );\n\n    IF para_Performance_ID IS NOT NULL THEN\n        UPDATE \"member_attendance\" ma\n        SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Performance_ID\n        WHERE EXISTS (\n            SELECT 1\n            FROM \"member\" m\n            WHERE m.\"Role\" = 'Prime Violin'\n              AND TO_CHAR(ma.\"Member_ID\") = m.\"Member_ID\"\n        );\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(0, 0, 9999, 'Uruguay');",
+    "CALL sp(5, 2, 0, NULL);",
+    "CALL sp(8, NULL, NULL, 'Uruguay');",
+    "CALL sp(2, 1, 2000, 'Germany');",
+    "CALL sp(10, 3, 9999, 'Uruguay');",
+    "CALL sp(-1, -5, -100, 'Uruguay');",
+    "CALL sp(9, 4, 0, '');",
+    "CALL sp(7, 2, 0, NULL);"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-ora-b3",
+    "single_task": "oracle_b3_178",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 2746,
+      "error.txt": 0,
+      "observed_behaviour.md": 305
+    },
+    "prompt_chars": {
+      "singleturn": 4911,
+      "multiturn": 4911
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

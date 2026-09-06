@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 265,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(0, NULL);\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 241,
+          "original": "line 2:18 PLS-00103: Encountered the symbol \"IS\" when expecting one of the following:\n\n   := . ( @ % ; not null range default character; line 8:1 PLS-00103: Encountered the symbol \"FETCH\" when expecting one of the following:\n\n   . ( % ; for\n",
+          "replacement": "PLS-00103",
+          "result_start": 0,
+          "result_end": 9
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 208,
+          "end": 222,
+          "original": "roller_coaster",
+          "replacement": "thrill_rides",
+          "result_start": 208,
+          "result_end": 220
+        }
+      ]
+    }
+  ]
+}

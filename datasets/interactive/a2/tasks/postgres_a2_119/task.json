@@ -1,0 +1,462 @@
+{
+  "task_id": "postgres_a2_119",
+  "scenario": "a2",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please implement the PostgreSQL PL/pgSQL stored procedure for the concert-theme and staffing maintenance described in the attached design_document.md. Business goal: keep concerts labelled appropriately for their venue and audience context, and keep singer assignments aligned with those labels.\n\nThe interface is fixed: create procedure sp(arg1 integer, arg2 integer, arg3 integer). The first argument is for the large-venue cutoff, the second is for the smaller-venue cutoff, and the third is for the age where a singer counts as a veteran.\n\nUse the attached design_document.md as the source of truth for the required behavior. Return the complete stored procedure only, and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does using **Zero value** as the PostgreSQL COALESCE fallback mean?",
+      "aliases": [
+        "PostgreSQL COALESCE fallback",
+        "What happens if the saved stadium-capacity average is null?",
+        "How does the PostgreSQL COALESCE fallback apply to the saved stadium-capacity average?"
+      ],
+      "answer": "A null result is replaced by **Zero value**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Saved stadium-capacity average",
+        "stage": "commonsense",
+        "span": [
+          1997,
+          2154
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Saved stadium-capacity average** | The real-valued average of all stadium capacities at procedure start, with a null result replaced by **Zero value**. |",
+        "unit": "rule:Saved stadium-capacity average",
+        "concept": "PostgreSQL COALESCE fallback"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the Saved singer-age average baseline obtained?",
+      "aliases": [
+        "What value is used for Saved singer-age average?",
+        "When is Saved singer-age average evaluated, and what happens if the average is null?",
+        "How is the null singer-age average handled for Saved singer-age average?"
+      ],
+      "answer": "At procedure start, compute the real-valued average of all singer ages. If that aggregate result is null, replace it with **Zero value**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Saved singer-age average",
+        "stage": "reasoning",
+        "span": [
+          2166,
+          2310
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Saved singer-age average** | The real-valued average of all singer ages at procedure start, with a null result replaced by **Zero value**. |",
+        "unit": "rule:Saved singer-age average",
+        "invariant": "Saved singer-age average is the fixed procedure-start singer-age baseline, using the Zero value convention whenever the singer-age mean has no aggregate value."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Greenroom span",
+      "aliases": [
+        "Greenroom span",
+        "what does Greenroom span mean",
+        "what value is Greenroom span",
+        "what is a Greenroom span"
+      ],
+      "answer": "The Greenroom span is the number `15`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Veteran offset",
+        "stage": "jargon",
+        "span": [
+          1373,
+          1414
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Veteran offset** | The number `15`. |",
+        "unit": "rule:Veteran offset"
+      },
+      "retracted_claim": null,
+      "term": "Greenroom span"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Harbor tag",
+      "aliases": [
+        "Harbor tag",
+        "what does Harbor tag mean",
+        "what text is the Harbor tag",
+        "what is a Harbor tag"
+      ],
+      "answer": "The Harbor tag is the exact text `Standard`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Standard label",
+        "stage": "jargon",
+        "span": [
+          3167,
+          3218
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Standard label** | The exact text `Standard`. |",
+        "unit": "rule:Standard label"
+      },
+      "retracted_claim": null,
+      "term": "Harbor tag"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the Balcony-signal pattern",
+      "aliases": [
+        "Balcony-signal pattern",
+        "what does Balcony-signal pattern mean",
+        "what pattern is Balcony-signal pattern",
+        "what is a Balcony-signal pattern"
+      ],
+      "answer": "The Balcony-signal pattern is the exact text `%Above Average Draw%`. It is used as the containment pattern for **Above Average Draw marker**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Above Average Draw theme match",
+        "stage": "jargon",
+        "span": [
+          4302,
+          4449
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Above Average Draw theme match** | The exact text `%Above Average Draw%`, used as the containment pattern for **Above Average Draw marker**. |\n",
+        "unit": "rule:Above Average Draw theme match"
+      },
+      "retracted_claim": null,
+      "term": "Balcony-signal pattern"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which procedure argument defines the Large-capacity cutoff",
+      "aliases": [
+        "which argument is the Large-capacity cutoff",
+        "what position the Large-capacity cutoff has",
+        "where the Large-capacity cutoff comes from"
+      ],
+      "answer": "The Large-capacity cutoff is the first argument.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Large-capacity cutoff",
+        "stage": "mask",
+        "span": [
+          1219,
+          1270
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Large-capacity cutoff** | The first argument. |",
+        "unit": "rule:Large-capacity cutoff"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what exact text the Premium label uses",
+      "aliases": [
+        "what the Premium label literal is",
+        "what string is appended for the Premium label",
+        "the exact Premium label value"
+      ],
+      "answer": "The Premium label is the exact text `Premium`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Premium label",
+        "stage": "mask",
+        "span": [
+          3124,
+          3173
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Premium label** | The exact text `Premium`. |",
+        "unit": "rule:Premium label"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "what average-age check applies in the Veteran Spotlight pass",
+      "aliases": [
+        "how the assigned singer's age is compared to the current assigned-singer age average",
+        "what Current assigned-singer age average condition is required",
+        "which average threshold the Veteran Spotlight singer must meet"
+      ],
+      "answer": "The assigned singer's age must be at least **Current assigned-singer age average**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "7. Append **Veteran Spotlight append text** to each concert's theme when",
+        "stage": "mask",
+        "span": [
+          8198,
+          8559
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "7. Append **Veteran Spotlight append text** to each concert's theme when the concert has a **Concert assignment** with an **Assignment's known singer**, that singer's age is at least **Veteran-age cutoff**, that same age is at least **Current assigned-singer age average**, and the theme fails **Veteran Spotlight theme match** for **Veteran Spotlight marker**.",
+        "unit": "step:7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what does performance refer to",
+      "aliases": [
+        "performance",
+        "which schema object is performance",
+        "what table is meant by performance",
+        "is performance supposed to be concert"
+      ],
+      "answer": "No such object exists in the schema; performance refers to the concert table.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          74,
+          81
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "concert",
+        "unit": "ref:concert",
+        "fake": "performance",
+        "occurrences": 48
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named performance; the real object is concert",
+          "value": "concert"
+        },
+        {
+          "where": "design_document.md: identifier references",
+          "text": "the document refers to performance",
+          "value": "performance"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Compute average stadium capacity, default to zero",
+      "text": "If the stadium table has any rows, use the average of their capacity. If there are no rows, use zero as the average capacity for subsequent calculations.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"capacity\") INTO v_avg_capacity FROM \"stadium\";\nIF v_avg_capacity IS NULL THEN v_avg_capacity := 0; END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Compute average singer age, default to zero",
+      "text": "If the singer table has any rows, use the average of their age. If there are no rows, use zero as the average age for subsequent calculations.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"age\") INTO v_avg_singer_age FROM \"singer\";\nIF v_avg_singer_age IS NULL THEN v_avg_singer_age := 0; END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Append venue size suffix to concert theme",
+      "text": "For each concert whose theme is not empty, update the theme by appending a suffix that indicates the venue size: large (capacity at least the large-venue cutoff), medium (capacity at least the smaller-venue cutoff but below large), or small (capacity below the smaller-venue cutoff).",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || '' || CASE WHEN s.\"capacity\" >= para_large_capacity THEN '' WHEN s.\"capacity\" >= para_small_capacity THEN '' ELSE '' END FROM \"stadium\" s WHERE c.\"stadium"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete singer assignments for veteran singers in small, low-attendance venues",
+      "text": "Remove a singer from a concert if the singer is at least the veteran age, the stadium capacity is below the small-venue cutoff and also below half the average stadium capacity, and the stadium's average attendance is less than half its capacity.",
+      "covers": [
+        "M3"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"singer_in_concert\" sic USING \"concert\" c, \"stadium\" s, \"singer\" sg WHERE sic.\"concert_id\" = c.\"concert_id\" AND c.\"stadium_id\" = s.\"stadium_id\" AND sic.\"singer_id\" = sg.\"singer_id\" AND s.\"",
+        "span": [
+          903,
+          1266
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Mark concerts with no assigned singer",
+      "text": "For any concert whose theme is not empty and which has no singer assigned after previous steps, update its theme to indicate that it has no singer.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || '' WHERE c.\"theme\" NOT LIKE '' AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" sic WHERE sic.\"concert_id\" = c.\"concert_id\" );"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Compute average age of all assigned singers",
+      "text": "After all singer assignments are made, calculate the average age of all singers currently assigned to any concert. This average is used in subsequent theme updates.",
+      "covers": [
+        "M3"
+      ],
+      "anchor": {
+        "statement": "SELECT AVG(sg.\"age\") INTO v_avg_assigned_singer_age FROM \"singer_in_concert\" sic JOIN \"singer\" sg ON sic.\"singer_id\" = sg.\"singer_id\";",
+        "span": [
+          3017,
+          3151
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Mark concerts with a veteran singer above the average assigned age",
+      "text": "For each concert with a non-empty theme, if the assigned singer is at least the veteran age and also at least the average age of all assigned singers, update the theme to reflect that the singer is a veteran performer.",
+      "covers": [
+        "M3"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || '' FROM \"singer_in_concert\" sic JOIN \"singer\" sg ON sic.\"singer_id\" = sg.\"singer_id\" WHERE c.\"concert_id\" = sic.\"concert_id\" AND c.\"theme\" NOT LIKE '' AND"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Mark concerts in well-attended mid-sized venues",
+      "text": "For each concert in a stadium with capacity at least the small-venue cutoff and whose average attendance is at least the overall average attendance across all stadiums, update the concert's theme to indicate the venue's good attendance record.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || '' FROM \"stadium\" s WHERE c.\"stadium_id\" = s.\"stadium_id\" AND c.\"theme\" NOT LIKE '' AND s.\"capacity\" >= para_small_capacity AND s.\"average\"::real >= ( SEL"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_concert",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable concert , columns = [ concert_id ( integer | primary key | values : 1 , 2 , 3 ) , concert_name ( character varying | values : Auditions , Super bootcamp , Home Visits ) , theme ( character varying | values : Free choice , Free choice 2 , Bleeding Love ) , stadium_id ( character varying | values : 1 , 2 , 2 ) , year ( character varying | values : 2014 , 2014 , 2015 ) ]\ntable singer , columns = [ singer_id ( character varying | primary key | values : 1 , 2 , 3 ) , name ( character varying | values : Joe Sharp , Timbaland , Justin Brown ) , country ( character varying | values : Netherlands , United States , France ) , song_name ( character varying | values : You , Dangerous , Hey Oh ) , song_release_year ( character varying | values : 1992 , 2008 , 2013 ) , age ( integer | values : 52 , 32 , 29 ) , is_male ( integer | values : 0 , 1 , 1 ) ]\ntable singer_in_concert , columns = [ concert_id ( integer | primary key | values : 1 ) , singer_id ( character varying | values : 2 ) ]\ntable stadium , columns = [ stadium_id ( character varying | primary key | values : 1 , 10 , 2 ) , location ( character varying | values : Raith Rovers , Brechin City , Ayr United ) , name ( character varying | values : Stark's Park , Glebe Park , Somerset Park ) , capacity ( integer | values : 10104 , 3960 , 11998 ) , highest ( integer | values : 4812 , 780 , 2363 ) , lowest ( integer | values : 1294 , 315 , 1057 ) , average ( integer | values : 2106 , 552 , 1477 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_large_capacity integer, para_small_capacity integer, para_veteran_age integer ) LANGUAGE plpgsql AS $$ DECLARE v_avg_capacity real; v_avg_singer_age real; v_avg_assigned_singer_age real; v_prime_singer_id text; v_fallback_singer_id text; rec_premium_concert record; BEGIN SELECT AVG(\"capacity\") INTO v_avg_capacity FROM \"stadium\"; SELECT AVG(\"age\") INTO v_avg_singer_age FROM \"singer\"; IF v_avg_capacity IS NULL THEN v_avg_capacity := 0; END IF; IF v_avg_singer_age IS NULL THEN v_avg_singer_age := 0; END IF; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / ' || CASE WHEN s.\"capacity\" >= para_large_capacity THEN 'Premium' WHEN s.\"capacity\" >= para_small_capacity THEN 'Standard' ELSE 'Intimate' END FROM \"stadium\" s WHERE c.\"stadium_id\" = s.\"stadium_id\" AND c.\"theme\" NOT LIKE '%Premium%' AND c.\"theme\" NOT LIKE '%Standard%' AND c.\"theme\" NOT LIKE '%Intimate%'; DELETE FROM \"singer_in_concert\" sic USING \"concert\" c, \"stadium\" s, \"singer\" sg WHERE sic.\"concert_id\" = c.\"concert_id\" AND c.\"stadium_id\" = s.\"stadium_id\" AND sic.\"singer_id\" = sg.\"singer_id\" AND s.\"capacity\" < para_small_capacity AND s.\"capacity\" < (v_avg_capacity * 0.5) AND (s.\"average\"::real / NULLIF(s.\"capacity\", 0)) < 0.5 AND sg.\"age\" >= para_veteran_age; FOR rec_premium_concert IN SELECT c.\"concert_id\" FROM \"concert\" c JOIN \"stadium\" s ON c.\"stadium_id\" = s.\"stadium_id\" WHERE s.\"capacity\" >= para_large_capacity LOOP SELECT sg.\"singer_id\" INTO v_prime_singer_id FROM \"singer\" sg WHERE sg.\"age\" >= (para_veteran_age - 15) AND sg.\"age\" < para_veteran_age AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" x WHERE x.\"concert_id\" = rec_premium_concert.\"concert_id\" AND x.\"singer_id\" = sg.\"singer_id\" ) ORDER BY sg.\"age\" ASC, sg.\"singer_id\" ASC LIMIT 1; IF v_prime_singer_id IS NOT NULL THEN INSERT INTO \"singer_in_concert\" (\"concert_id\", \"singer_id\") VALUES (rec_premium_concert.\"concert_id\", v_prime_singer_id) ON CONFLICT (\"concert_id\") DO UPDATE SET \"singer_id\" = EXCLUDED.\"singer_id\" WHERE \"singer_in_concert\".\"singer_id\" IS DISTINCT FROM EXCLUDED.\"singer_id\"; ELSE SELECT sg.\"singer_id\" INTO v_fallback_singer_id FROM \"singer\" sg WHERE sg.\"age\" < (para_veteran_age - 15) AND sg.\"age\" < v_avg_singer_age AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" x WHERE x.\"concert_id\" = rec_premium_concert.\"concert_id\" AND x.\"singer_id\" = sg.\"singer_id\" ) ORDER BY sg.\"age\" DESC, sg.\"singer_id\" ASC LIMIT 1; IF v_fallback_singer_id IS NOT NULL THEN INSERT INTO \"singer_in_concert\" (\"concert_id\", \"singer_id\") VALUES (rec_premium_concert.\"concert_id\", v_fallback_singer_id) ON CONFLICT (\"concert_id\") DO UPDATE SET \"singer_id\" = EXCLUDED.\"singer_id\" WHERE \"singer_in_concert\".\"singer_id\" IS DISTINCT FROM EXCLUDED.\"singer_id\"; END IF; END IF; v_prime_singer_id := NULL; v_fallback_singer_id := NULL; END LOOP; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / Unstaffed' WHERE c.\"theme\" NOT LIKE '%Unstaffed%' AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" sic WHERE sic.\"concert_id\" = c.\"concert_id\" ); SELECT AVG(sg.\"age\") INTO v_avg_assigned_singer_age FROM \"singer_in_concert\" sic JOIN \"singer\" sg ON sic.\"singer_id\" = sg.\"singer_id\"; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / Veteran Spotlight' FROM \"singer_in_concert\" sic JOIN \"singer\" sg ON sic.\"singer_id\" = sg.\"singer_id\" WHERE c.\"concert_id\" = sic.\"concert_id\" AND c.\"theme\" NOT LIKE '%Veteran Spotlight%' AND sg.\"age\" >= para_veteran_age AND sg.\"age\" >= v_avg_assigned_singer_age; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / Above Average Draw' FROM \"stadium\" s WHERE c.\"stadium_id\" = s.\"stadium_id\" AND c.\"theme\" NOT LIKE '%Above Average Draw%' AND s.\"capacity\" >= para_small_capacity AND s.\"average\"::real >= ( SELECT AVG(s2.\"average\")::real FROM \"stadium\" s2 ); END; $$;",
+  "calls": [
+    "CALL sp(20000, 5000, 30);",
+    "CALL sp(10000, 5000, 50);",
+    "CALL sp(10000, 5000, 30);",
+    "CALL sp(10000, 5000, 40);"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-a2",
+    "single_task": "postgres_a2_119",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 3,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 3,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 10624
+    },
+    "prompt_chars": {
+      "singleturn": 690,
+      "multiturn": 690
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 8,
+      "excluded": 4,
+      "wanted": 12,
+      "dropped": 4,
+      "dropped_why": [
+        "N5: the title names 'Premium', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the title names 'Premium', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N7: the title names 'Premium', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N12: the title names 'Premium', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 4,
+      "backfilled": false
+    }
+  }
+}

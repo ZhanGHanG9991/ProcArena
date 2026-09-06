@@ -1,0 +1,83 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1157,
+          "end": 1390,
+          "original": "This extra 30 must come after the per-member register-year decisions, so it cannot change whether a register year was set, and it must come before the branch decision below, because that decision is based on purchase totals over 400.",
+          "replacement": "This extra 30 is applied to purchase totals in ordinary sequential execution: after the per-member register-year decisions and before the branch decision below.",
+          "result_start": 1157,
+          "result_end": 1317
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 662,
+          "end": 926,
+          "original": "Then, using the purchase total as just increased, if that total is greater than 400 the member's register entry has its register year set to that purchase row's year; if no purchase row for the member has a total greater than 400, the register entry is left alone.",
+          "replacement": "Then, using the purchase total as just increased, the member's register year must be the year of the last purchase row processed for that member whose increased total exceeds 400; if no such purchase row exists, the register year remains unchanged.",
+          "result_start": 662,
+          "result_end": 910
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 912,
+          "end": 1140,
+          "original": "After the loop, but before the branch membership amounts are decided, every purchase row for any member numbered above the first argument whose hometown contains the text South Carolina has an extra 30 pounds added to its total.",
+          "replacement": "After the loop, but before the branch membership amounts are decided, apply the Catawba rule.",
+          "result_start": 912,
+          "result_end": 1005
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 195,
+          "end": 453,
+          "original": "For each member row fetched by the cursor, the name is now set differently depending on that member's Level: if Level is 6, set it to the second argument followed by a single space and the member's existing name; otherwise set it to just the second argument.",
+          "replacement": "For each member row fetched by the cursor, the name is now set differently depending on that member's Level: for a particular Level, set it to the second argument followed by a single space and the member's existing name; for every other Level, set it to just the second argument.",
+          "result_start": 195,
+          "result_end": 475
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1168,
+          "end": 1410,
+          "original": "Finally, every branch's membership amount is set: to the text 100 if at least one purchase row with that branch's identifier and a member number above the first argument has a total greater than 400, and to the text 50 for every other branch.",
+          "replacement": "Finally, every branch's membership amount is set: to the text 100 if at least one purchase row with that branch's identifier and an eligible member number has a total greater than 400, and to the text 50 for every other branch.",
+          "result_start": 1190,
+          "result_end": 1417
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 194,
+          "end": 194,
+          "original": "",
+          "replacement": "\nEvery purchase row is increased by 10 pounds, or by 20 pounds if the member's hometown contains the text North Carolina.\n",
+          "result_start": 194,
+          "result_end": 316
+        }
+      ]
+    }
+  ]
+}

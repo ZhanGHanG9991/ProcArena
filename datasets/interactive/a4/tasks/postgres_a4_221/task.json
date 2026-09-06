@@ -1,0 +1,395 @@
+{
+  "task_id": "postgres_a4_221",
+  "scenario": "a4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please build the cleanup routine for stale manager, railway assignment, train, and railway data, using the attached materials as the source of the detailed rules. It’s for clearing old marked records and reconciling the related assignment rows around one target manager and one target railway.\n\nCreate procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 integer, arg5 text, arg6 integer)`. The inputs are, in order: the reference age, the reference text value, the compatibility level value, the reference manager number, the reference year/text value, and the reference railway number.\n\nUse `template.sql` as the actual shape of the procedure and fill only the slots. Don’t add, remove, or reorder any statement, and leave all code outside the slots exactly as it is. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the manager’s Alder clasp",
+      "aliases": [
+        "Alder clasp",
+        "what does Alder clasp mean for a manager",
+        "which manager field is the Alder clasp"
+      ],
+      "answer": "The manager’s Alder clasp is the manager’s own level.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          61
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\nKind: target\n\nThe manager’s own level.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_19",
+          "slot:SLOT_37"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "Alder clasp"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what SLOT_4 was",
+      "aliases": [
+        "what predicate belonged in SLOT_4",
+        "what the missing SLOT_4 entry said",
+        "what SLOT_4 selected"
+      ],
+      "answer": "### {SLOT_4}\nKind: predicate\n\nManager-to-railway links whose manager number is the fetched age value. If the fetched value is missing, it doesn’t pick any links.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_4",
+        "stage": "mask",
+        "span": [
+          251,
+          412
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_4}\nKind: predicate\n\nManager-to-railway links whose manager number is the fetched age value. If the fetched value is missing, it doesn’t pick any links.",
+        "unit": "slot:SLOT_4"
+      },
+      "retracted_claim": "`slots.md` defines every slot.\n\n"
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what SLOT_36 was",
+      "aliases": [
+        "what predicate belonged in SLOT_36",
+        "what the missing SLOT_36 entry said",
+        "which managers SLOT_36 selected"
+      ],
+      "answer": "### {SLOT_36}\nKind: predicate\n\nManagers whose working-year start value is final_stale.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_36",
+        "stage": "mask",
+        "span": [
+          3795,
+          3881
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_36}\nKind: predicate\n\nManagers whose working-year start value is final_stale.",
+        "unit": "slot:SLOT_36"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether {SLOT_20} is the fifth or fourth argument",
+      "aliases": [
+        "which argument {SLOT_20} represents",
+        "whether {SLOT_20} should be filled from the fifth argument or the fourth argument",
+        "is {SLOT_20} the fifth argument or the fourth argument"
+      ],
+      "answer": "The slot entry is right: {SLOT_20} is the fifth argument.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          3707,
+          3707
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n### Note\n\n{SLOT_20} is the fourth argument.",
+        "unit": "slot:SLOT_20",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "slots.md: SLOT_20",
+          "text": "### {SLOT_20}\nKind: value\n\nThe fifth argument.",
+          "value": "fifth"
+        },
+        {
+          "where": "slots.md: the closing note",
+          "text": "{SLOT_20} is the fourth argument.",
+          "value": "fourth"
+        }
+      ],
+      "truthful_side": "slots.md: SLOT_20",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Initialize all managers to a negative level",
+      "text": "Set the Level column of every manager record to -1, marking them for potential cleanup.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"manager\" SET \"Level\" = -1;",
+        "span": [
+          440,
+          474
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Process up to eight managers with empty working year",
+      "text": "Select managers whose Working_year_starts is an empty string, ordered by Age ascending. For each, delete its manager record by that Age, delete related railway_manage entries by its Manager_ID, delete manager again by that Age (as Level), and delete railway_manage by that Age (as Railway_ID). Stop after processing eight such managers.",
+      "covers": [],
+      "anchor": {
+        "statement": "cur CURSOR FOR SELECT \"Age\" FROM \"manager\" WHERE \"Working_year_starts\" = '' ORDER BY \"Age\" ASC NULLS LAST, \"Manager_ID\" ASC LIMIT v_batch_limit; ... DELETE FROM \"manager\" WHERE \"Age\" = rec_id; DELETE "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete trains linked to a railway matching target railway and builder/built",
+      "text": "Remove all train records that are associated with a railway whose Railway_ID equals the reference railway number, and whose Builder equals the reference text value, and whose Built equals the reference year/text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"train\" t USING \"railway\" r WHERE t.\"Railway_ID\" = r.\"Railway_ID\" AND r.\"Railway_ID\" = para_Railway_ID AND r.\"Builder\" = para_Working_year_starts AND r.\"Built\" = para_From_Year;",
+        "span": [
+          793,
+          982
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete trains by target railway ID and train name",
+      "text": "Remove train records where the Railway_ID matches the reference railway number and the Name matches the reference text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"train\" WHERE \"Railway_ID\" = para_Railway_ID AND \"Name\" = para_Working_year_starts;",
+        "span": [
+          983,
+          1078
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Delete railway by target railway ID and built year",
+      "text": "Remove the railway record whose Railway_ID equals the reference railway number and whose Built equals the reference year/text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"railway\" WHERE \"Railway_ID\" = para_Railway_ID AND \"Built\" = para_From_Year;",
+        "span": [
+          1079,
+          1167
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete trains by departure and arrival fields",
+      "text": "Remove train records where the From column equals the reference text value and the Arrival column equals the reference year/text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"train\" WHERE \"From\" = para_Working_year_starts AND \"Arrival\" = para_From_Year;",
+        "span": [
+          1168,
+          1259
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Mark all managers again with a second negative level",
+      "text": "Set the Level column of every manager record to -2, overwriting the previous -1 marker.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"manager\" SET \"Level\" = -2;",
+        "span": [
+          1260,
+          1294
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update railway_manage for target manager with batch count",
+      "text": "For the railway_manage record(s) belonging to the reference manager number, set the Railway_ID column to the number of manager batches that were processed (the count of deleted manager groups).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"railway_manage\" SET \"Railway_ID\" = v_del_count WHERE \"Manager_ID\" = para_Manager_ID;",
+        "span": [
+          1295,
+          1387
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Conditional cleanup of railway_manage for target manager",
+      "text": "If the batch count equals the maximum of eight, then delete all railway_manage rows for the reference manager that have the same From_Year as the reference year/text value. Otherwise, update the From_Year of the railway_manage row for that manager and the railway ID equal to the batch count, setting it to the reference year/text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_del_count = v_batch_limit THEN DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID AND \"From_Year\" IS NOT DISTINCT FROM para_From_Year; ELSE UPDATE \"railway_manage\" SET \"From_Year\" ",
+        "span": [
+          1388,
+          1681
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Remove records with null or empty working year and from year",
+      "text": "Delete all manager records where Working_year_starts is null or an empty string. Also delete all railway_manage records where From_Year is null or an empty string. This is applied repeatedly to ensure completeness.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"manager\" WHERE \"Working_year_starts\" IS NULL; DELETE FROM \"railway_manage\" WHERE \"From_Year\" IS NULL; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = ''; DELETE FROM \"railway_manage\" "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Remove records with negative marker values",
+      "text": "Delete all manager records where Level is less than zero, and delete all railway_manage records where Railway_ID is less than zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"manager\" WHERE \"Level\" < 0; DELETE FROM \"railway_manage\" WHERE \"Railway_ID\" < 0;",
+        "span": [
+          1797,
+          1890
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Remove records with offset ages and manager IDs",
+      "text": "Delete manager records where Age equals the reference age minus 1, minus 2, or minus 3. Also delete railway_manage records where Manager_ID equals the reference manager number minus 1, minus 2, or minus 3.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 1; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 1; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 2; DELETE FROM \"railway_manage\" ",
+        "span": [
+          1891,
+          2253
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "railway",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable manager , columns = [ Manager_ID ( integer | primary key | values : 6 , 4 ) , Name ( text | values : Sandy Lyle , Sandy Lyle ) , Country ( text | values : United States , United States ) , Working_year_starts ( text | values : 1999 , 2001 ) , Age ( integer | values : 55 , 46 ) , Level ( integer | values : 5 , 7 ) ]\ntable railway , columns = [ Railway_ID ( integer | primary key | values : 3 , 3 ) , Railway ( text | values : SECR , GWRSn ) , Builder ( text | values : Swindon Works , GWR Swindon ) , Built ( text | values : 1907 , 1909 ) , Wheels ( text | values : 4-4-2 , 4-6-0 ) , Location ( text | values : Barrow Hill , Bressingham ) , ObjectNumber ( text | values : 1975-7005 , 1975-7005 ) ]\ntable railway_manage , columns = [ Railway_ID ( integer | primary key | values : 8 , 8 ) , Manager_ID ( integer | values : 3 , 2 ) , From_Year ( text | values : 2011 , 2013 ) ]\ntable train , columns = [ Train_ID ( integer | primary key | values : 6 , 9 ) , Train_Num ( text | values : 16032 , 16032 ) , Name ( text | values : Andaman Exp , Andaman Exp ) , From ( text | values : Ballarshah , Wardha ) , Arrival ( text | values : 08:54 , 09:48 ) , Railway_ID ( integer | values : 2 , 3 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Age integer, para_Working_year_starts text, para_Level integer, para_Manager_ID integer, para_From_Year text, para_Railway_ID integer) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; v_del_count integer := 0; v_batch_limit integer := 8; cur CURSOR FOR SELECT \"Age\" FROM \"manager\" WHERE \"Working_year_starts\" = 'MARK_FOR_DELETION' ORDER BY \"Age\" ASC NULLS LAST, \"Manager_ID\" ASC LIMIT v_batch_limit; BEGIN UPDATE \"manager\" SET \"Level\" = -1; OPEN cur; LOOP FETCH cur INTO rec_id; EXIT WHEN NOT FOUND; DELETE FROM \"manager\" WHERE \"Age\" = rec_id; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = rec_id; DELETE FROM \"manager\" WHERE \"Level\" = rec_id; DELETE FROM \"railway_manage\" WHERE \"Railway_ID\" = rec_id; v_del_count := v_del_count + 1; END LOOP; CLOSE cur; DELETE FROM \"train\" t USING \"railway\" r WHERE t.\"Railway_ID\" = r.\"Railway_ID\" AND r.\"Railway_ID\" = para_Railway_ID AND r.\"Builder\" = para_Working_year_starts AND r.\"Built\" = para_From_Year; DELETE FROM \"train\" WHERE \"Railway_ID\" = para_Railway_ID AND \"Name\" = para_Working_year_starts; DELETE FROM \"railway\" WHERE \"Railway_ID\" = para_Railway_ID AND \"Built\" = para_From_Year; DELETE FROM \"train\" WHERE \"From\" = para_Working_year_starts AND \"Arrival\" = para_From_Year; UPDATE \"manager\" SET \"Level\" = -2; UPDATE \"railway_manage\" SET \"Railway_ID\" = v_del_count WHERE \"Manager_ID\" = para_Manager_ID; IF v_del_count = v_batch_limit THEN DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID AND \"From_Year\" IS NOT DISTINCT FROM para_From_Year; ELSE UPDATE \"railway_manage\" SET \"From_Year\" = para_From_Year WHERE \"Manager_ID\" = para_Manager_ID AND \"Railway_ID\" = v_del_count; END IF; DELETE FROM \"manager\" WHERE \"Working_year_starts\" IS NULL; DELETE FROM \"railway_manage\" WHERE \"From_Year\" IS NULL; DELETE FROM \"manager\" WHERE \"Level\" < 0; DELETE FROM \"railway_manage\" WHERE \"Railway_ID\" < 0; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 1; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 1; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 2; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 2; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 3; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 3; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = 'extra_stale'; DELETE FROM \"railway_manage\" WHERE \"From_Year\" = 'extra_stale_log'; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = 'more_stale'; DELETE FROM \"railway_manage\" WHERE \"From_Year\" = 'more_stale_log'; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = 'final_stale'; DELETE FROM \"railway_manage\" WHERE \"From_Year\" = 'final_stale_log'; END; $$;",
+  "calls": [
+    "CALL sp(46, 'GWR Swindon', 7, 3, '1909', 3);",
+    "CALL sp(55, 'Andaman Exp', 5, 3, '2014', 2);",
+    "CALL sp(46, 'Ballarshah', 7, 3, '08:54', 2);",
+    "CALL sp(55, 'Swindon Works', 5, 3, '1907', 3);",
+    "CALL sp(0, 'Wardha', 0, 3, '09:48', 3);",
+    "CALL sp(46, 'SECR', 7, 3, 'extra_stale_log', 3);"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-a4",
+    "single_task": "postgres_a4_221",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 1864,
+      "slots.md": 3752
+    },
+    "prompt_chars": {
+      "singleturn": 862,
+      "multiturn": 830
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

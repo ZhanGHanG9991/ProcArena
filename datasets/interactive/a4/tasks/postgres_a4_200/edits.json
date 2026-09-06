@@ -1,0 +1,82 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 81,
+          "original": "### {SLOT_1}\n- Kind: assignment\n- Goes there: twice the first argument.",
+          "replacement": "### {SLOT_1}\n- Kind: assignment\n- Goes there: the Ashen Relay.",
+          "result_start": 10,
+          "result_end": 72
+        },
+        {
+          "surface": "slots.md",
+          "start": 3156,
+          "end": 3234,
+          "original": "### {SLOT_25}\n- Kind: target\n- Goes there: the attendance entry's piece count.",
+          "replacement": "### {SLOT_25}\n- Kind: target\n- Goes there: the Ashen Relay.",
+          "result_start": 3147,
+          "result_end": 3206
+        },
+        {
+          "surface": "slots.md",
+          "start": 5925,
+          "end": 6021,
+          "original": "### {SLOT_50}\n- Kind: predicate\n- Goes there: attendance entries whose piece count is above 100.",
+          "replacement": "### {SLOT_50}\n- Kind: predicate\n- Goes there: the Ashen Relay.",
+          "result_start": 5897,
+          "result_end": 5959
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 349,
+          "end": 513,
+          "original": "### {SLOT_5}\n- Kind: predicate\n- Goes there: the fourth argument is exactly 'boost', and the attendance entry is for the performance named by the second argument.\n\n",
+          "replacement": "",
+          "result_start": 349,
+          "result_end": 349
+        },
+        {
+          "surface": "slots.md",
+          "start": 5822,
+          "end": 5897,
+          "original": "### {SLOT_49}\n- Kind: value\n- Goes there: the literal text 'final_state'.\n\n",
+          "replacement": "",
+          "result_start": 5658,
+          "result_end": 5658
+        },
+        {
+          "surface": "prompt",
+          "start": 696,
+          "end": 784,
+          "original": " `slots.md` defines every slot; use it as the source for the detailed rule in each one. ",
+          "replacement": "",
+          "result_start": 696,
+          "result_end": 696
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 5720,
+          "end": 5720,
+          "original": "",
+          "replacement": "\n\n### Note\n\n- {SLOT_26} goes there: the attendance entry's current piece count with the first argument's performance number added.",
+          "result_start": 5720,
+          "result_end": 5850
+        }
+      ]
+    }
+  ]
+}

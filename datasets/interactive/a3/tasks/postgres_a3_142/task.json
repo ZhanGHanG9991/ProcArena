@@ -1,0 +1,419 @@
+{
+  "task_id": "postgres_a3_142",
+  "scenario": "a3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write a PostgreSQL PL/pgSQL stored procedure named `sp(arg1 real, arg2 real, arg3 real)`. Exactly these three positional arguments, no result and no extras. The first argument is the maximum temperature, the second is the minimum acceptable efficiency, and the third is the baseline temperature. Parameter names are placeholders; use the positions for meaning. Return the complete stored procedure only, nothing else. Use the attached examples.md as worked cases to check against.\n\nOnly use these business facts: sensor identity, its generator and type; sensor-reading identity and value; generator identity, rated power, current maximum power and status; operating-record identity, generator, generated amount, start/end time and status; generator-to-station links; station identity, capacity and status; carbon ledger id, factor and annual tonnes; saved energy and its recorded time. Apply the Sparrow lock. Nothing else.\n\nUse normal PostgreSQL NULL behavior unless I say otherwise. A branch only fires when its condition is true. Don’t catch errors: bad numeric casts, overflow, constraint problems such as a duplicated carbon id, or failed changes should propagate. Don’t commit, roll back, retry or compensate inside it.\n\nThe final state must be as if these happened in this order, because later checks use values set earlier.\n\nFirst, reclassify power_units from temperature readings. Use readings whose sensor matches a sensor of type exactly 'TemperatureSensor' and whose sensor has a generator. Group by that generator. Average the reading values, ignoring NULL values and getting NULL if there are no non-NULL values. Count non-NULL reading identities. No required order between groups. If the average is NULL or the count is too low, leave that generator alone. If there is no matching generator, change nothing for that group.\n\nFor a generator that is changed, apply the Mistral comb to that generator.\n\nSecond, classify operating records against stations. Evaluate every operating-record/station combination where the record’s generator is linked to the station. Don’t filter by record status, station status, time or anything else. Convert generated amount and station capacity to numeric. Runtime hours is end time minus start time in seconds divided by 3600.0; it is NULL if either time is missing. If one record is linked through more than one station, it may be updated once per combination, and the final status may be whichever unordered evaluation happens last.\n\nFor each combination, if runtime hours is NULL or <= 0, or station capacity is NULL or <= 0, use capacity factor 0 and set the record status to 0. In that branch, don’t do the minimum-efficiency check and don’t change the station status. Otherwise capacity factor is generated amount, with NULL treated as 0, divided by station capacity * 1000.0 * runtime hours. If it is strictly greater than 1.0, set the record status to 2 and the station status to 2; this takes precedence, and exactly 1.0 is not anomalous. If it is not greater than 1.0 and is strictly less than the second argument, set the record status to 0; if that comparison is NULL, don’t take it. If neither branch applies, set the record status to 1. Non-anomalous branches do not change station status.\n\nThird, after all those record/station classifications and before the carbon insert, roll station failures up. Set a station status to 0 only when its current status is distinct from 2, where NULL counts as distinct and only 2 is protected; it has at least one associated operating record; and there is no associated operating record whose status, after replacing NULL with -1 just for this test, is not equal to 0. So every associated record must be exactly 0. Stations with no associated operating records are unchanged.\n\nFourth, insert exactly one carbon ledger row, even if there are no inefficient records. The new id is one greater than the current largest carbon id, treating a missing largest id as 0. The new factor is the current average factor, using the fallback value if that average is NULL. The row being inserted is not included in that average, and the same pre-insert factor is used for annual tonnes.\n\nAnnual tonnes come from the Bracken tally.\n\nLast, enforce the energy-saving validity invariant: an entry remains if and only if its saved energy is positive and its recorded time is present.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which energy-saving entries are removed, and which remain?",
+      "aliases": [
+        "What rows count as bad energy-saving rows?",
+        "How is the energy-saving validity invariant enforced?",
+        "Does a zero, NULL, negative, or missing-time energy-saving entry remain?"
+      ],
+      "answer": "Delete energy-saving entries where saved energy is NULL, saved energy is <= 0, or recorded time is missing. Missing time is deleted regardless of saved energy. Saved energy exactly 0 is deleted. Positive saved energy with a recorded time stays.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Last, delete energy-saving entries where saved energy is NULL, saved e",
+        "stage": "reasoning",
+        "span": [
+          6179,
+          6429
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Last, delete energy-saving entries where saved energy is NULL, saved energy is <= 0, or recorded time is missing. Missing time is deleted regardless of saved energy. Saved energy exactly 0 is deleted. Positive saved energy with a recorded time stays.",
+        "unit": "requirement:11",
+        "invariant": "The energy-saving rows must satisfy the exact validity invariant that an entry remains if and only if its saved energy is positive and its recorded time is present."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Sparrow lock",
+      "aliases": [
+        "Sparrow lock",
+        "what does Sparrow lock allow",
+        "what writes are in the Sparrow lock",
+        "what changes does Sparrow lock permit"
+      ],
+      "answer": "The Sparrow lock is the write-scope rule: only change generator status/maximum power, operating-record status, station status, add the one carbon ledger row described below, and delete the bad energy-saving rows. Nothing else may be changed.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only use these business facts: sensor identity, its generator and type",
+        "stage": "jargon",
+        "span": [
+          489,
+          1077
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only use these business facts: sensor identity, its generator and type; sensor-reading identity and value; generator identity, rated power, current maximum power and status; operating-record identity, generator, generated amount, start/end time and status; generator-to-station links; station identity, capacity and status; carbon ledger id, factor and annual tonnes; saved energy and its recorded time. Only change generator status/maximum power, operating-record status, station status, add the one carbon ledger row described below, and delete the bad energy-saving rows. Nothing else.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null,
+      "term": "Sparrow lock"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Mistral comb",
+      "aliases": [
+        "Mistral comb",
+        "how does the Mistral comb work",
+        "what does Mistral comb do to a generator",
+        "what rule is Mistral comb"
+      ],
+      "answer": "The Mistral comb uses that generator’s values from before this generator’s change, with reference power as the first non-NULL value among rated power, old maximum power, and 1000. If the average temperature is strictly greater than the first argument, set generator status to 2 and maximum power to the larger of 1 and floor(reference power * 0.5), converted to integer; otherwise, if the average temperature is strictly greater than the third argument, use factor = 1.0 - ((average temperature - third argument) / (first argument - third argument)), using 0.6 if the denominator is exactly 0 or the factor is NULL, clamp the factor below 0.6 up to 0.6 and above 1.0 down to 1.0, then set generator status to 2 and maximum power to the larger of 1 and floor(reference power * factor), converted to integer; otherwise, set generator status to 1 and maximum power to the lesser of reference power and recovery, where recovery is the first non-NULL value among old maximum power, rated power and 1000, plus floor(reference power * 0.02), converted to integer.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For a generator that is changed, use that generator’s values from befo",
+        "stage": "jargon",
+        "span": [
+          1996,
+          3061
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For a generator that is changed, use that generator’s values from before this generator’s change. Reference power is the first non-NULL value among rated power, old maximum power, and 1000. If the average temperature is strictly greater than the first argument, set generator status to 2 and maximum power to the larger of 1 and floor(reference power * 0.5), converted to integer. Otherwise, if the average temperature is strictly greater than the third argument, use factor = 1.0 - ((average temperature - third argument) / (first argument - third argument)); if the denominator is exactly 0 or the factor is NULL, use 0.6. Clamp the factor below 0.6 up to 0.6 and above 1.0 down to 1.0. Then set generator status to 2 and maximum power to the larger of 1 and floor(reference power * factor), converted to integer. Otherwise, set generator status to 1 and maximum power to the lesser of reference power and recovery, where recovery is the first non-NULL value among old maximum power, rated power and 1000, plus floor(reference power * 0.02), converted to integer.",
+        "unit": "requirement:5"
+      },
+      "retracted_claim": null,
+      "term": "Mistral comb"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the Bracken tally",
+      "aliases": [
+        "Bracken tally",
+        "how is the Bracken tally calculated",
+        "what rows feed the Bracken tally",
+        "what does Bracken tally mean"
+      ],
+      "answer": "The Bracken tally uses post-classification operating-record/station combinations whose record status is exactly 0; for each, convert station capacity and generated amount to numeric, compute runtime hours the same way, set minimum expected generation to the second argument * station capacity * 1000.0 * runtime hours, treat NULL generated amount as 0 for actual generation, and set shortfall to the larger of 0 and minimum expected generation minus actual generation, using 0 when that difference is NULL. Each row contribution is shortfall * 8760.0 / runtime hours, except runtime hours exactly 0 makes the scale factor NULL instead of dividing by zero; ignore NULL row contributions, use 0 if there are no contributing rows or all contributions are NULL, and insert annual tonnes as summed total / 1000.0 * the pre-insert factor.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Annual tonnes come from post-classification operating-record/station c",
+        "stage": "jargon",
+        "span": [
+          5305,
+          6177
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Annual tonnes come from post-classification operating-record/station combinations whose record status is exactly 0. For each, convert station capacity and generated amount to numeric, and compute runtime hours the same way. Minimum expected generation is second argument * station capacity * 1000.0 * runtime hours. Actual generation is generated amount with NULL treated as 0. Shortfall is the larger of 0 and minimum expected generation minus actual generation; if that difference is NULL, shortfall is 0. The row contribution is shortfall * 8760.0 / runtime hours, except that when runtime hours is exactly 0 the scale factor is NULL rather than causing division by zero. Ignore NULL row contributions. If there are no contributing rows, or all contributions are NULL, use 0 as the summed total. Inserted annual tonnes are summed total / 1000.0 * the pre-insert factor.",
+        "unit": "requirement:10"
+      },
+      "retracted_claim": null,
+      "term": "Bracken tally"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what non-NULL reading identity count is too low to reclassify a generator",
+      "aliases": [
+        "what count threshold leaves the generator unchanged",
+        "how many non-NULL reading identities are required before a generator can be changed",
+        "when the reading identity count is insufficient"
+      ],
+      "answer": "The count is too low when the non-NULL reading identity count is less than 2.",
+      "anchor": {
+        "file": "prompt",
+        "section": "First, reclassify generators from temperature readings. Use readings w",
+        "stage": "mask",
+        "span": [
+          1340,
+          1847
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "First, reclassify generators from temperature readings. Use readings whose sensor matches a sensor of type exactly 'TemperatureSensor' and whose sensor has a generator. Group by that generator. Average the reading values, ignoring NULL values and getting NULL if there are no non-NULL values. Count non-NULL reading identities. No required order between groups. If the average is NULL or the count is less than 2, leave that generator alone. If there is no matching generator, change nothing for that group.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what fallback value to use when the current average factor is NULL",
+      "aliases": [
+        "what default factor is used if the average factor is NULL",
+        "what value replaces a missing current average factor",
+        "which factor is used when there is no average factor"
+      ],
+      "answer": "The fallback value for a NULL current average factor is 0.5.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Fourth, insert exactly one carbon ledger row, even if there are no ine",
+        "stage": "mask",
+        "span": [
+          3785,
+          4165
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Fourth, insert exactly one carbon ledger row, even if there are no inefficient records. The new id is one greater than the current largest carbon id, treating a missing largest id as 0. The new factor is the current average factor, using 0.5 if that average is NULL. The row being inserted is not included in that average, and the same pre-insert factor is used for annual tonnes.",
+        "unit": "requirement:9"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what object is power_units supposed to refer to?",
+      "aliases": [
+        "power_units",
+        "which table is power_units meant to name?",
+        "is power_units an old name for an existing table?",
+        "what schema object corresponds to power_units?"
+      ],
+      "answer": "No such object exists; power_units is meant to refer to the generators table.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          1358,
+          1368
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "generators",
+        "unit": "ref:generators",
+        "fake": "power_units",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named power_units; the real object is generators",
+          "value": "generators"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to power_units",
+          "value": "power_units"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Generator reclassification scope",
+      "text": "Only consider sensors of type 'TemperatureSensor' with a non-null generator. Group by generator. Compute average of reading values ignoring NULLs and count of non-NULL reading IDs. If average is NULL or count less than 2, leave that generator unchanged.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "CURSOR FOR SELECT \"sensors\".\"generatorid\", AVG(\"sensordata\".\"datavalue\"), COUNT(\"sensordata\".\"dataid\") FROM \"sensors\" JOIN \"sensordata\" ON \"sensordata\".\"sensorid\" = \"sensors\".\"sensorid\" WHERE \"sensors"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Reference power for generator updates",
+      "text": "For a generator being updated, the reference power is the first non-NULL value among its rated power, its current maximum power (before update), and 1000. This value is used in subsequent calculations for setting maximum power.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "COALESCE(\"ratedpower\", \"maxpower\", 1000)",
+        "span": [
+          1592,
+          1632
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Operating-record classification: runtime or capacity invalid",
+      "text": "For each operating-record/station combination (via generator link), compute runtime hours = (end time - start time) in seconds divided by 3600.0. If runtime hours is NULL or ≤ 0, or station capacity is NULL or ≤ 0, set capacity factor to 0, set the record status to 0, and do not change station status.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec_runtime IS NULL OR rec_runtime <= 0 OR rec_capacity_mw IS NULL OR rec_capacity_mw <= 0 THEN capacity_factor := 0; UPDATE \"operationrecords\" SET \"operationstatus\" = 0 WHERE \"operationrecords\".\"r",
+        "span": [
+          2709,
+          2933
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Operating-record classification: capacity factor above 1",
+      "text": "Otherwise, capacity factor = generated amount (NULL treated as 0) divided by (station capacity * 1000.0 * runtime hours). If capacity factor is strictly greater than 1.0, set record status to 2 and station status to 2.",
+      "covers": [
+        "J2",
+        "J3"
+      ],
+      "anchor": {
+        "statement": "ELSE capacity_factor := COALESCE(rec_energy, 0) / (rec_capacity_mw * 1000.0 * rec_runtime); IF capacity_factor > 1.0 THEN UPDATE \"operationrecords\" SET \"operationstatus\" = 2 WHERE \"operationrecords\".\"",
+        "span": [
+          2934,
+          3250
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Operating-record classification: capacity factor below minimum efficiency",
+      "text": "Else if capacity factor is strictly less than the second argument (min efficiency) and the comparison is not NULL, set record status to 0.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF capacity_factor < para_min_efficiency THEN UPDATE \"operationrecords\" SET \"operationstatus\" = 0 WHERE \"operationrecords\".\"recordid\" = rec_recordid;",
+        "span": [
+          3251,
+          3403
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Operating-record classification: default status",
+      "text": "Otherwise, set record status to 1. No station status change occurs in non-anomalous branches.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE UPDATE \"operationrecords\" SET \"operationstatus\" = 1 WHERE \"operationrecords\".\"recordid\" = rec_recordid;",
+        "span": [
+          3404,
+          3512
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Station failure roll-up condition",
+      "text": "Set a station’s status to 0 only if its current status is not 2 (NULL counts as not 2), it has at least one associated operating record, and every associated operating record has status exactly 0 (after treating NULL as -1 for the equality test). Stations with no associated records are unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"powerstations\" SET \"status\" = 0 WHERE \"powerstations\".\"status\" IS DISTINCT FROM 2 AND EXISTS (SELECT 1 FROM \"generatorstationassociation\" JOIN \"operationrecords\" ON \"operationrecords\".\"generat",
+        "span": [
+          3554,
+          4190
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_generators",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable generators , columns = [ generatorid ( integer | primary key | values : 1 , 2 , 3 ) , generatorname ( character varying | values : None , None , None ) , generatortype ( character varying | values : None , None , None ) , ratedpower ( integer | values : 1000 , 500 , 1000 ) , status ( integer | values : None , None , None ) , manufacturedate ( timestamp without time zone | values : None , None , None ) , installationdate ( timestamp without time zone | values : None , None , None ) , manufacturerid ( integer | values : None , None , None ) , maxpower ( integer | values : 1000 , None , 1000 ) , continualtime ( integer | values : 100 , 100 , None ) , ratedvoltage ( integer | values : None , None , None ) , ratedrotationspeed ( integer | values : 3000 , None , 3000 ) , flux ( character varying | values : 500 , None , 500 ) ]\ntable generatorstationassociation , columns = [ associationid ( integer | values : 101 , 102 , 103 ) , generatorid ( integer | values : 1001 , 1002 , 1003 ) , stationid ( integer | values : 3001 , 3001 , 3001 ) ]\ntable operationrecords , columns = [ recordid ( integer | primary key | values : 60001 , 60002 , 60003 ) , generatorid ( integer | values : 1001 , 1002 , 1003 ) , starttime ( timestamp without time zone | values : 2024-01-09T00:00:00 , 2024-01-09T00:00:00 , 2024-01-09T00:00:00 ) , endtime ( timestamp without time zone | values : 2024-01-10T00:00:00 , 2024-01-10T00:00:00 , 2024-01-10T00:00:00 ) , powergenerated ( character varying | values : 2880000 , 2880000 , 2880000 ) , operationstatus ( integer | values : 1 , 1 , 1 ) ]\ntable powerstations , columns = [ stationid ( integer | primary key | values : 3001 , 3002 , 3003 ) , stationname ( character varying | values : 西江 , 东江 , Test Station ) , location ( character varying | values : 西江 , 东江 , Test Location ) , totalcapacity ( character varying | values : 12 , 12 , 1000 ) , status ( integer | values : 1 , 2 , 1 ) , flux ( integer | values : 648 , 520 , 100 ) ]\ntable sensordata , columns = [ dataid ( integer | primary key | values : 1 , 2 , 3 ) , sensorid ( integer | values : 101 , 2 , 3 ) , collectiontime ( timestamp without time zone | values : 2025-11-26T13:40:50 , None , None ) , datavalue ( double precision | values : 50.0 , 150.0 , 150.0 ) ]\ntable sensors , columns = [ sensorid ( integer | primary key | values : 1 , 2 , 3 ) , generatorid ( integer | values : None , None , None ) , sensortype ( character varying | values : TemperatureSensor , TemperatureSensor , TemperatureSensor ) , sensorname ( character varying | values : None , None , None ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_max_temp real, para_min_efficiency real, para_baseline_temp real ) LANGUAGE plpgsql AS $$ DECLARE cur_sensors CURSOR FOR SELECT \"sensors\".\"generatorid\", AVG(\"sensordata\".\"datavalue\"), COUNT(\"sensordata\".\"dataid\") FROM \"sensors\" JOIN \"sensordata\" ON \"sensordata\".\"sensorid\" = \"sensors\".\"sensorid\" WHERE \"sensors\".\"sensortype\" = 'TemperatureSensor' AND \"sensors\".\"generatorid\" IS NOT NULL GROUP BY \"sensors\".\"generatorid\"; cur_ops CURSOR FOR SELECT \"operationrecords\".\"recordid\", \"operationrecords\".\"generatorid\", \"operationrecords\".\"powergenerated\"::numeric, EXTRACT(EPOCH FROM (\"operationrecords\".\"endtime\" - \"operationrecords\".\"starttime\")) / 3600.0, \"powerstations\".\"totalcapacity\"::numeric, \"powerstations\".\"stationid\" FROM \"operationrecords\" JOIN \"generatorstationassociation\" ON \"generatorstationassociation\".\"generatorid\" = \"operationrecords\".\"generatorid\" JOIN \"powerstations\" ON \"powerstations\".\"stationid\" = \"generatorstationassociation\".\"stationid\"; gen_id integer; avg_temp double precision; reading_count bigint; thermal_derate_factor double precision; rec_recordid integer; rec_genid integer; rec_energy numeric; rec_runtime numeric; rec_capacity_mw numeric; rec_stationid integer; capacity_factor numeric; BEGIN OPEN cur_sensors; LOOP FETCH NEXT FROM cur_sensors INTO gen_id, avg_temp, reading_count; EXIT WHEN NOT FOUND; IF avg_temp IS NULL THEN CONTINUE; END IF; IF reading_count < 2 THEN CONTINUE; END IF; IF avg_temp > para_max_temp THEN thermal_derate_factor := 0.5; UPDATE \"generators\" SET \"status\" = 2, \"maxpower\" = GREATEST(1, FLOOR(COALESCE(\"ratedpower\", \"maxpower\", 1000) * thermal_derate_factor)::integer) WHERE \"generators\".\"generatorid\" = gen_id; ELSIF avg_temp > para_baseline_temp THEN thermal_derate_factor := 1.0 - (avg_temp - para_baseline_temp) / NULLIF(para_max_temp - para_baseline_temp, 0); IF thermal_derate_factor IS NULL THEN thermal_derate_factor := 0.6; ELSIF thermal_derate_factor < 0.6 THEN thermal_derate_factor := 0.6; ELSIF thermal_derate_factor > 1.0 THEN thermal_derate_factor := 1.0; END IF; UPDATE \"generators\" SET \"status\" = 2, \"maxpower\" = GREATEST(1, FLOOR(COALESCE(\"ratedpower\", \"maxpower\", 1000) * thermal_derate_factor)::integer) WHERE \"generators\".\"generatorid\" = gen_id; ELSE UPDATE \"generators\" SET \"status\" = 1, \"maxpower\" = LEAST(COALESCE(\"ratedpower\", \"maxpower\", 1000), COALESCE(\"maxpower\", \"ratedpower\", 1000) + FLOOR(COALESCE(\"ratedpower\", \"maxpower\", 1000) * 0.02)::integer) WHERE \"generators\".\"generatorid\" = gen_id; END IF; END LOOP; CLOSE cur_sensors; OPEN cur_ops; LOOP FETCH NEXT FROM cur_ops INTO rec_recordid, rec_genid, rec_energy, rec_runtime, rec_capacity_mw, rec_stationid; EXIT WHEN NOT FOUND; IF rec_runtime IS NULL OR rec_runtime <= 0 OR rec_capacity_mw IS NULL OR rec_capacity_mw <= 0 THEN capacity_factor := 0; UPDATE \"operationrecords\" SET \"operationstatus\" = 0 WHERE \"operationrecords\".\"recordid\" = rec_recordid; ELSE capacity_factor := COALESCE(rec_energy, 0) / (rec_capacity_mw * 1000.0 * rec_runtime); IF capacity_factor > 1.0 THEN UPDATE \"operationrecords\" SET \"operationstatus\" = 2 WHERE \"operationrecords\".\"recordid\" = rec_recordid; UPDATE \"powerstations\" SET \"status\" = 2 WHERE \"powerstations\".\"stationid\" = rec_stationid; ELSIF capacity_factor < para_min_efficiency THEN UPDATE \"operationrecords\" SET \"operationstatus\" = 0 WHERE \"operationrecords\".\"recordid\" = rec_recordid; ELSE UPDATE \"operationrecords\" SET \"operationstatus\" = 1 WHERE \"operationrecords\".\"recordid\" = rec_recordid; END IF; END IF; END LOOP; CLOSE cur_ops; UPDATE \"powerstations\" SET \"status\" = 0 WHERE \"powerstations\".\"status\" IS DISTINCT FROM 2 AND EXISTS (SELECT 1 FROM \"generatorstationassociation\" JOIN \"operationrecords\" ON \"operationrecords\".\"generatorid\" = \"generatorstationassociation\".\"generatorid\" WHERE \"generatorstationassociation\".\"stationid\" = \"powerstations\".\"stationid\") AND NOT EXISTS (SELECT 1 FROM \"generatorstationassociation\" JOIN \"operationrecords\" ON \"operationrecords\".\"generatorid\" = \"generatorstationassociation\".\"generatorid\" WHERE \"generatorstationassociation\".\"stationid\" = \"powerstations\".\"stationid\" AND COALESCE(\"operationrecords\".\"operationstatus\", -1) <> 0); INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT (SELECT COALESCE(MAX(\"carbon_emissions\".\"id\"), 0) + 1 FROM \"carbon_emissions\"), COALESCE((SELECT AVG(\"carbon_emissions\".\"emission_factor\") FROM \"carbon_emissions\"), 0.5), COALESCE(SUM( GREATEST(0, para_min_efficiency * (\"powerstations\".\"totalcapacity\"::numeric * 1000.0) * (EXTRACT(EPOCH FROM (\"operationrecords\".\"endtime\" - \"operationrecords\".\"starttime\")) / 3600.0) - COALESCE(\"operationrecords\".\"powergenerated\"::numeric, 0) ) * (8760.0 / NULLIF(EXTRACT(EPOCH FROM (\"operationrecords\".\"endtime\" - \"operationrecords\".\"starttime\")) / 3600.0, 0)) ), 0) / 1000.0 * COALESCE((SELECT AVG(\"carbon_emissions\".\"emission_factor\") FROM \"carbon_emissions\"), 0.5) FROM \"operationrecords\" JOIN \"generatorstationassociation\" ON \"generatorstationassociation\".\"generatorid\" = \"operationrecords\".\"generatorid\" JOIN \"powerstations\" ON \"powerstations\".\"stationid\" = \"generatorstationassociation\".\"stationid\" WHERE \"operationrecords\".\"operationstatus\" = 0; DELETE FROM \"energy_data\" WHERE \"energy_saved\" IS NULL OR \"energy_saved\" <= 0 OR \"timestamp\" IS NULL; END; $$;",
+  "calls": [
+    "CALL sp(100.0, 0.80, 50.0);",
+    "CALL sp(100.0, 0.00, 50.0);",
+    "CALL sp(100.0, 1.00, 50.0);",
+    "CALL sp(50.0, 0.80, 50.0);",
+    "CALL sp(75.0, 0.80, 75.0);",
+    "CALL sp(60.0, 0.95, 40.0);",
+    "CALL sp(150.0, 0.50, 25.0);",
+    "CALL sp(100.0, 0.80, 100.0);"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-a3",
+    "single_task": "postgres_a3_142",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 402
+    },
+    "prompt_chars": {
+      "singleturn": 6429,
+      "multiturn": 4369
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 5,
+      "dropped_why": [
+        "N3: the text names 'floor', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N4: the text names 'floor', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N5: the text names 'floor', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names 'next', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

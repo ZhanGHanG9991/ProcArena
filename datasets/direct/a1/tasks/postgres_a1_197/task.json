@@ -1,0 +1,53 @@
+{
+ "task_id": "postgres_a1_197",
+ "scenario": "a1",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please return the complete PostgreSQL PL/pgSQL stored procedure and nothing else.\n\nCreate a stored procedure with exactly this interface: `sp(arg1 integer, arg2 text, arg3 real, arg4 text)`. `arg1` is the location number, `arg2` is the location detail text, `arg3` is the product price, and `arg4` is the product type code. Only change the location number/detail text and product price/type code needed for this workflow.\n\nApply the workflow in order. Start with status 1, no message, and multiplier 3. Classify `arg1` using the first matching branch: below 5 sets status 10 and changes locations whose detail text is `arg2` to number `arg1` plus 1; below 15 sets status 20 and deletes products priced `arg3`; below 25 sets status 30 and changes products priced `arg3` to type code `arg4` followed by `_medium`; below 35 sets status 40 and changes locations numbered `arg1` to detail text `arg2` followed by `_large`; otherwise set status 50 and delete locations numbered greater than `arg1`.\n\nBefore setting the message to `processing`, mark products whose type code is still `arg4` and whose price is above `arg3` times the multiplier as `arg4` followed by `_premium`. If status is at least 30, also increase matching `_medium` products priced at least `arg3` by the status.\n\nSet the message to `processing`, price products whose type code is `arg4` at `arg3` plus status, and delete locations whose detail text is `arg2` followed by `processing`. Add status to the multiplier, set locations whose detail text is `arg2` to number `arg1` times the multiplier, delete products typed `arg4` followed by `_old`, and price products still typed `arg4` at `arg3` minus 5.\n\nSet the message to `updated`, change locations numbered `arg1` to detail text `arg2` followed by `updated`, delete locations numbered below status, and mark products priced `arg3` as `arg4` followed by `_processed`. If that leaves any processed product below `arg3`, change remaining locations whose detail text is exactly `arg2` and whose number is at least `arg1` to `arg2` followed by `_processed_low`.\n\nIncrease status by 5, delete products priced above `arg3` plus 20, and set any remaining locations whose detail text is `arg2` to number `arg1` plus status. Set the message to `final_stage`. If premium products exist, increase the premium ones priced at most `arg3` plus status by the multiplier; otherwise delete locations whose detail text is `arg2` followed by `_no_premium` and whose number is at least `arg1`. Finally, price products whose type code is `arg4` at `arg3` plus 8, and delete locations whose detail text is `arg2` followed by `final_stage`.",
+ "materials": [],
+ "db_context": {
+  "database": "solvency_ii",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable Addresses , columns = [ Address_ID ( integer | primary key | values : 4 , 1 ) , address_details ( text | values : 682 Kautzer Forest Apt. 509 Jaydenfurt, NE 85011-5059 , 068 O'Connell Tunnel West Colemanburgh, MO 87777 ) ]\ntable Agreements , columns = [ Document_ID ( integer | primary key | values : 10 , 13 ) , Event_ID ( integer | values : 11 , 15 ) ]\ntable Assets , columns = [ Asset_ID ( integer | primary key | values : 2 , 3 ) , Other_Details ( text | values : Meeting Rooms , Transportation Cars ) ]\ntable Assets_in_Events , columns = [ Asset_ID ( integer | primary key | values : 1 , 3 ) , Event_ID ( integer | values : 8 , 5 ) ]\ntable Channels , columns = [ Channel_ID ( integer | primary key | values : 12 , 1 ) , Other_Details ( text | values : 177 , 145 ) ]\ntable Events , columns = [ Event_ID ( integer | primary key | values : 1 , 10 ) , Address_ID ( integer | values : 9 , 15 ) , Channel_ID ( integer | values : 11 , 13 ) , Event_Type_Code ( text | values : Trade Show , Trade Show ) , Finance_ID ( integer | values : 3 , 7 ) , Location_ID ( integer | values : 6 , 15 ) ]\ntable Finances , columns = [ Finance_ID ( integer | primary key | values : 7 , 9 ) , Other_Details ( text | values : Bad , Mutual ) ]\ntable Locations , columns = [ Location_ID ( integer | primary key | values : 9 , 13 ) , Other_Details ( text | values : Morar-Denesik , Kuvalis-Goodwin ) ]\ntable Parties , columns = [ Party_ID ( integer | primary key | values : 7 , 5 ) , Party_Details ( text | values : Alliance of Liberals and Democrats for Europe , European Free Alliance ) ]\ntable Parties_in_Events , columns = [ Party_ID ( integer | primary key | values : 4 , 9 ) , Event_ID ( integer | values : 4 , 7 ) , Role_Code ( text | values : Participant , Participant ) ]\ntable Products , columns = [ Product_ID ( integer | primary key | values : 26 , 10 ) , Product_Type_Code ( text | values : Electronics , Food ) , Product_Name ( text | values : Men suits , Trading Policy ) , Product_Price ( real | values : 4895.86 , 2894.94 ) ]\ntable Products_in_Events , columns = [ Product_in_Event_ID ( integer | primary key | values : 79 , 13 ) , Event_ID ( integer | values : 5 , 8 ) , Product_ID ( integer | values : 45 , 29 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Location_ID integer, para_Other_Details text, para_Product_Price real, para_Product_Type_Code text) LANGUAGE plpgsql AS $$ DECLARE status_code integer := 1; message_str text; multiplier integer := 3; BEGIN IF para_Location_ID < 5 THEN status_code := 10; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID + 1 WHERE \"Other_Details\" = para_Other_Details; ELSIF para_Location_ID < 15 THEN status_code := 20; DELETE FROM \"Products\" WHERE \"Product_Price\" = para_Product_Price; ELSIF para_Location_ID < 25 THEN status_code := 30; UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '_medium' WHERE \"Product_Price\" = para_Product_Price; ELSIF para_Location_ID < 35 THEN status_code := 40; UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || '_large' WHERE \"Location_ID\" = para_Location_ID; ELSE status_code := 50; DELETE FROM \"Locations\" WHERE \"Location_ID\" > para_Location_ID; END IF; UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '_premium' WHERE \"Product_Type_Code\" = para_Product_Type_Code AND \"Product_Price\" > para_Product_Price * multiplier; IF status_code >= 30 THEN UPDATE \"Products\" SET \"Product_Price\" = \"Product_Price\" + status_code WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_medium' AND \"Product_Price\" >= para_Product_Price; END IF; message_str := 'processing'; UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price + status_code WHERE \"Product_Type_Code\" = para_Product_Type_Code; DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || message_str; multiplier := multiplier + status_code; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID * multiplier WHERE \"Other_Details\" = para_Other_Details; DELETE FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_old'; UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price - 5 WHERE \"Product_Type_Code\" = para_Product_Type_Code; message_str := 'updated'; UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || message_str WHERE \"Location_ID\" = para_Location_ID; DELETE FROM \"Locations\" WHERE \"Location_ID\" < status_code; UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '_processed' WHERE \"Product_Price\" = para_Product_Price; IF EXISTS (SELECT 1 FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_processed' AND \"Product_Price\" < para_Product_Price) THEN UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || '_processed_low' WHERE \"Other_Details\" = para_Other_Details AND \"Location_ID\" >= para_Location_ID; END IF; status_code := status_code + 5; DELETE FROM \"Products\" WHERE \"Product_Price\" > para_Product_Price + 20; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID + status_code WHERE \"Other_Details\" = para_Other_Details; message_str := 'final_stage'; IF EXISTS (SELECT 1 FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_premium') THEN UPDATE \"Products\" SET \"Product_Price\" = \"Product_Price\" + multiplier WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_premium' AND \"Product_Price\" <= para_Product_Price + status_code; ELSE DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || '_no_premium' AND \"Location_ID\" >= para_Location_ID; END IF; UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price + 8 WHERE \"Product_Type_Code\" = para_Product_Type_Code; DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || message_str; END; $$;",
+ "calls": [
+  "CALL sp(5, 'Kuvalis-Goodwin', 10000, 'Food');",
+  "CALL sp(15, 'Morar-Denesik', 9000, 'Electronics');",
+  "CALL sp(25, 'Kuvalis-Goodwin', 20000, 'Electronics');",
+  "CALL sp(35, 'Morar-Denesik', 21000, 'Electronics');",
+  "CALL sp(15, 'Kuvalis-Goodwin', 21008, 'Electronics');"
+ ],
+ "single_turn": {
+  "recipe": "a1",
+  "base_run": "x1-base-a1",
+  "base_task": "postgres_a1_197",
+  "identity": {
+   "check": "no_material",
+   "passed": true
+  },
+  "hidden": {},
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 6480,
+   "singleturn": 4765
+  },
+  "material_chars": {},
+  "leakage": {
+   "gated": 8,
+   "enforced": true,
+   "prompt": [],
+   "materials": {}
+  }
+ }
+}

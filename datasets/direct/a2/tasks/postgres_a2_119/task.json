@@ -1,0 +1,111 @@
+{
+ "task_id": "postgres_a2_119",
+ "scenario": "a2",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please implement the PostgreSQL PL/pgSQL procedure described in design_document.md.\n\ncreate procedure sp(arg1 integer, arg2 integer, arg3 integer)\n\narg1 is the large-capacity cutoff, arg2 is the small-capacity cutoff, and arg3 is the veteran-age cutoff.\n\nReturn the complete stored procedure only, and nothing else.",
+ "materials": [
+  {
+   "file": "design_document.md",
+   "kind": "design document"
+  }
+ ],
+ "db_context": {
+  "database": "lc_concert",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable concert , columns = [ concert_id ( integer | primary key | values : 1 , 2 , 3 ) , concert_name ( character varying | values : Auditions , Super bootcamp , Home Visits ) , theme ( character varying | values : Free choice , Free choice 2 , Bleeding Love ) , stadium_id ( character varying | values : 1 , 2 , 2 ) , year ( character varying | values : 2014 , 2014 , 2015 ) ]\ntable singer , columns = [ singer_id ( character varying | primary key | values : 1 , 2 , 3 ) , name ( character varying | values : Joe Sharp , Timbaland , Justin Brown ) , country ( character varying | values : Netherlands , United States , France ) , song_name ( character varying | values : You , Dangerous , Hey Oh ) , song_release_year ( character varying | values : 1992 , 2008 , 2013 ) , age ( integer | values : 52 , 32 , 29 ) , is_male ( integer | values : 0 , 1 , 1 ) ]\ntable singer_in_concert , columns = [ concert_id ( integer | primary key | values : 1 ) , singer_id ( character varying | values : 2 ) ]\ntable stadium , columns = [ stadium_id ( character varying | primary key | values : 1 , 10 , 2 ) , location ( character varying | values : Raith Rovers , Brechin City , Ayr United ) , name ( character varying | values : Stark's Park , Glebe Park , Somerset Park ) , capacity ( integer | values : 10104 , 3960 , 11998 ) , highest ( integer | values : 4812 , 780 , 2363 ) , lowest ( integer | values : 1294 , 315 , 1057 ) , average ( integer | values : 2106 , 552 , 1477 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_large_capacity integer, para_small_capacity integer, para_veteran_age integer ) LANGUAGE plpgsql AS $$ DECLARE v_avg_capacity real; v_avg_singer_age real; v_avg_assigned_singer_age real; v_prime_singer_id text; v_fallback_singer_id text; rec_premium_concert record; BEGIN SELECT AVG(\"capacity\") INTO v_avg_capacity FROM \"stadium\"; SELECT AVG(\"age\") INTO v_avg_singer_age FROM \"singer\"; IF v_avg_capacity IS NULL THEN v_avg_capacity := 0; END IF; IF v_avg_singer_age IS NULL THEN v_avg_singer_age := 0; END IF; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / ' || CASE WHEN s.\"capacity\" >= para_large_capacity THEN 'Premium' WHEN s.\"capacity\" >= para_small_capacity THEN 'Standard' ELSE 'Intimate' END FROM \"stadium\" s WHERE c.\"stadium_id\" = s.\"stadium_id\" AND c.\"theme\" NOT LIKE '%Premium%' AND c.\"theme\" NOT LIKE '%Standard%' AND c.\"theme\" NOT LIKE '%Intimate%'; DELETE FROM \"singer_in_concert\" sic USING \"concert\" c, \"stadium\" s, \"singer\" sg WHERE sic.\"concert_id\" = c.\"concert_id\" AND c.\"stadium_id\" = s.\"stadium_id\" AND sic.\"singer_id\" = sg.\"singer_id\" AND s.\"capacity\" < para_small_capacity AND s.\"capacity\" < (v_avg_capacity * 0.5) AND (s.\"average\"::real / NULLIF(s.\"capacity\", 0)) < 0.5 AND sg.\"age\" >= para_veteran_age; FOR rec_premium_concert IN SELECT c.\"concert_id\" FROM \"concert\" c JOIN \"stadium\" s ON c.\"stadium_id\" = s.\"stadium_id\" WHERE s.\"capacity\" >= para_large_capacity LOOP SELECT sg.\"singer_id\" INTO v_prime_singer_id FROM \"singer\" sg WHERE sg.\"age\" >= (para_veteran_age - 15) AND sg.\"age\" < para_veteran_age AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" x WHERE x.\"concert_id\" = rec_premium_concert.\"concert_id\" AND x.\"singer_id\" = sg.\"singer_id\" ) ORDER BY sg.\"age\" ASC, sg.\"singer_id\" ASC LIMIT 1; IF v_prime_singer_id IS NOT NULL THEN INSERT INTO \"singer_in_concert\" (\"concert_id\", \"singer_id\") VALUES (rec_premium_concert.\"concert_id\", v_prime_singer_id) ON CONFLICT (\"concert_id\") DO UPDATE SET \"singer_id\" = EXCLUDED.\"singer_id\" WHERE \"singer_in_concert\".\"singer_id\" IS DISTINCT FROM EXCLUDED.\"singer_id\"; ELSE SELECT sg.\"singer_id\" INTO v_fallback_singer_id FROM \"singer\" sg WHERE sg.\"age\" < (para_veteran_age - 15) AND sg.\"age\" < v_avg_singer_age AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" x WHERE x.\"concert_id\" = rec_premium_concert.\"concert_id\" AND x.\"singer_id\" = sg.\"singer_id\" ) ORDER BY sg.\"age\" DESC, sg.\"singer_id\" ASC LIMIT 1; IF v_fallback_singer_id IS NOT NULL THEN INSERT INTO \"singer_in_concert\" (\"concert_id\", \"singer_id\") VALUES (rec_premium_concert.\"concert_id\", v_fallback_singer_id) ON CONFLICT (\"concert_id\") DO UPDATE SET \"singer_id\" = EXCLUDED.\"singer_id\" WHERE \"singer_in_concert\".\"singer_id\" IS DISTINCT FROM EXCLUDED.\"singer_id\"; END IF; END IF; v_prime_singer_id := NULL; v_fallback_singer_id := NULL; END LOOP; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / Unstaffed' WHERE c.\"theme\" NOT LIKE '%Unstaffed%' AND NOT EXISTS ( SELECT 1 FROM \"singer_in_concert\" sic WHERE sic.\"concert_id\" = c.\"concert_id\" ); SELECT AVG(sg.\"age\") INTO v_avg_assigned_singer_age FROM \"singer_in_concert\" sic JOIN \"singer\" sg ON sic.\"singer_id\" = sg.\"singer_id\"; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / Veteran Spotlight' FROM \"singer_in_concert\" sic JOIN \"singer\" sg ON sic.\"singer_id\" = sg.\"singer_id\" WHERE c.\"concert_id\" = sic.\"concert_id\" AND c.\"theme\" NOT LIKE '%Veteran Spotlight%' AND sg.\"age\" >= para_veteran_age AND sg.\"age\" >= v_avg_assigned_singer_age; UPDATE \"concert\" c SET \"theme\" = c.\"theme\" || ' / Above Average Draw' FROM \"stadium\" s WHERE c.\"stadium_id\" = s.\"stadium_id\" AND c.\"theme\" NOT LIKE '%Above Average Draw%' AND s.\"capacity\" >= para_small_capacity AND s.\"average\"::real >= ( SELECT AVG(s2.\"average\")::real FROM \"stadium\" s2 ); END; $$;",
+ "calls": [
+  "CALL sp(20000, 5000, 30);",
+  "CALL sp(10000, 5000, 50);",
+  "CALL sp(10000, 5000, 30);",
+  "CALL sp(10000, 5000, 40);"
+ ],
+ "single_turn": {
+  "recipe": "a2",
+  "base_run": "x1-base-a2",
+  "base_task": "postgres_a2_119",
+  "identity": {
+   "check": "document_coverage",
+   "passed": true,
+   "elements": 34
+  },
+  "hidden": {
+   "coverage_inventory": {
+    "parameters": [
+     "para_large_capacity",
+     "para_small_capacity",
+     "para_veteran_age"
+    ],
+    "tables": [
+     "concert",
+     "singer",
+     "singer_in_concert",
+     "stadium"
+    ],
+    "columns": [
+     "age",
+     "average",
+     "capacity",
+     "concert_id",
+     "singer_id",
+     "stadium_id",
+     "theme"
+    ],
+    "literals": [
+     " / ",
+     " / Above Average Draw",
+     " / Unstaffed",
+     " / Veteran Spotlight",
+     "%Above Average Draw%",
+     "%Intimate%",
+     "%Premium%",
+     "%Standard%",
+     "%Unstaffed%",
+     "%Veteran Spotlight%",
+     "Intimate",
+     "Premium",
+     "Standard"
+    ],
+    "numbers": [
+     "0",
+     "1",
+     "15"
+    ],
+    "operations": [
+     "delete:singer_in_concert",
+     "insert:singer_in_concert",
+     "update:SET",
+     "update:concert"
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 7087,
+   "singleturn": 690
+  },
+  "material_chars": {
+   "design_document.md": 10453
+  },
+  "leakage": {
+   "gated": 7,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "design_document.md": []
+   }
+  }
+ }
+}

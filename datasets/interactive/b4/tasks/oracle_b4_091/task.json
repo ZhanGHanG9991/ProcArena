@@ -1,0 +1,412 @@
+{
+  "task_id": "oracle_b4_091",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Fill in the missing block in incomplete_procedure.sql. The procedure is named `sp` and takes exactly `sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER, arg4 VARCHAR2)`; leave its signature and everything else outside the missing block unchanged, and return the complete stored procedure only.\n\nThe missing block has to make these things true before the existing final deletes run:\n\n- The conditional decision below uses the total of secretary votes as it stood before any row was removed.\n- Delete voting records whose president vote equals the third argument and whose voter's Pupil ID is not a real Pupil ID.\n- Delete voting records that fall under the Kelby exclusion with respect to their class-president vote.\n- If the captured total is large enough, delete all voting records whose class-senator vote is strictly less than the second argument. If the total is null or is not large enough, insert one voting record and set only its secretary vote to twice the first argument, its class-senator vote to the second argument, and its president vote to the third argument; every other field of that row is left unset.\n- Every voting record then present, including an inserted one, gets its registration value set to the fourth argument whenever its secretary vote is at least the first argument and at most three times the first argument.\n\nNo COMMIT/ROLLBACK and no exception handler. Standard SQL NULL semantics apply.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does standard SQL NULL semantics mean here?",
+      "aliases": [
+        "standard SQL NULL semantics",
+        "How do NULLs behave in these comparisons?",
+        "What happens when the captured total is NULL?",
+        "What is standard SQL null behaviour?"
+      ],
+      "answer": "In SQL, any comparison with NULL is neither true nor false, so every comparison here fails for NULL values; in particular, a NULL captured total does not satisfy the greater-than condition and the insert branch is taken.",
+      "anchor": {
+        "file": "prompt",
+        "section": "No COMMIT/ROLLBACK and no exception handler. Standard null behaviour a",
+        "stage": "commonsense",
+        "span": [
+          1537,
+          1686
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "No COMMIT/ROLLBACK and no exception handler. Standard null behaviour applies: nulls fail these comparisons, and a null total takes the insert branch.",
+        "unit": "requirement:8",
+        "concept": "standard SQL NULL semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "If the later deletions change the secretary-vote total, which total should the conditional decision use?",
+      "aliases": [
+        "Which captured total should be used in the conditional decision?",
+        "Should the conditional decision use the total before or after the voting records are deleted?"
+      ],
+      "answer": "Before any row is removed, capture the total of all secretary votes currently in the voting records; keep that captured total. Use that captured total for the conditional decision below, not a total recomputed after any deletions.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Capture the total of all secretary votes currently in the voting recor",
+        "stage": "reasoning",
+        "span": [
+          374,
+          535
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Capture the total of all secretary votes currently in the voting records before any row is removed; use that captured total for the conditional decision below.",
+        "unit": "requirement:3",
+        "invariant": "The conditional decision below must use the total of secretary votes as it stood before any row was removed, not a total recomputed after deletion."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Kelby exclusion?",
+      "aliases": [
+        "Kelby exclusion",
+        "What does it mean for a class-president vote to fall under the Kelby exclusion?",
+        "Which voting records does the Kelby exclusion cover?"
+      ],
+      "answer": "The Kelby exclusion is the condition that a voting record's class-president vote equals the third argument and that class-president vote is not a real student ID; the class-president vote field itself is checked, not the voter's own student ID.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Delete voting records whose class-president vote equals the third argu",
+        "stage": "jargon",
+        "span": [
+          607,
+          823
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Delete voting records whose class-president vote equals the third argument and that class-president vote is not a real student ID. Use the class-president vote itself for this check, not the voter's own student ID.",
+        "unit": "requirement:5"
+      },
+      "retracted_claim": null,
+      "term": "Kelby exclusion"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What comparison with the first argument triggers the deletion branch?",
+      "aliases": [
+        "How large must the captured total be?",
+        "What condition makes the captured total large enough?",
+        "When is the delete branch taken instead of the insert branch?"
+      ],
+      "answer": "The deletion branch is taken only when the captured total is strictly greater than the first argument; otherwise, including when the total is null, the insertion branch is taken.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- If the captured total is strictly greater than the first argument, del",
+        "stage": "mask",
+        "span": [
+          711,
+          1146
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- If the captured total is strictly greater than the first argument, delete all voting records whose class-senator vote is strictly less than the second argument. If the total is null or is not strictly greater, insert one voting record and set only its secretary vote to twice the first argument, its class-senator vote to the second argument, and its president vote to the third argument; every other field of that row is left unset.",
+        "unit": "requirement:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which table is meant by Pupil?",
+      "aliases": [
+        "Pupil",
+        "Is Pupil an old name for Student?",
+        "Should Pupil be read as Student?",
+        "What does Pupil refer to in the schema?"
+      ],
+      "answer": "No object named Pupil exists; the intended real object is the Student table.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          570,
+          577
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Student",
+        "unit": "ref:Student",
+        "fake": "Pupil",
+        "occurrences": 2
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named Pupil; the real object is Student",
+          "value": "Student"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to Pupil",
+          "value": "Pupil"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Capture secretary-vote total before deleting",
+      "text": "At the start, total the Secretary_Vote values over all rows currently in Voting_record, before any row is removed. A row with a null Secretary_Vote contributes nothing; if there is no non-null total, the captured total is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT SUM(\"Secretary_Vote\") INTO sum_val FROM \"Voting_record\";",
+        "span": [
+          184,
+          247
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Base the branch on the captured total",
+      "text": "The decision to delete class-senator rows or insert a row uses the captured total, not a total recomputed after deletions. A null captured total is not strictly greater than the first argument, so it takes the insert branch.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "IF sum_val > para_Secretary_Vote THEN",
+        "span": [
+          602,
+          639
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete invalid president-vote rows",
+      "text": "Delete every Voting_record whose President_Vote equals the third argument and whose StuID does not match any Student.StuID.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Voting_record\" vr\n    WHERE vr.\"President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = vr.\"StuID\");",
+        "span": [
+          252,
+          413
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete invalid class-president-vote rows",
+      "text": "Delete every Voting_record whose Class_President_Vote equals the third argument and whose Class_President_Vote does not match any Student.StuID.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Voting_record\" v\n    WHERE v.\"Class_President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = v.\"Class_President_Vote\");",
+        "span": [
+          418,
+          597
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Check the voted ID, not the voter ID",
+      "text": "For the class-president deletion, the value matched against Student.StuID is the Class_President_Vote column itself. The voter's own StuID is not used for this check.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = v.\"Class_President_Vote\");",
+        "span": [
+          511,
+          597
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete low class-senator votes when total is high",
+      "text": "If the captured total is strictly greater than the first argument, delete every Voting_record whose Class_Senator_Vote is strictly less than the second argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF sum_val > para_Secretary_Vote THEN\n        DELETE FROM \"Voting_record\" WHERE \"Class_Senator_Vote\" < para_Class_Senator_Vote;",
+        "span": [
+          602,
+          729
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Insert when the total is not high",
+      "text": "When the captured total is not strictly greater than the first argument, because it is less, equal, or null, the class-senator deletion is skipped and exactly one Voting_record is inserted.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "ELSE",
+        "span": [
+          734,
+          738
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Give the inserted row its three values",
+      "text": "In the inserted row, set Secretary_Vote to twice the first argument, Class_Senator_Vote to the second argument, and President_Vote to the third argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"Voting_record\" (\"Secretary_Vote\", \"Class_Senator_Vote\", \"President_Vote\") VALUES (para_Secretary_Vote * 2, para_Class_Senator_Vote, para_President_Vote);",
+        "span": [
+          747,
+          913
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Leave other inserted fields unset",
+      "text": "Only Secretary_Vote, Class_Senator_Vote, and President_Vote are given values on the inserted row. All other columns of that row remain unset.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"Voting_record\" (\"Secretary_Vote\", \"Class_Senator_Vote\", \"President_Vote\") VALUES (para_Secretary_Vote * 2, para_Class_Senator_Vote, para_President_Vote);",
+        "span": [
+          747,
+          913
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Update registration by secretary-vote range",
+      "text": "After the deletions and any insertion, set Registration_integer to the fourth argument for every Voting_record then present, including an inserted one, whose Secretary_Vote is at least the first argument and no more than three times the first argument. A row with a null Secretary_Vote fails that range test and is not updated.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Voting_record\" SET \"Registration_integer\" = para_Registration_integer WHERE \"Secretary_Vote\" BETWEEN para_Secretary_Vote AND (para_Secretary_Vote * 3);",
+        "span": [
+          930,
+          1089
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Do not commit, roll back, or handle errors",
+      "text": "The procedure must not commit or roll back the work, and it must not catch or handle exceptions. Any error that occurs propagates to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "END;",
+        "span": [
+          1309,
+          1313
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "voter_2",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1010 , 1004 ) , LName ( VARCHAR2 | values : Gompers , Adams ) , Fname ( VARCHAR2 | values : Ian , Linda ) , Age ( NUMBER | values : 17 , 18 ) , Sex ( VARCHAR2 | values : M , M ) , Major ( NUMBER | values : 600 , 600 ) , Advisor ( NUMBER | values : 2192 , 8918 ) , city_code ( VARCHAR2 | values : HKG , BAL ) ]\ntable Voting_record , columns = [ StuID ( NUMBER | primary key | values : 1004 , 1002 ) , Registration_integer ( VARCHAR2 | values : 08/30/2013 , 08/30/2013 ) , Election_Cycle ( VARCHAR2 | values : Fall , Spring ) , President_Vote ( NUMBER | values : 1014 , 1014 ) , Vice_President_Vote ( NUMBER | values : 1017 , 1017 ) , Secretary_Vote ( NUMBER | values : 1010 , 1020 ) , Treasurer_Vote ( NUMBER | values : 1035 , 1035 ) , Class_President_Vote ( NUMBER | values : 1021 , 1021 ) , Class_Senator_Vote ( NUMBER | values : 1028 , 1028 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Secretary_Vote NUMBER, para_Class_Senator_Vote NUMBER, para_President_Vote NUMBER, para_Registration_integer VARCHAR2) IS sum_val NUMBER;\nBEGIN\n    SELECT SUM(\"Secretary_Vote\") INTO sum_val FROM \"Voting_record\";\n    DELETE FROM \"Voting_record\" vr\n    WHERE vr.\"President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = vr.\"StuID\");\n    DELETE FROM \"Voting_record\" v\n    WHERE v.\"Class_President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = v.\"Class_President_Vote\");\n    IF sum_val > para_Secretary_Vote THEN\n        DELETE FROM \"Voting_record\" WHERE \"Class_Senator_Vote\" < para_Class_Senator_Vote;\n    ELSE\n        INSERT INTO \"Voting_record\" (\"Secretary_Vote\", \"Class_Senator_Vote\", \"President_Vote\") VALUES (para_Secretary_Vote * 2, para_Class_Senator_Vote, para_President_Vote);\n    END IF;\n    UPDATE \"Voting_record\" SET \"Registration_integer\" = para_Registration_integer WHERE \"Secretary_Vote\" BETWEEN para_Secretary_Vote AND (para_Secretary_Vote * 3);\n    DELETE FROM \"Voting_record\" WHERE \"President_Vote\" < para_President_Vote;\n    DELETE FROM \"Voting_record\" WHERE \"Registration_integer\" = para_Registration_integer AND \"Class_Senator_Vote\" > para_Class_Senator_Vote;\nEND;",
+  "calls": [
+    "CALL sp(0, 1028, 1014, '09/01/2013');",
+    "CALL sp(500, 1028, 1021, '09/02/2013');",
+    "CALL sp(500, 1029, 1014, '09/03/2013');",
+    "CALL sp(NULL, 1028, 1013, '09/04/2013');",
+    "CALL sp(500, 1029, 1012, '09/05/2013');",
+    "CALL sp(500, NULL, NULL, NULL);",
+    "CALL sp(1000, 1029, 1013, '09/07/2013');"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-ora-b4",
+    "single_task": "oracle_b4_091",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 692
+    },
+    "prompt_chars": {
+      "singleturn": 1686,
+      "multiturn": 1412
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 2,
+      "wanted": 10,
+      "dropped": 0,
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

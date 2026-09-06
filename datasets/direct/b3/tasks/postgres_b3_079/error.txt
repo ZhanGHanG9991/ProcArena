@@ -1,0 +1,1 @@
+Compilation fails with a 42601 syntax error: an unterminated quoted identifier near the end of the procedure.

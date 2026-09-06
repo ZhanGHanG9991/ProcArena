@@ -1,0 +1,281 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1778,
+          "end": 1935,
+          "original": "Then, if a matching review has both a rank number and a review score and the score is lower than the rank number, raise the score to exactly the rank number.",
+          "replacement": "Then, using ordinary SQL NULL comparison semantics, if a matching review's review score is lower than its rank number, raise the score to exactly the rank number.",
+          "result_start": 1778,
+          "result_end": 1940
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1597,
+          "end": 1725,
+          "original": "A matching review with no rank number gets the first argument's rank number, while ones that already have a rank number keep it.",
+          "replacement": "During current-review cleanup, a matching review's rank number is a write-once value whose default is the first argument's rank number.",
+          "result_start": 1597,
+          "result_end": 1732
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 212,
+          "end": 454,
+          "original": "When a new review is added, the review that was just created for the account/author value supplied as the third argument must also be populated with the reviewing-user value from the third argument and the item value from the second argument.",
+          "replacement": "When a new review is added, the review that was just created for the account/author value supplied as the third argument must receive Bluebird seating.",
+          "result_start": 212,
+          "result_end": 363
+        },
+        {
+          "surface": "change_request.md",
+          "start": 2022,
+          "end": 2216,
+          "original": "Keep those cleanup effects in that sequence: the filled-in rank number and the 0 score default must be considered by the lower-than-rank adjustment, and the 10 cap must be the last score change.",
+          "replacement": "Keep those cleanup effects in Mason ladder order.",
+          "result_start": 1931,
+          "result_end": 1980
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1857,
+          "end": 1930,
+          "original": "Finally, if the matching review's score is greater than 10, cap it at 10.",
+          "replacement": "Finally, if the matching review's score is too high, cap it at 10.",
+          "result_start": 1852,
+          "result_end": 1918
+        },
+        {
+          "surface": "change_request.md",
+          "start": 900,
+          "end": 1280,
+          "original": "When the procedure does not add a review because it found existing matching review data, every review whose rank number equals the first argument has its review score increased by 1, and every stored trust relationship whose source user is the third argument and whose target user is the reviewing user on any review with that same rank number has its trust amount increased by 1.",
+          "replacement": "When the procedure does not add a review because it found existing matching review data, every review whose rank number equals the first argument has its review score increased by 1, and every stored trust relationship whose source user is the third argument and whose target user is the reviewing user on any review with that same rank number has its trust amount increased.",
+          "result_start": 900,
+          "result_end": 1275
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 33,
+          "end": 39,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 33,
+          "result_end": 43
+        },
+        {
+          "surface": "change_request.md",
+          "start": 62,
+          "end": 68,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 66,
+          "result_end": 76
+        },
+        {
+          "surface": "change_request.md",
+          "start": 129,
+          "end": 135,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 137,
+          "result_end": 147
+        },
+        {
+          "surface": "change_request.md",
+          "start": 179,
+          "end": 185,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 191,
+          "result_end": 201
+        },
+        {
+          "surface": "change_request.md",
+          "start": 223,
+          "end": 229,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 239,
+          "result_end": 249
+        },
+        {
+          "surface": "change_request.md",
+          "start": 244,
+          "end": 250,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 264,
+          "result_end": 274
+        },
+        {
+          "surface": "change_request.md",
+          "start": 430,
+          "end": 436,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 454,
+          "result_end": 464
+        },
+        {
+          "surface": "change_request.md",
+          "start": 512,
+          "end": 518,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 540,
+          "result_end": 550
+        },
+        {
+          "surface": "change_request.md",
+          "start": 535,
+          "end": 541,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 567,
+          "result_end": 577
+        },
+        {
+          "surface": "change_request.md",
+          "start": 934,
+          "end": 940,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 970,
+          "result_end": 980
+        },
+        {
+          "surface": "change_request.md",
+          "start": 976,
+          "end": 982,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1016,
+          "result_end": 1026
+        },
+        {
+          "surface": "change_request.md",
+          "start": 995,
+          "end": 1001,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1039,
+          "result_end": 1049
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1054,
+          "end": 1060,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1102,
+          "result_end": 1112
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1210,
+          "end": 1216,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1262,
+          "result_end": 1272
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1361,
+          "end": 1367,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1417,
+          "result_end": 1427
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1516,
+          "end": 1522,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1576,
+          "result_end": 1586
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1543,
+          "end": 1549,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1607,
+          "result_end": 1617
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1653,
+          "end": 1659,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1721,
+          "result_end": 1731
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1668,
+          "end": 1674,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1740,
+          "result_end": 1750
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1755,
+          "end": 1761,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1831,
+          "result_end": 1841
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1764,
+          "end": 1770,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1844,
+          "result_end": 1854
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1877,
+          "end": 1883,
+          "original": "review",
+          "replacement": "assessment",
+          "result_start": 1961,
+          "result_end": 1971
+        }
+      ]
+    }
+  ]
+}

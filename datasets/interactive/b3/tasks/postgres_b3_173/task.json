@@ -1,0 +1,330 @@
+{
+  "task_id": "postgres_b3_173",
+  "scenario": "b3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Implement a PostgreSQL PL/pgSQL procedure named sp, replacing any existing procedure with the same signature. The exact signature is sp(para_energy_target real, para_low_toner_threshold real, para_emission_ceiling real). Do not declare SQL-level default values for the parameters; all three arguments are part of the signature. Null argument values are handled inside the procedure as described.\n\nThe procedure reads or writes only these tables and columns. In energy_data, it reads device_id, energy_saved, and timestamp, and it deletes matching rows. In carbon_emissions, it reads id and emission_factor, and it inserts, updates, or deletes rows involving id, emission_factor, and annual_emissions_tonnes. In fuzzy_membership, it reads variable_name, membership_level, and threshold_value. In maintenance_logs, it reads maintenance_id, printer_id, maintenance_date, and maintenance_type, and it writes maintenance_id, printer_id, maintenance_date, maintenance_type, description, cost, technician, and next_maintenance_date. In manufacturers, it reads manufacturer_id and name. In print_jobs, it reads printer_id, job_date, page_count, color_usage, duplex, and status, and it writes status. In printers, it reads printer_id, manufacturer_id, type, power_consumption, and installation_date. In consumables, it reads consumable_id, printer_id, capacity, current_level, last_replacement_date, cost, and next_replacement_date, and it writes current_level and next_replacement_date. It does not intentionally read or write any other table or column.\n\nAll string comparisons are exact and case-sensitive. Empty string means exactly the zero-length string; do not trim whitespace before any comparison or cast.\n\nOn each invocation, perform the following actions in the order given.\n\nFirst normalize the three parameter values. The energy target is para_energy_target unless it is null, in which case it is 50.0. If the resulting energy target is less than or equal to 0, replace it with 50.0. The low-toner threshold initially is para_low_toner_threshold unless it is null, in which case it is 20.0. If this initial threshold is less than or equal to 0, or greater than 100, replace it with 20.0. A value of exactly 100 is valid; a value of exactly 0 is not valid. The emission ceiling is para_emission_ceiling unless it is null, in which case it is 1000.0. If the resulting emission ceiling is less than or equal to 0, replace it with 1000.0.\n\nNext compute one deterministic reference date before any insert, update, or delete is performed. This date is the latest actual activity date already present in the database from these sources: the date part of every non-null energy_data.timestamp; the date part obtained by casting every print_jobs.job_date that is not null and not exactly empty to a timestamp; every maintenance_logs.maintenance_date that is not null and not exactly empty, cast to a date; every consumables.last_replacement_date that is not null and not exactly empty, cast to a date; and every printers.installation_date that is not null and not exactly empty, cast to a date. If there is no such date from any source, use 1970-01-01. All later relative-date operations in this procedure use this reference date, not the system date or execution date.\n\nThen determine the final low-toner threshold from fuzzy_membership. Consider only rows whose variable_name is exactly 'toner_level' and whose membership_level is exactly 'low'. Take the largest threshold_value among those rows as a numeric value and use it as a real value. Null threshold_value entries do not contribute to the largest value. If there is no matching non-null threshold_value, keep the already normalized low-toner threshold from the second parameter. After this selection, if the threshold is less than or equal to 0, or greater than 100, replace it with 20.0. This range check is applied after choosing the largest configured value, so an out-of-range configured maximum becomes 20.0 rather than falling back to the parameter.\n\nDelete rows from energy_data only when both of these conditions are true: timestamp is strictly earlier than midnight at the start of the reference date minus 180 days, and energy_saved is strictly less than the energy target. Rows with null timestamp or null energy_saved do not satisfy these comparisons.\n\nFor every row in printers that does not already have a carbon_emissions row whose id equals that printer_id, insert one carbon_emissions row with id equal to the printer_id, emission_factor equal to 0.5, and annual_emissions_tonnes equal to 0.0.\n\nAfter inserting missing carbon records, delete a carbon_emissions row only when both of these conditions are true: its emission_factor is strictly greater than the emission ceiling, and there is no printers row whose printer_id equals that carbon_emissions id. Existing-printer carbon records are not deleted by this rule even if their emission_factor is high, and orphan carbon records at or below the ceiling are not deleted.\n\nNext process consumables using rows formed from printers, manufacturers, and consumables. A row is processed only when a printers row has a manufacturers row with the same manufacturer_id and a consumables row with the same printer_id. Process these rows in ascending printer_id order, and within the same printer_id in ascending consumable_id order. The row set and all per-row average, count, and sum values described below are read after the earlier energy and carbon cleanup steps and before any per-consumable writes inside this loop; writes performed for earlier loop rows must not change the already selected metric values for later loop rows. If no such joined rows exist, skip all per-consumable work and continue to the final print-job archiving step.\n\nFor each processed row, use the consumable last replacement timestamp for the following per-row metrics. If consumables.last_replacement_date is null or exactly empty, the last replacement timestamp is 1970-01-01 at midnight. Otherwise cast consumables.last_replacement_date to a timestamp.\n\nFor the average energy saved, use energy_data rows whose device_id equals the printer_id and whose timestamp is on or after the last replacement timestamp. Average their energy_saved values, ignoring null energy_saved values as PostgreSQL averages normally do. If there are no contributing values, use 0.\n\nFor the maintenance count, count maintenance_logs rows whose printer_id equals the printer_id, whose maintenance_date is not null and not exactly empty, and whose maintenance_date cast to a timestamp is on or after the last replacement timestamp. Count all maintenance_type values.\n\nFor total pages, sum print_jobs.page_count for rows whose printer_id equals the printer_id, whose status is exactly 'Completed', whose job_date is not null and not exactly empty, and whose job_date cast to a timestamp is on or after the last replacement timestamp. If there is no contributing page count, use 0.\n\nFor color pages, use print_jobs rows whose printer_id equals the printer_id, whose job_date is not null and not exactly empty, and whose job_date cast to a timestamp is on or after the last replacement timestamp. Within those rows, add page_count only for rows whose color_usage is exactly 'Color' and whose status is exactly 'Completed'; all other rows contribute 0. If there is no contributing amount, use 0.\n\nFor duplex pages, use print_jobs rows whose printer_id equals the printer_id, whose job_date is not null and not exactly empty, and whose job_date cast to a timestamp is on or after the last replacement timestamp. Within those rows, add page_count only for rows whose duplex equals 1 and whose status is exactly 'Completed'; all other rows contribute 0. If there is no contributing amount, use 0.\n\nFor the consumable capacity, if capacity is null or exactly empty, treat the parsed capacity as 0. Otherwise remove every character except the digits 0 through 9 from the capacity string. If no digits remain, treat the parsed capacity as 0. Otherwise interpret the remaining digits as a base-10 integer. If the resulting capacity is less than or equal to 0, use 250 pages.\n\nCompute equivalent pages as total pages plus 2.0 times color pages. This means color pages are included once through total pages and twice more through the color-pages term. Compute consumption percent as equivalent pages divided by capacity pages, multiplied by 100.0. Compute the updated consumable level as the larger of 0.0 and current_level minus consumption percent, using the current_level value as a real number.\n\nCompute the raw efficiency score as: 2.0 times average energy saved, plus 0.5 times updated level, minus 0.3 times maintenance count, minus 0.001 times printer power_consumption, plus 0.1 times duplex pages. Clamp the efficiency score to the inclusive range 0.0 through 100.0: values below 0.0 become 0.0, values above 100.0 become 100.0, and values within the range are unchanged.\n\nUpdate the consumables row whose consumable_id equals the current consumable_id. Set current_level to the updated consumable level. Also set next_replacement_date to the reference date plus 14 days, formatted exactly as 'YYYY-MM-DD', but only if the updated level is strictly less than the final low-toner threshold. If the updated level is equal to or greater than the threshold, leave next_replacement_date unchanged.\n\nAfter updating that consumable, branch on the same strict low-toner comparison. If the updated level is strictly less than the threshold, insert one maintenance_logs row. Its maintenance_id is the current largest maintenance_id present in maintenance_logs at that moment plus 1; if there is no current largest value, treat it as 0 before adding 1. This includes low-toner rows inserted earlier in the same invocation. Set printer_id to the current printer_id. Set maintenance_date to the reference date formatted exactly as 'YYYY-MM-DD'. Set maintenance_type to 'Repair'. Set description to the fixed text 'Low toner replacement recommended for ' followed by the manufacturer name, followed by one space, followed by the printer type. Set cost to the larger of consumable cost times 0.25 and 50.0. Set technician to 'Auto Dispatch'. Set next_maintenance_date to the reference date plus 2 days, formatted exactly as 'YYYY-MM-DD'. Then increase the low-toner alert count by 1.\n\nIf the updated level is not strictly less than the threshold, do not insert a maintenance log and do not increase the low-toner alert count. Instead, update all maintenance_logs rows whose printer_id equals the current printer_id and whose maintenance_type is exactly 'Routine', setting next_maintenance_date to the reference date plus 90 days, formatted exactly as 'YYYY-MM-DD'. If no such routine maintenance rows exist, no rows are changed in this branch.\n\nAs the last action for each processed consumable row, update carbon_emissions rows whose id equals the current printer_id. Set emission_factor to 1.0 minus the efficiency score divided by 100.0. Set annual_emissions_tonnes to the smaller of the emission ceiling and the nonnegative annual-emissions calculation. The nonnegative annual-emissions calculation is the larger of 0.0 and the result of printer power_consumption times 0.00045 minus average energy saved times 0.00002. If more than one consumable is processed for the same printer, this carbon update is performed once per consumable, and later consumables in the required processing order overwrite the carbon values written by earlier consumables for that printer.\n\nAfter all consumable level updates, maintenance-log actions, and carbon-emission updates for the invocation are finished, archive old completed print jobs. Update print_jobs.status to 'Archived' for every print_jobs row whose status is exactly 'Completed', whose job_date is not null and not exactly empty, and whose job_date cast to a timestamp is strictly earlier than midnight at the start of the reference date minus 365 days. Rows exactly at that cutoff are not archived. Because this update happens only after all per-consumable calculations, these old completed jobs are still included in this invocation's page, color-page, and duplex-page calculations before they are archived. If no rows match, no print job is changed.\n\nFinally raise one PostgreSQL notice. If the low-toner alert count is greater than 0, use the exact notice format text 'Fleet analysis completed: % printer(s) flagged for low toner maintenance.' with the count substituted for the percent placeholder. If the count is 0, raise the exact notice text 'Fleet analysis completed: no low toner alerts.'. The notice does not change any data.\n\nUse PostgreSQL's normal null behavior except where a specific null replacement is stated above. In particular, larger-of and smaller-of choices ignore null inputs when a non-null alternative is present, so a null current_level leads to an updated level of 0.0, a null consumable cost leads to an auto-dispatch cost of 50.0, a null raw annual-emissions expression is treated as 0.0 before the ceiling cap, and a null raw efficiency expression is clamped to 100.0. Text concatenation follows PostgreSQL behavior, so a null manufacturer name or null printer type makes the inserted low-toner description null.\n\nThe procedure must not catch or suppress exceptions. Invalid non-empty date or timestamp text encountered in the reference-date scan, metric calculations, or final archiving raises the normal PostgreSQL cast error. A whitespace-only string is not empty and is therefore cast, which may raise an error. A capacity string whose remaining digits cannot be cast to an integer raises the normal PostgreSQL error. Duplicate-key conflicts, numeric overflows, and all other database errors also propagate normally. The procedure performs no explicit commits, rollbacks, retries, or compensating actions; PostgreSQL transaction semantics determine what changes remain if an error is raised.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what call was run before the listed tables were wrong",
+      "aliases": [
+        "what was that call",
+        "what calls below were run in order",
+        "from which call onwards was the data wrong"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(NULL, NULL, NULL);\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          272
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(NULL, NULL, NULL);\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what diagnostic message followed SQLSTATE 42601",
+      "aliases": [
+        "what was the error text for 42601",
+        "what did the build log say after the SQLSTATE",
+        "what was the missing diagnostic text"
+      ],
+      "answer": "missing \"THEN\" at end of SQL expression",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          48
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "[42601] missing \"THEN\" at end of SQL expression\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what does document_submissions refer to?",
+      "aliases": [
+        "document_submissions",
+        "which table is document_submissions supposed to mean?",
+        "there is no document_submissions table, so what object is intended?",
+        "is document_submissions an old name for another table?"
+      ],
+      "answer": "No such object exists in the schema; the document means the print_jobs table.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          227,
+          237
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "print_jobs",
+        "unit": "ref:print_jobs",
+        "fake": "document_submissions",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named document_submissions; the real object is print_jobs",
+          "value": "print_jobs"
+        },
+        {
+          "where": "observed_behaviour.md: identifier references",
+          "text": "the document refers to document_submissions",
+          "value": "document_submissions"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Normalize all three parameters with defaults and range checks",
+      "text": "If the energy target parameter is null, set it to 50.0; if it is zero or negative, set it to 50.0. If the low-toner threshold parameter is null, set it to 20.0; if it is zero or negative or greater than 100, set it to 20.0. If the emission ceiling parameter is null, set it to 1000.0; if it is zero or negative, set it to 1000.0.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_energy_target := COALESCE(para_energy_target, 50.0::real);\nv_low_toner_threshold := COALESCE(para_low_toner_threshold, 20.0::real);\nv_emission_ceiling := COALESCE(para_emission_ceiling, 1000.0::real",
+        "span": [
+          469,
+          926
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Compute a single reference date from existing data",
+      "text": "Find the latest date from all non-null, non-empty date values in energy_data.timestamp, print_jobs.job_date, maintenance_logs.maintenance_date, consumables.last_replacement_date, and printers.installation_date. If no such date exists, use 1970-01-01. All later relative date calculations use this reference date.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(activity_date), DATE '') INTO v_reference_date FROM ( SELECT e.\"timestamp\"::date AS activity_date FROM \"energy_data\" e WHERE e.\"timestamp\" IS NOT NULL UNION ALL SELECT pj.\"job_date"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Determine final low-toner threshold from fuzzy membership",
+      "text": "From the fuzzy_membership table, take the largest threshold_value where variable_name is exactly 'toner_level' and membership_level is exactly 'low'. If no such non-null value exists, keep the already normalized low-toner threshold. Then apply the range check: if the result is zero or negative or greater than 100, replace it with 20.0.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(\"threshold_value\")::real, v_low_toner_threshold) INTO v_low_toner_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = '' AND \"membership_level\" = '';\nIF v_low_toner_threshold"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Insert missing carbon emission records for all printers",
+      "text": "For every printer that does not already have a carbon_emissions row with the same id, insert a new carbon_emissions row with id equal to the printer_id, emission_factor 0.5, and annual_emissions_tonnes 0.0.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT p.\"printer_id\", 0.5, 0.0 FROM \"printers\" p WHERE NOT EXISTS ( SELECT 1 FROM \"carbon_emissions\" ce WHERE ce.\"i",
+        "span": [
+          2183,
+          2405
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Delete orphan carbon emission records above ceiling",
+      "text": "Delete carbon_emissions rows where the emission_factor is strictly greater than the normalized emission ceiling and there is no printer with that id. Existing printer carbon records are never deleted by this rule.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"carbon_emissions\" ce WHERE ce.\"emission_factor\" > v_emission_ceiling::numeric AND NOT EXISTS ( SELECT 1 FROM \"printers\" p WHERE p.\"printer_id\" = ce.\"id\" );",
+        "span": [
+          2406,
+          2574
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Parse consumable capacity and default to 250 pages",
+      "text": "If the capacity string is null or empty, treat it as 0 pages. Otherwise remove all non-digit characters. If no digits remain, treat as 0. If the resulting integer is zero or negative, use 250 pages.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.capacity IS NULL OR rec.capacity = '' THEN v_capacity_pages := 0; ELSE v_capacity_text := REGEXP_REPLACE(rec.capacity, '', '', ''); IF v_capacity_text = '' THEN v_capacity_pages := 0; ELSE v_ca"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Compute equivalent pages, consumption percent, and updated level",
+      "text": "Equivalent pages is total pages plus twice the color pages. Consumption percent is equivalent pages divided by capacity pages multiplied by 100. The updated consumable level is the larger of 0.0 and the current level minus consumption percent. If current level is null, treat it as 0.0.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_equivalent_pages := rec.total_pages::real + (rec.color_pages::real * 2.0::real);\nv_consumption_percent := (v_equivalent_pages / v_capacity_pages::real) * 100.0::real;\nv_updated_level := GREATEST(0.0",
+        "span": [
+          4884,
+          5141
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Calculate and clamp efficiency score",
+      "text": "The raw efficiency score is 2.0 times the average energy saved, plus 0.5 times the updated level, minus 0.3 times the maintenance count, minus 0.001 times the printer power consumption, plus 0.1 times the duplex pages. Clamp the result to the range 0.0 to 100.0; values below 0 become 0, above 100 become 100. If any term is null, treat it as 0 before clamping.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_efficiency_score := (rec.avg_energy_saved::real * 2.0::real) + (v_updated_level * 0.5::real) - (rec.maintenance_count::real * 0.3::real) - (rec.power_consumption::real * 0.001::real) + (rec.duplex_p",
+        "span": [
+          5142,
+          5449
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Update consumable and optionally set next replacement date",
+      "text": "Set the consumable's current level to the computed updated level. If the updated level is strictly less than the final low-toner threshold, also set the next replacement date to the reference date plus 14 days (formatted as YYYY-MM-DD). Otherwise leave the next replacement date unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"consumables\" SET \"current_level\" = v_updated_level, \"next_replacement_date\" = CASE WHEN v_updated_level < v_low_toner_threshold THEN TO_CHAR(v_reference_date + INTERVAL '', '') ELSE \"next_repl"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_printer",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable consumables , columns = [ consumable_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , type ( text | values : Toner , Toner , Ink ) , model ( character varying | values : HP 414A , Canon 057H , Epson 212 ) , capacity ( character varying | values : 5000 pages , 6000 pages , 3000 pages ) , current_level ( numeric | values : 80.0 , 70.0 , 60.0 ) , last_replacement_date ( character varying | values : 2023-01-15 , 2023-02-20 , 2023-03-10 ) , next_replacement_date ( character varying | values : 2023-07-15 , 2023-08-20 , 2023-09-10 ) , cost ( numeric | values : 100.0 , 120.0 , 80.0 ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable fuzzy_membership , columns = [ id ( integer | primary key ) , variable_name ( character varying ) , membership_level ( character varying ) , threshold_value ( numeric ) ]\ntable maintenance_logs , columns = [ maintenance_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , maintenance_date ( character varying | values : 2023-02-01 , 2023-03-05 , 2023-04-10 ) , maintenance_type ( text | values : Routine , Repair , Upgrade ) , description ( character varying | values : Routine inspection and cleaning , Replaced faulty toner cartridge , Upgraded firmware to latest version ) , cost ( numeric | values : 50.0 , 100.0 , 80.0 ) , technician ( character varying | values : John Smith , Jane Doe , Mike Johnson ) , next_maintenance_date ( character varying | values : 2024-02-01 , 2024-03-05 , 2024-04-10 ) ]\ntable manufacturers , columns = [ manufacturer_id ( integer | primary key | values : 1 , 2 , 3 ) , name ( character varying | values : HP , Canon , Epson ) , country ( character varying | values : USA , Japan , Japan ) , founded_year ( integer | values : 1939 , 1937 , 1942 ) , revenue ( numeric | values : 50000000000.0 , 30000000000.0 , 10000000000.0 ) , employee_count ( integer | values : 55000 , 200000 , 80000 ) , market_cap ( numeric | values : 400000000000.0 , 300000000000.0 , 100000000000.0 ) , production_volume_total ( integer | values : 10000000 , 8000000 , 5000000 ) , r&d_spending ( numeric | values : 2000000000.0 , 1500000000.0 , 800000000.0 ) , profit_margin ( numeric | values : 10.0 , 8.0 , 6.0 ) , website ( character varying | values : https://www.hp.com , https://www.canon.com , https://www.epson.com ) , headquarters ( character varying | values : Palo Alto, USA , Tokyo, Japan , Suwa, Japan ) ]\ntable print_jobs , columns = [ job_id ( integer | primary key | values : 1 , 2 , 3 ) , printer_id ( integer | values : 1 , 2 , 3 ) , user_id ( integer | values : 1 , 2 , 3 ) , job_date ( character varying | values : 2023-01-16 10:00:00 , 2023-02-21 11:00:00 , 2023-03-11 12:00:00 ) , document_name ( character varying | values : Quarterly Report.pdf , Employee Handbook.docx , Financial Statement.xlsx ) , page_count ( integer | values : 50 , 100 , 30 ) , color_usage ( text | values : Color , Monochrome , Color ) , paper_size ( character varying | values : A4 , Letter , A4 ) , duplex ( smallint | values : 1 , 0 , 1 ) , status ( text | values : Completed , Completed , Pending ) ]\ntable printers , columns = [ printer_id ( integer | primary key | values : 1 , 2 , 3 ) , manufacturer_id ( integer | values : 1 , 2 , 3 ) , model ( character varying | values : HP LaserJet Pro MFP M428fdw , Canon imageCLASS MF644Cdw , Epson WorkForce Pro WF-4740 ) , year ( integer | values : 2023 , 2023 , 2023 ) , type ( text | values : Laser , Laser , Inkjet ) , color_support ( text | values : Color , Color , Color ) , max_resolution ( character varying | values : 1200x1200 dpi , 1200x1200 dpi , 4800x1200 dpi ) , print_speed ( character varying | values : 30 ppm , 28 ppm , 25 ppm ) , paper_size_support ( character varying | values : A4, Letter , A4, Letter , A4, Letter ) , tray_capacity ( integer | values : 250 , 300 , 150 ) , weight ( numeric | values : 25.0 , 28.0 , 20.0 ) , power_consumption ( numeric | values : 500.0 , 550.0 , 400.0 ) , installation_date ( character varying | values : 2023-01-15 , 2023-02-20 , 2023-03-10 ) , location ( character varying | values : Office A , Office B , Office C ) , ip_address ( character varying | values : 192.168.1.101 , 192.168.1.102 , 192.168.1.103 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_energy_target real, para_low_toner_threshold real, para_emission_ceiling real ) LANGUAGE plpgsql AS $$ DECLARE rec RECORD; v_capacity_text text; v_low_toner_threshold real; v_energy_target real; v_emission_ceiling real; v_capacity_pages integer := 0; v_equivalent_pages real := 0; v_consumption_percent real := 0; v_updated_level real := 0; v_efficiency_score real := 0; v_low_toner_count integer := 0; v_reference_date date; BEGIN v_energy_target := COALESCE(para_energy_target, 50.0::real); v_low_toner_threshold := COALESCE(para_low_toner_threshold, 20.0::real); v_emission_ceiling := COALESCE(para_emission_ceiling, 1000.0::real); IF v_energy_target <= 0 THEN v_energy_target := 50.0::real; END IF; IF v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100 THEN v_low_toner_threshold := 20.0::real; END IF; IF v_emission_ceiling <= 0 THEN v_emission_ceiling := 1000.0::real; END IF; SELECT COALESCE(MAX(activity_date), DATE '1970-01-01') INTO v_reference_date FROM ( SELECT e.\"timestamp\"::date AS activity_date FROM \"energy_data\" e WHERE e.\"timestamp\" IS NOT NULL UNION ALL SELECT pj.\"job_date\"::timestamp::date AS activity_date FROM \"print_jobs\" pj WHERE pj.\"job_date\" IS NOT NULL AND pj.\"job_date\" <> '' UNION ALL SELECT ml.\"maintenance_date\"::date AS activity_date FROM \"maintenance_logs\" ml WHERE ml.\"maintenance_date\" IS NOT NULL AND ml.\"maintenance_date\" <> '' UNION ALL SELECT c.\"last_replacement_date\"::date AS activity_date FROM \"consumables\" c WHERE c.\"last_replacement_date\" IS NOT NULL AND c.\"last_replacement_date\" <> '' UNION ALL SELECT p.\"installation_date\"::date AS activity_date FROM \"printers\" p WHERE p.\"installation_date\" IS NOT NULL AND p.\"installation_date\" <> '' ) activity_sources; SELECT COALESCE(MAX(\"threshold_value\")::real, v_low_toner_threshold) INTO v_low_toner_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = 'toner_level' AND \"membership_level\" = 'low'; IF v_low_toner_threshold <= 0 OR v_low_toner_threshold > 100 THEN v_low_toner_threshold := 20.0::real; END IF; DELETE FROM \"energy_data\" WHERE \"timestamp\" < v_reference_date - INTERVAL '180 days' AND \"energy_saved\" < v_energy_target::numeric; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT p.\"printer_id\", 0.5, 0.0 FROM \"printers\" p WHERE NOT EXISTS ( SELECT 1 FROM \"carbon_emissions\" ce WHERE ce.\"id\" = p.\"printer_id\" ); DELETE FROM \"carbon_emissions\" ce WHERE ce.\"emission_factor\" > v_emission_ceiling::numeric AND NOT EXISTS ( SELECT 1 FROM \"printers\" p WHERE p.\"printer_id\" = ce.\"id\" ); FOR rec IN SELECT p.\"printer_id\" AS printer_id, p.\"type\" AS printer_type, p.\"power_consumption\" AS power_consumption, m.\"name\" AS manufacturer_name, c.\"consumable_id\" AS consumable_id, c.\"capacity\" AS capacity, c.\"current_level\" AS current_level, c.\"cost\" AS consumable_cost, (SELECT COALESCE(AVG(e.\"energy_saved\"), 0) FROM \"energy_data\" e WHERE e.\"device_id\" = p.\"printer_id\" AND e.\"timestamp\" >= COALESCE(NULLIF(c.\"last_replacement_date\", ''), '1970-01-01')::timestamp ) AS avg_energy_saved, (SELECT COUNT(*) FROM \"maintenance_logs\" ml WHERE ml.\"printer_id\" = p.\"printer_id\" AND ml.\"maintenance_date\" IS NOT NULL AND ml.\"maintenance_date\" <> '' AND ml.\"maintenance_date\"::timestamp >= COALESCE(NULLIF(c.\"last_replacement_date\", ''), '1970-01-01')::timestamp ) AS maintenance_count, (SELECT COALESCE(SUM(j.\"page_count\"), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"status\" = 'Completed' AND j.\"job_date\" IS NOT NULL AND j.\"job_date\" <> '' AND j.\"job_date\"::timestamp >= COALESCE(NULLIF(c.\"last_replacement_date\", ''), '1970-01-01')::timestamp ) AS total_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"color_usage\" = 'Color' AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" IS NOT NULL AND j.\"job_date\" <> '' AND j.\"job_date\"::timestamp >= COALESCE(NULLIF(c.\"last_replacement_date\", ''), '1970-01-01')::timestamp ) AS color_pages, (SELECT COALESCE(SUM(CASE WHEN j.\"duplex\" = 1 AND j.\"status\" = 'Completed' THEN j.\"page_count\" ELSE 0 END), 0) FROM \"print_jobs\" j WHERE j.\"printer_id\" = p.\"printer_id\" AND j.\"job_date\" IS NOT NULL AND j.\"job_date\" <> '' AND j.\"job_date\"::timestamp >= COALESCE(NULLIF(c.\"last_replacement_date\", ''), '1970-01-01')::timestamp ) AS duplex_pages FROM \"printers\" p JOIN \"manufacturers\" m ON m.\"manufacturer_id\" = p.\"manufacturer_id\" JOIN \"consumables\" c ON c.\"printer_id\" = p.\"printer_id\" ORDER BY p.\"printer_id\", c.\"consumable_id\" LOOP IF rec.capacity IS NULL OR rec.capacity = '' THEN v_capacity_pages := 0; ELSE v_capacity_text := REGEXP_REPLACE(rec.capacity, '[^0-9]', '', 'g'); IF v_capacity_text = '' THEN v_capacity_pages := 0; ELSE v_capacity_pages := CAST(v_capacity_text AS integer); END IF; END IF; IF v_capacity_pages <= 0 THEN v_capacity_pages := 250; END IF; v_equivalent_pages := rec.total_pages::real + (rec.color_pages::real * 2.0::real); v_consumption_percent := (v_equivalent_pages / v_capacity_pages::real) * 100.0::real; v_updated_level := GREATEST(0.0::real, rec.current_level::real - v_consumption_percent); v_efficiency_score := (rec.avg_energy_saved::real * 2.0::real) + (v_updated_level * 0.5::real) - (rec.maintenance_count::real * 0.3::real) - (rec.power_consumption::real * 0.001::real) + (rec.duplex_pages::real * 0.1::real); v_efficiency_score := GREATEST(0.0::real, LEAST(100.0::real, v_efficiency_score)); UPDATE \"consumables\" SET \"current_level\" = v_updated_level, \"next_replacement_date\" = CASE WHEN v_updated_level < v_low_toner_threshold THEN TO_CHAR(v_reference_date + INTERVAL '14 days', 'YYYY-MM-DD') ELSE \"next_replacement_date\" END WHERE \"consumable_id\" = rec.consumable_id; IF v_updated_level < v_low_toner_threshold THEN INSERT INTO \"maintenance_logs\" ( \"maintenance_id\", \"printer_id\", \"maintenance_date\", \"maintenance_type\", \"description\", \"cost\", \"technician\", \"next_maintenance_date\" ) VALUES ( (SELECT COALESCE(MAX(\"maintenance_id\"), 0) + 1 FROM \"maintenance_logs\"), rec.printer_id, TO_CHAR(v_reference_date::timestamp, 'YYYY-MM-DD'), 'Repair', 'Low toner replacement recommended for ' || rec.manufacturer_name || ' ' || rec.printer_type, GREATEST(rec.consumable_cost * 0.25, 50.0), 'Auto Dispatch', TO_CHAR(v_reference_date + INTERVAL '2 days', 'YYYY-MM-DD') ); v_low_toner_count := v_low_toner_count + 1; ELSE UPDATE \"maintenance_logs\" SET \"next_maintenance_date\" = TO_CHAR(v_reference_date + INTERVAL '90 days', 'YYYY-MM-DD') WHERE \"printer_id\" = rec.printer_id AND \"maintenance_type\" = 'Routine'; END IF; UPDATE \"carbon_emissions\" ce SET \"emission_factor\" = 1.0::real - (v_efficiency_score / 100.0::real), \"annual_emissions_tonnes\" = LEAST( v_emission_ceiling::numeric, GREATEST(0.0, (rec.power_consumption * 0.00045) - (rec.avg_energy_saved * 0.00002)) ) WHERE ce.\"id\" = rec.printer_id; END LOOP; UPDATE \"print_jobs\" SET \"status\" = 'Archived' WHERE \"status\" = 'Completed' AND \"job_date\" IS NOT NULL AND \"job_date\" <> '' AND \"job_date\"::timestamp < v_reference_date - INTERVAL '365 days'; IF v_low_toner_count > 0 THEN RAISE NOTICE 'Fleet analysis completed: % printer(s) flagged for low toner maintenance.', v_low_toner_count; ELSE RAISE NOTICE 'Fleet analysis completed: no low toner alerts.'; END IF; END; $$;",
+  "calls": [
+    "CALL sp(NULL, NULL, NULL);",
+    "CALL sp(50.0, 100.0, 0.1);",
+    "CALL sp(-5.0, -1.0, -10.0);",
+    "CALL sp(50.0, 60.0, 1000.0);",
+    "CALL sp(50.0, 60.0, 1000.0);",
+    "CALL sp(50.0, 60.0, 1000.0);",
+    "CALL sp(50.0, 60.0, 1000.0);",
+    "CALL sp(50.0, 101.0, 1000.0);"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-b3",
+    "single_task": "postgres_b3_173",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 7113,
+      "error.txt": 7,
+      "observed_behaviour.md": 249
+    },
+    "prompt_chars": {
+      "singleturn": 13929,
+      "multiturn": 13929
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N4: the text names '180 days', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N7: the text is 541 characters, over 400 -- it states more than one thing",
+        "N12: the text is 602 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

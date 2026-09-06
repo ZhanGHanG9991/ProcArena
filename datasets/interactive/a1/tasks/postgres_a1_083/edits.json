@@ -1,0 +1,87 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 6652,
+          "end": 7227,
+          "original": "If the updated level is exactly 0.0, print jobs for the same printer move to job state exactly 'Blocked - Consumable Empty' when their prior job state is exactly 'Pending', their job date text is not null and not empty, and their job date text converted to a date-time is greater than or equal to the supply last-replacement text converted to a date-time. For this blocking rule only, a null or empty supply last-replacement text is replaced by 1970-01-01 before conversion. The comparison is inclusive. If the updated level is not exactly 0.0, do not change print jobs here.",
+          "replacement": "For the same printer, an empty evaluated supply is incompatible with actionable pending print jobs within that supply's service interval: when the updated level is exactly 0.0, every such job is in the consumable-empty blocked state; when the updated level is not exactly 0.0, this rule leaves print-job states unchanged.",
+          "result_start": 6652,
+          "result_end": 6973
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 373,
+          "end": 1216,
+          "original": "Only read or change these business data items: carbon-emission records' record number, carbon factor, and yearly carbon tonnes; supply items' supply number, attached printer number, page-yield text, current percentage, last replacement date text, purchase amount, and next replacement date text; energy readings' device/printer number, saved-energy number, and date-time; fuzzy setting rows' variable label, membership label, and threshold number; maintenance logs' log number, printer number, maintenance date text, maintenance kind, note, charge, assigned person, and next maintenance date text; makers' maker number and display label; print jobs' printer number, job date text, job state, page total, colour marker, and two-sided flag; printer records' printer number, maker number, printer kind, and power draw. Do not touch anything else.",
+          "replacement": "Apply the Argosy Boundary to all business data reads and changes. Do not touch anything outside it.",
+          "result_start": 373,
+          "result_end": 472
+        },
+        {
+          "surface": "prompt",
+          "start": 5489,
+          "end": 5797,
+          "original": "For the page-yield text, if it is null or exactly the empty string, treat the parsed yield as 0. Otherwise remove every character except digits 0 through 9. If no digits remain, treat it as 0; otherwise convert the remaining digits to an integer. If the resulting integer is less than or equal to 0, use 250.",
+          "replacement": "For the page-yield text, determine the parsed yield under the Bluecap Protocol.",
+          "result_start": 4745,
+          "result_end": 4824
+        },
+        {
+          "surface": "prompt",
+          "start": 9908,
+          "end": 10251,
+          "original": "All text literals and comparisons are exact, with no trimming. Do not add custom exception handling. Do not repair or ignore invalid non-empty day/date-time strings, failed numeric or integer conversions, duplicate-number errors, nullability errors, or any other PostgreSQL error; let PostgreSQL raise them normally, with no compensating work.",
+          "replacement": "Apply the Glassrail Discipline to text handling and PostgreSQL error behavior throughout.",
+          "result_start": 8935,
+          "result_end": 9024
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 474,
+          "end": 964,
+          "original": "Before any change, choose one analysis day. Use the latest day available from: non-null energy reading date-times converted to days; non-null and non-empty maintenance date text converted to days; non-null and non-empty supply last-replacement text converted to days; and non-null and non-empty print-job date text converted first to a date-time and then to a day. If none exists, use 2023-01-01. Every relative day in the procedure must come from this analysis day, never the server clock.",
+          "replacement": "Before any change, choose one analysis day. Use the latest day available from: non-null energy reading date-times converted to days; non-null and non-empty maintenance date text converted to days; non-null and non-empty supply last-replacement text converted to days; and non-null and non-empty print-job date text converted first to a date-time and then to a day. If none exists, use the default day. Every relative day in the procedure must come from this analysis day, never the server clock.",
+          "result_start": 474,
+          "result_end": 969
+        },
+        {
+          "surface": "prompt",
+          "start": 8586,
+          "end": 8933,
+          "original": "After all frozen rows are handled, emit one PostgreSQL notice. If the low-toner alert counter is greater than 0, the notice is 'Fleet analysis completed: % printer(s) flagged for low toner maintenance.' with the percent placeholder filled by the counter. If the counter is 0, the notice is exactly 'Fleet analysis completed: no low toner alerts.'.",
+          "replacement": "After all frozen rows are handled, emit one PostgreSQL notice. If the low-toner alert counter is greater than 0, the notice is 'Fleet analysis completed: % printer(s) flagged for low toner maintenance.' with the percent placeholder filled by the counter. If the counter is 0, emit the no-alert completion notice.",
+          "result_start": 8591,
+          "result_end": 8903
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 8994,
+          "end": 8994,
+          "original": "",
+          "replacement": "\n\nEquivalent pages are total pages plus 3.0 times colour pages.",
+          "result_start": 8994,
+          "result_end": 9057
+        }
+      ]
+    }
+  ]
+}

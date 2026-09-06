@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1499,
+          "end": 1977,
+          "original": "Set the annual emissions value used by the existing insert. If the already sampled distinct-day count is strictly greater than 0, use the already sampled total energy from before any scaling, divided by that day count, times 365.0, times 0.000233. If the day count is 0, use the unit’s rated power as it was when this unit was first read, before any increase: divide by 1000.0, multiply by 1000.0, then by 0.000233; if that starting rating was null, the emissions value is null.",
+          "replacement": "Set the annual emissions value used by the existing insert. If the already sampled distinct-day count is strictly greater than 0, use the already sampled total energy from before any scaling, divided by that day count, annualized over a standard year, times 0.000233. If the day count is 0, use the unit’s rated power as it was when this unit was first read, before any increase: divide by 1000.0, multiply by 1000.0, then by 0.000233; if that starting rating was null, the emissions value is null.",
+          "result_start": 1499,
+          "result_end": 1997
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1064,
+          "end": 1497,
+          "original": "If the already computed capacity ratio is below 0.85, the unit’s rated power is increased by the lower of 1.5 and 1.0 plus 1.0 minus that ratio. Null rated power stays null. The per-entry logged power cap must use the rated power after that possible increase: logged power greater than the current rating ends up equal to the rating; equal, lower, or null logged power is left alone, and no cap happens if the current rating is null.",
+          "replacement": "For the unit currently being handled, maintain capacity consistency: the unit’s rated power is the authoritative ceiling for per-entry logged power after the bounded capacity-shortfall correction, and a null rated power imposes no ceiling.",
+          "result_start": 1064,
+          "result_end": 1303
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 516,
+          "end": 1062,
+          "original": "Thermostat changes only apply for the exact case-sensitive mode texts. For 'Heating', when the sampled average outdoor temperature is known and below 15.0, matching entries’ thermostat setting ends up 1.0 higher but not above 28.0; an entry whose setting was null ends at 28.0. For 'Cooling', when the sampled average thermostat setting and indoor temperature are both known and the indoor average is more than 2.0 above that setting average, matching entries’ thermostat setting ends up 1.0 lower but not below 18.0; a null setting ends at 18.0.",
+          "replacement": "Thermostat changes follow the Alder dial rule for matching entries.",
+          "result_start": 516,
+          "result_end": 583
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 252,
+          "end": 514,
+          "original": "In that gap, for the unit currently being handled, use the same consumption-entry matching rule as the existing usage-scaling line. If the sampled average humidity is known and is over 60.0, those entries’ fan setting ends up as 'High'; otherwise leave it alone.",
+          "replacement": "In that gap, for the unit currently being handled, use the same consumption-entry matching rule as the existing usage-scaling line. If the sampled average humidity is known and is over the cutoff, those entries’ fan setting ends up as 'High'; otherwise leave it alone.",
+          "result_start": 252,
+          "result_end": 520
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 177,
+          "end": 181,
+          "original": "mode",
+          "replacement": "operating_state",
+          "result_start": 177,
+          "result_end": 192
+        }
+      ]
+    }
+  ]
+}

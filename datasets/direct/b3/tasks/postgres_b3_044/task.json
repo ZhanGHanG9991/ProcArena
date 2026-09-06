@@ -1,0 +1,293 @@
+{
+ "task_id": "postgres_b3_044",
+ "scenario": "b3",
+ "dialect": "postgres",
+ "singleturn_prompt": "Implement a PostgreSQL PL/pgSQL stored procedure with this exact signature:\n\nsp(para_gender text, para_id integer, para_architect_id integer, para_type text, para_length_meters real)\n\nParameters: para_gender is the value to write to architect.gender; para_id and para_architect_id bound the mill.id range, with para_architect_id also used to match bridge.architect_id; para_type is the mill.type value to apply; para_length_meters is the bridge length value.\n\nThe procedure should update every architect row to the requested gender, then walk the mill rows whose id falls between para_id and para_architect_id without imposing an order. For each such mill row, use its architect_id to decide what happens: rows with an architect_id get their own type changed to para_type, while rows without one cause a new bridge row to be inserted with length_meters set to para_length_meters.\n\nAfter finishing that row-by-row mill processing and closing the cursor, update bridge rows for the requested architect_id: first set length_meters to para_length_meters, then in a separate update set length_feet to para_length_meters * 3.28084.\n\nDo not add custom exception handling or explicit commits or rollbacks; let PostgreSQL errors propagate normally.",
+ "materials": [
+  {
+   "file": "buggy_procedure.sql",
+   "kind": "defective procedure"
+  },
+  {
+   "file": "error.txt",
+   "kind": "server diagnostic"
+  },
+  {
+   "file": "observed_behaviour.md",
+   "kind": "bug report"
+  }
+ ],
+ "db_context": {
+  "database": "architecture",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable architect , columns = [ id ( text | primary key | values : 2 , 2 ) , name ( text | values : Frank Lloyd Wright , Frank Gehry ) , nationality ( text | values : Canadian , Canadian ) , gender ( text | values : male , male ) ]\ntable bridge , columns = [ architect_id ( integer | primary key | values : 2 , 2 ) , id ( integer | values : 5 , 2 ) , name ( text | values : Rainbow Bridge , Gaotun Natural Bridge ) , location ( text | values : Xinjiang , China , Guangxi , China ) , length_meters ( real | values : 69.0 , 88.0 ) , length_feet ( real | values : 212.0 , 212.0 ) ]\ntable mill , columns = [ architect_id ( integer | primary key | values : 1 , 2 ) , id ( integer | values : 5 , 5 ) , location ( text | values : Coswarem , Fexhe-le-haut-Clocher ) , name ( text | values : Moulin de Fexhe , Le Vieux Molen ) , type ( text | values : Grondzeiler , Grondzeiler ) , built_year ( integer | values : 1850 , 1890 ) , notes ( text | values : Molenechos (Dutch) , Molenechos (Dutch) ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "diff",
+  "checks": [
+   "ex"
+  ],
+  "against": "buggy_procedure.sql"
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_gender text, para_id integer, para_architect_id integer, para_type text, para_length_meters real)\nLANGUAGE plpgsql\nAS $$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"mill\" WHERE \"id\" BETWEEN para_id AND para_architect_id;\n    rec RECORD;\nBEGIN\n    UPDATE \"architect\" SET \"gender\" = para_gender;\n\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        IF rec.\"architect_id\" IS NOT NULL THEN\n            UPDATE \"mill\" SET \"type\" = para_type WHERE CURRENT OF ref_cursor;\n        ELSE\n            INSERT INTO \"bridge\" (\"length_meters\") VALUES (para_length_meters);\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    UPDATE \"bridge\"\n    SET \"length_meters\" = para_length_meters\n    WHERE \"architect_id\" = para_architect_id;\n\n    UPDATE \"bridge\"\n    SET \"length_feet\" = para_length_meters * 3.28084::real\n    WHERE \"architect_id\" = para_architect_id;\nEND;\n$$;",
+ "calls": [
+  "CALL sp('female', 5, 5, 'Beltmolen', 123.4::real);",
+  "CALL sp('male', 6, 2, 'Post mill', 100.0::real);",
+  "CALL sp('female', 1, 5, 'Smock mill', 70.0::real);",
+  "CALL sp('male', 5, 2, 'Ignored type', 0.0::real);",
+  "CALL sp('female', 5, 5, NULL::text, 10.0::real);"
+ ],
+ "single_turn": {
+  "recipe": "b3",
+  "base_run": "r2-base-b3",
+  "base_task": "postgres_b3_044",
+  "identity": {
+   "check": "unmutate",
+   "passed": true,
+   "syntax_mutations": 12,
+   "semantic_mutations": 3,
+   "create_rejected": true,
+   "diverges_at_call": 1
+  },
+  "hidden": {
+   "mutations": [
+    {
+     "start": 919,
+     "end": 936,
+     "original": "para_architect_id",
+     "replacement": "para_gender",
+     "surface": "",
+     "result_start": 803,
+     "result_end": 814,
+     "rule": "swap_parameter",
+     "family": "semantic"
+    },
+    {
+     "start": 460,
+     "end": 471,
+     "original": "IS NOT NULL",
+     "replacement": "IS NULL",
+     "surface": "",
+     "result_start": 460,
+     "result_end": 467,
+     "rule": "flip_null_test",
+     "family": "semantic"
+    },
+    {
+     "start": 699,
+     "end": 811,
+     "original": "\n\n    UPDATE \"bridge\"\n    SET \"length_meters\" = para_length_meters\n    WHERE \"architect_id\" = para_architect_id;",
+     "replacement": "",
+     "surface": "",
+     "result_start": 695,
+     "result_end": 695,
+     "rule": "drop_dml_statement",
+     "family": "semantic"
+    },
+    {
+     "start": 549,
+     "end": 550,
+     "original": ";",
+     "replacement": "",
+     "surface": "",
+     "result_start": 543,
+     "result_end": 543,
+     "rule": "drop_semicolon",
+     "family": "syntax"
+    },
+    {
+     "start": 260,
+     "end": 261,
+     "original": ";",
+     "replacement": ",",
+     "surface": "",
+     "result_start": 259,
+     "result_end": 260,
+     "rule": "replace_semicolon_with_comma",
+     "family": "syntax"
+    },
+    {
+     "start": 656,
+     "end": 658,
+     "original": "IF",
+     "replacement": "LOOP",
+     "surface": "",
+     "result_start": 644,
+     "result_end": 648,
+     "rule": "wrong_block_end",
+     "family": "syntax"
+    },
+    {
+     "start": 468,
+     "end": 472,
+     "original": "THEN",
+     "replacement": "",
+     "surface": "",
+     "result_start": 466,
+     "result_end": 466,
+     "rule": "drop_then",
+     "family": "syntax"
+    },
+    {
+     "start": 664,
+     "end": 672,
+     "original": "END LOOP",
+     "replacement": "",
+     "surface": "",
+     "result_start": 654,
+     "result_end": 654,
+     "rule": "drop_end_loop",
+     "family": "syntax"
+    },
+    {
+     "start": 613,
+     "end": 614,
+     "original": ")",
+     "replacement": "",
+     "surface": "",
+     "result_start": 605,
+     "result_end": 605,
+     "rule": "drop_close_paren",
+     "family": "syntax"
+    },
+    {
+     "start": 361,
+     "end": 365,
+     "original": "LOOP",
+     "replacement": "",
+     "surface": "",
+     "result_start": 364,
+     "result_end": 364,
+     "rule": "drop_loop",
+     "family": "syntax"
+    },
+    {
+     "start": 212,
+     "end": 217,
+     "original": "WHERE",
+     "replacement": "WHRE",
+     "surface": "",
+     "result_start": 212,
+     "result_end": 216,
+     "rule": "misspell_keyword",
+     "family": "syntax"
+    },
+    {
+     "start": 458,
+     "end": 459,
+     "original": "\"",
+     "replacement": "",
+     "surface": "",
+     "result_start": 457,
+     "result_end": 457,
+     "rule": "unterminated_identifier",
+     "family": "syntax"
+    },
+    {
+     "start": 652,
+     "end": 655,
+     "original": "END",
+     "replacement": "",
+     "surface": "",
+     "result_start": 643,
+     "result_end": 643,
+     "rule": "drop_end",
+     "family": "syntax"
+    },
+    {
+     "start": 307,
+     "end": 310,
+     "original": "SET",
+     "replacement": "SET SET",
+     "surface": "",
+     "result_start": 306,
+     "result_end": 313,
+     "rule": "duplicate_keyword",
+     "family": "syntax"
+    },
+    {
+     "start": 597,
+     "end": 598,
+     "original": "(",
+     "replacement": "",
+     "surface": "",
+     "result_start": 590,
+     "result_end": 590,
+     "rule": "drop_open_paren",
+     "family": "syntax"
+    }
+   ],
+   "reference_diff": {
+    "edits": [
+     {
+      "line": 5,
+      "old": "    ref_cursor CURSOR FOR SELECT * FROM \"mill\" WHRE \"id\" BETWEEN para_id AND para_architect_id,",
+      "new": "    ref_cursor CURSOR FOR SELECT * FROM \"mill\" WHERE \"id\" BETWEEN para_id AND para_architect_id;"
+     },
+     {
+      "line": 8,
+      "old": "    UPDATE \"architect\" SET SET \"gender\" = para_gender;",
+      "new": "    UPDATE \"architect\" SET \"gender\" = para_gender;"
+     },
+     {
+      "line": 11,
+      "old": "    ",
+      "new": "    LOOP"
+     },
+     {
+      "line": 14,
+      "old": "        IF rec.\"architect_id IS NULL \n            UPDATE \"mill\" SET \"type\" = para_type WHERE CURRENT OF ref_cursor",
+      "new": "        IF rec.\"architect_id\" IS NOT NULL THEN\n            UPDATE \"mill\" SET \"type\" = para_type WHERE CURRENT OF ref_cursor;"
+     },
+     {
+      "line": 17,
+      "old": "            INSERT INTO \"bridge\" \"length_meters\" VALUES (para_length_meters);\n         LOOP;\n    ;",
+      "new": "            INSERT INTO \"bridge\" (\"length_meters\") VALUES (para_length_meters);\n        END IF;\n    END LOOP;"
+     },
+     {
+      "line": 23,
+      "old": "",
+      "new": "    SET \"length_meters\" = para_length_meters\n    WHERE \"architect_id\" = para_architect_id;\n\n    UPDATE \"bridge\""
+     },
+     {
+      "line": 24,
+      "old": "    WHERE \"architect_id\" = para_gender;",
+      "new": "    WHERE \"architect_id\" = para_architect_id;"
+     }
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "full"
+  },
+  "prompt_chars": {
+   "wellrounded": 2788,
+   "singleturn": 2788
+  },
+  "material_chars": {
+   "buggy_procedure.sql": 806,
+   "error.txt": 39,
+   "observed_behaviour.md": 397
+  },
+  "leakage": {
+   "gated": 8,
+   "enforced": true,
+   "prompt": [
+    "architect_id",
+    "length_feet",
+    "length_meters",
+    "para_architect_id",
+    "para_gender",
+    "para_id",
+    "para_length_meters",
+    "para_type"
+   ],
+   "materials": {
+    "observed_behaviour.md": []
+   }
+  }
+ }
+}

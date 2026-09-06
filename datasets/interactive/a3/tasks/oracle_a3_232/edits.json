@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1236,
+          "end": 1425,
+          "original": "5. For every event that has a stadium number but no stadium with that number is currently in the stadium list, clear the event's stadium number. Events with no stadium number are unchanged.",
+          "replacement": "5. For every event whose stadium number is an orphaned reference, clear the event's stadium number, under standard SQL foreign-key semantics.",
+          "result_start": 1236,
+          "result_end": 1377
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1079,
+          "end": 1234,
+          "original": "4. Remove every stadium whose capacity is strictly below argument 3. Stadiums with no capacity are kept. If argument 3 is missing, no stadiums are removed.",
+          "replacement": "4. At this point the stadium list is exactly the subset of its current stadiums whose capacity is not strictly below argument 3; a missing capacity is not below, and if argument 3 is missing no capacity is below.",
+          "result_start": 1079,
+          "result_end": 1291
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 264,
+          "end": 414,
+          "original": "Carry out these effects in the order shown, so later checks see the event, record, and stadium lists after earlier removals and updates have happened.",
+          "replacement": "Carry out these effects under redline cascade.",
+          "result_start": 264,
+          "result_end": 310
+        },
+        {
+          "surface": "prompt",
+          "start": 1523,
+          "end": 1647,
+          "original": "7. Remove every event that has no stadium number and is not referenced by any record still present after the removals above.",
+          "replacement": "7. Remove every event that is blue-dot.",
+          "result_start": 1419,
+          "result_end": 1458
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 312,
+          "end": 710,
+          "original": "1. If there is at least one event whose event number is argument 1, then every event whose event number is argument 1 or whose name equals the name of that event gets its stadium number set to twice argument 2. A missing name equals a missing name in this comparison. If there is no such event, add an event with event number argument 1 and stadium number argument 2; leave its name and year blank.",
+          "replacement": "1. If there is at least one event whose event number is argument 1, then every event matching that event gets its stadium number set to twice argument 2. A missing name equals a missing name in this comparison. If there is no such event, add an event with event number argument 1 and stadium number argument 2; leave its name and year blank.",
+          "result_start": 312,
+          "result_end": 653
+        },
+        {
+          "surface": "prompt",
+          "start": 1332,
+          "end": 1417,
+          "original": "6. Remove every record whose event number belongs to an event with no stadium number.",
+          "replacement": "6. Remove every record for an event that is not assigned to a stadium.",
+          "result_start": 1275,
+          "result_end": 1345
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1600,
+          "end": 1600,
+          "original": "",
+          "replacement": "\n\nRemove every record that has a zero swimmer number or whose swimmer number does not match a swimmer in the swimmer list.",
+          "result_start": 1600,
+          "result_end": 1722
+        }
+      ]
+    }
+  ]
+}

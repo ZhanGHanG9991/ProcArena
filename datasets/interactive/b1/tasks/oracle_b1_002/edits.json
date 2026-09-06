@@ -1,0 +1,96 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 370,
+          "end": 688,
+          "original": "When the first argument is at least 10 but below 25, a fetched player's residence is set to 'COMPLETED' only when the player's vote count is exactly 0; every other fetched player — including a player with a nonzero count below 50 and a player with a count of 50 or more — has that count added to the accumulated total.",
+          "replacement": "When the first argument is at least 10 but below 25, the player-loop outcome for a fetched player is governed solely by whether its vote count is exactly 0: exactly 0 selects the 'COMPLETED' residence outcome, and any other vote count selects the accumulation outcome, so the below-50/50-or-more boundary is irrelevant.",
+          "result_start": 370,
+          "result_end": 689
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 962,
+          "end": 1154,
+          "original": "When the first argument is at least 10 but below 25 and the accumulated total is greater than 100, any match-result row whose gold count is greater than 15 has its small-silver value set to 0.",
+          "replacement": "Under the cloverleaf suppression, any match-result row it catches has its small-silver value zeroed.",
+          "result_start": 962,
+          "result_end": 1062
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 690,
+          "end": 961,
+          "original": "When the first argument is 40 or more, each club selected in the club loop has its region set to 'MATCHED' if the club's name equals the second argument, and to 'UNMATCHED' otherwise, and each selected club with an even identifier still adds one to the accumulated total.",
+          "replacement": "When the first argument is 40 or more, each club selected in the club loop has its region set to 'MATCHED' if the club's name equals the second argument, and to 'UNMATCHED' otherwise, and some selected clubs still add one to the accumulated total.",
+          "result_start": 690,
+          "result_end": 937
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1063,
+          "end": 1212,
+          "original": "Finally, in the fallback case, players whose vote count is null have their rank set to 'INACTIVE' as well as having their residence set to 'DEFAULT'.",
+          "replacement": "Finally, in the fallback case, players whose vote count is null are updated, including having their residence set to 'DEFAULT'.",
+          "result_start": 1039,
+          "result_end": 1166
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 71,
+          "end": 77,
+          "original": "player",
+          "replacement": "candidate",
+          "result_start": 71,
+          "result_end": 80
+        },
+        {
+          "surface": "change_request.md",
+          "start": 317,
+          "end": 323,
+          "original": "player",
+          "replacement": "candidate",
+          "result_start": 320,
+          "result_end": 329
+        },
+        {
+          "surface": "change_request.md",
+          "start": 427,
+          "end": 433,
+          "original": "player",
+          "replacement": "candidate",
+          "result_start": 433,
+          "result_end": 442
+        },
+        {
+          "surface": "change_request.md",
+          "start": 461,
+          "end": 467,
+          "original": "player",
+          "replacement": "candidate",
+          "result_start": 470,
+          "result_end": 479
+        }
+      ]
+    }
+  ]
+}

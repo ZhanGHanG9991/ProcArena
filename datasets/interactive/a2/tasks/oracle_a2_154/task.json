@@ -1,0 +1,468 @@
+{
+  "task_id": "oracle_a2_154",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "multiturn_prompt": "Implement the stored procedure sp exactly as specified in the attached design document. It must be a PL/SQL procedure, not a function, with exactly four IN parameters in the order shown: sp(arg1 IN PLS_INTEGER, arg2 IN VARCHAR2, arg3 IN PLS_INTEGER, arg4 IN VARCHAR2). The first argument is the pet age used in the routine; the second is the pet type it operates on; the third is the student major; the fourth is the student first name. Follow the design document's processing steps and their required order so the resulting pet, student, and pet-ownership data matches what it specifies. Return only the complete stored procedure, with no extra commentary.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "In this rule, does “below” mean strictly less than, or less than or equal to?",
+      "aliases": [
+        "strict meaning of “below”",
+        "Is a weight equal to 15 below the threshold?",
+        "Does “below it” include the threshold or exclude it?"
+      ],
+      "answer": "“Below” means strictly less than: a value equal to the threshold is not below it.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Weight threshold",
+        "stage": "commonsense",
+        "span": [
+          1342,
+          1426
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Weight threshold** | 15; a weight is below it only when strictly less than 15. |",
+        "unit": "rule:Weight threshold",
+        "concept": "strict meaning of “below”"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Mercer step?",
+      "aliases": [
+        "Mercer step",
+        "What is a Mercer step?",
+        "What does the Mercer step compute?",
+        "How is the Initial age result calculated?"
+      ],
+      "answer": "The Mercer step is the Oracle ROUND of (the first argument plus 3), with no second argument.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Initial age result",
+        "stage": "jargon",
+        "span": [
+          1437,
+          1539
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Initial age result** | The Oracle ROUND of (the first argument plus 3), with no second argument. |",
+        "unit": "rule:Initial age result"
+      },
+      "retracted_claim": null,
+      "term": "Mercer step"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the Holt sentinel?",
+      "aliases": [
+        "Holt sentinel",
+        "What's a Holt sentinel?",
+        "What does Holt sentinel mean?",
+        "What is the value called the Holt sentinel?"
+      ],
+      "answer": "The Holt sentinel is the exact text `BAL`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "BAL city",
+        "stage": "jargon",
+        "span": [
+          1857,
+          1897
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **BAL city** | The exact text `BAL`. |",
+        "unit": "rule:BAL city"
+      },
+      "retracted_claim": null,
+      "term": "Holt sentinel"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "What is the Wexler fold?",
+      "aliases": [
+        "Wexler fold",
+        "What does the Wexler fold do?",
+        "How do you apply the Wexler fold?",
+        "What is a Wexler fold?"
+      ],
+      "answer": "The Wexler fold is the Oracle ROUND of (the Oracle TRUNC of the current running result value divided by 3), with no second argument; TRUNC truncates toward zero and ROUND rounds to an integer.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Final result",
+        "stage": "jargon",
+        "span": [
+          2284,
+          2481
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Final result** | The Oracle ROUND of (the Oracle TRUNC of the current running result value divided by 3), with no second argument; TRUNC truncates toward zero and ROUND rounds to an integer. |\n",
+        "unit": "rule:Final result"
+      },
+      "retracted_claim": null,
+      "term": "Wexler fold"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What is the Age action threshold?",
+      "aliases": [
+        "What value is the Age action threshold?",
+        "What number is the Age action threshold?"
+      ],
+      "answer": "The Age action threshold is 10.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Age action threshold",
+        "stage": "mask",
+        "span": [
+          1487,
+          1601
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Age action threshold** | 10; the condition is true only when the first argument is strictly greater than 10. |",
+        "unit": "rule:Age action threshold"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "By how much is the running result value increased for the Increased result?",
+      "aliases": [
+        "What is the increment in the Increased result calculation?",
+        "How much is added to the current running result value before rounding in Increased result?"
+      ],
+      "answer": "The current running result value is increased by 12 before the Oracle ROUND is applied.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Increased result",
+        "stage": "mask",
+        "span": [
+          2063,
+          2178
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Increased result** | The Oracle ROUND of (the current running result value plus 12), with no second argument. |",
+        "unit": "rule:Increased result"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "What is the literal Completion text?",
+      "aliases": [
+        "What exact string is assigned as Completion text?",
+        "What text is used for the running label at completion?"
+      ],
+      "answer": "The Completion text is `complete`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Completion text",
+        "stage": "mask",
+        "span": [
+          2179,
+          2231
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Completion text** | The exact text `complete`. |",
+        "unit": "rule:Completion text"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which table is meant by Pupil?",
+      "aliases": [
+        "Pupil",
+        "Is Pupil the Student table?",
+        "Could Pupil be an old name for Student?",
+        "Which existing schema object does Pupil refer to?"
+      ],
+      "answer": "No object named Pupil exists in the schema; the intended object is the Student table.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          79,
+          86
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Student",
+        "unit": "ref:Student",
+        "fake": "Pupil",
+        "occurrences": 21
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named Pupil; the real object is Student",
+          "value": "Student"
+        },
+        {
+          "where": "design_document.md: identifier references",
+          "text": "the document refers to Pupil",
+          "value": "Pupil"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Raise weights of pets of the selected type",
+      "text": "For every pet whose PetType equals the pet type argument, increase weight by 1. If, after that increase, the pet's weight is still below 15, increase that pet's weight by 1 more.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Pets\"\n    SET \"weight\" = \"weight\" + 1\n    WHERE \"PetType\" = para_PetType;\n        IF v_pet_weight < 15 THEN\n            UPDATE \"Pets\"\n            SET \"weight\" = \"weight\" + 1\n            WHERE "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Set selected pets' age to pet age plus three",
+      "text": "Every pet whose PetType equals the pet type argument has pet_age set to the rounded value of the pet age argument plus 3. This is the first pet_age assignment; a later pet_age assignment may change it again.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_num := ROUND(para_pet_age + 3);\n\n    UPDATE \"Pets\"\n    SET \"pet_age\" = result_num\n    WHERE \"PetType\" = para_PetType;",
+        "span": [
+          756,
+          880
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "First change of major for students with the given first name",
+      "text": "For students whose Fname equals the first name argument, set Major to the major argument plus the working value as it stands after any earlier conditional doubling.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\"\n    SET \"Major\" = para_Major + result_num\n    WHERE \"Fname\" = para_Fname;",
+        "span": [
+          1146,
+          1236
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete pets by age after reducing the working value",
+      "text": "Reduce the working value by 5, then delete every pet whose pet_age equals the pet age argument. This occurs before the later assignment of a new age to selected pets.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_num := ROUND(result_num - 5);\n\n    DELETE FROM \"Pets\"\n    WHERE \"pet_age\" = para_pet_age;",
+        "span": [
+          1242,
+          1338
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set first names of students in the target major",
+      "text": "For students whose Major equals the major argument, set Fname to the first name argument. This occurs before the later major update that targets the first name argument, so those students become subject to it.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\"\n    SET \"Fname\" = para_Fname || ''\n    WHERE \"Major\" = para_Major;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete students with major below the working threshold",
+      "text": "Increase the working value by 12, then delete every student whose Major is less than that increased working value.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "result_num := ROUND(result_num + 12);\n\n    DELETE FROM \"Student\"\n    WHERE \"Major\" < result_num;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Remove orphaned ownership rows after parent deletion",
+      "text": "Whenever a student or pet is removed, Has_Pet rows referencing that missing student or pet are also deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Has_Pet\" h\n    WHERE NOT EXISTS (\n        SELECT 1 FROM \"Student\" s\n        WHERE s.\"StuID\" = h.\"StuID\"\n    );\n\n    DELETE FROM \"Has_Pet\" h\n    WHERE NOT EXISTS (\n        SELECT 1 FROM \"P"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Set selected pets' age to the current working value",
+      "text": "After the student deletion and ownership cleanup, every pet whose PetType equals the pet type argument has pet_age set to the working value current at that point.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Pets\"\n    SET \"pet_age\" = result_num\n    WHERE \"PetType\" = para_PetType;",
+        "span": [
+          800,
+          880
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Second change of major for the given first name",
+      "text": "Replace the working value with the rounded result of truncating its current value divided by 3. Then, for students whose Fname equals the first name argument, set Major to that replaced working value.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_num := ROUND(TRUNC(result_num / 3));\n\n    UPDATE \"Student\"\n    SET \"Major\" = result_num\n    WHERE \"Fname\" = para_Fname;",
+        "span": [
+          1887,
+          2013
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Delete pets whose pet type is empty",
+      "text": "Delete every pet whose PetType is an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "label_text := '';\n\n    DELETE FROM \"Pets\"\n    WHERE \"PetType\" = label_text;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Final advisor increment for target major with empty city",
+      "text": "At the end, for students whose Major equals the major argument and whose city code is an empty string, add 1 to Advisor.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\"\n    SET \"Advisor\" = \"Advisor\" + CASE \"city_code\"\n                                    WHEN '' THEN 1\n                                    WHEN '' THEN 2\n                                "
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "pets_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Has_Pet , columns = [ StuID ( NUMBER | values : 1001 , 1002 ) , PetID ( NUMBER | values : 2001 , 2002 ) ]\ntable Pets , columns = [ PetID ( NUMBER | primary key | values : 2001 , 2002 ) , PetType ( VARCHAR2 | values : cat , dog ) , pet_age ( NUMBER | values : 3 , 2 ) , weight ( NUMBER | values : 12 , 13.4 ) ]\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1001 , 1002 ) , LName ( VARCHAR2 | values : Smith , Kim ) , Fname ( VARCHAR2 | values : Linda , Tracy ) , Age ( NUMBER | values : 18 , 19 ) , Sex ( VARCHAR2 | values : F ) , Major ( NUMBER | values : 600 ) , Advisor ( NUMBER | values : 1121 , 7712 ) , city_code ( VARCHAR2 | values : BAL , HKG ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp (\n    para_pet_age IN PLS_INTEGER,\n    para_PetType IN VARCHAR2,\n    para_Major IN PLS_INTEGER,\n    para_Fname IN VARCHAR2\n) IS\n    result_num PLS_INTEGER := 0;\n    label_text VARCHAR2(4000);\n    v_pet_weight NUMBER;\n    CURSOR c_pets IS\n        SELECT \"weight\"\n        FROM \"Pets\"\n        WHERE \"PetType\" = para_PetType\n        FOR UPDATE;\nBEGIN\n    UPDATE \"Pets\"\n    SET \"weight\" = \"weight\" + 1\n    WHERE \"PetType\" = para_PetType;\n\n    OPEN c_pets;\n    LOOP\n        FETCH c_pets INTO v_pet_weight;\n        EXIT WHEN c_pets%NOTFOUND;\n        IF v_pet_weight < 15 THEN\n            UPDATE \"Pets\"\n            SET \"weight\" = \"weight\" + 1\n            WHERE CURRENT OF c_pets;\n        END IF;\n    END LOOP;\n    CLOSE c_pets;\n\n    result_num := ROUND(para_pet_age + 3);\n\n    UPDATE \"Pets\"\n    SET \"pet_age\" = result_num\n    WHERE \"PetType\" = para_PetType;\n\n    IF para_pet_age > 10 THEN\n        result_num := ROUND(result_num * 2);\n\n        UPDATE \"Student\"\n        SET \"Advisor\" = para_Major + result_num\n        WHERE \"Major\" = para_Major\n          AND \"city_code\" = 'BAL';\n    END IF;\n\n    label_text := 'label';\n\n    UPDATE \"Student\"\n    SET \"Major\" = para_Major + result_num\n    WHERE \"Fname\" = para_Fname;\n\n    result_num := ROUND(result_num - 5);\n\n    DELETE FROM \"Pets\"\n    WHERE \"pet_age\" = para_pet_age;\n\n    UPDATE \"Pets\"\n    SET \"PetType\" = para_PetType || label_text\n    WHERE \"pet_age\" = para_pet_age;\n\n    result_num := ROUND(result_num + 12);\n\n    UPDATE \"Student\"\n    SET \"Fname\" = para_Fname || '_end'\n    WHERE \"Major\" = para_Major;\n\n    DELETE FROM \"Student\"\n    WHERE \"Major\" < result_num;\n\n    DELETE FROM \"Has_Pet\" h\n    WHERE NOT EXISTS (\n        SELECT 1 FROM \"Student\" s\n        WHERE s.\"StuID\" = h.\"StuID\"\n    );\n\n    label_text := 'complete';\n\n    UPDATE \"Pets\"\n    SET \"pet_age\" = result_num\n    WHERE \"PetType\" = para_PetType;\n\n    result_num := ROUND(TRUNC(result_num / 3));\n\n    UPDATE \"Student\"\n    SET \"Major\" = result_num\n    WHERE \"Fname\" = para_Fname;\n\n    DELETE FROM \"Pets\"\n    WHERE \"PetType\" = label_text;\n\n    DELETE FROM \"Has_Pet\" h\n    WHERE NOT EXISTS (\n        SELECT 1 FROM \"Pets\" p\n        WHERE p.\"PetID\" = h.\"PetID\"\n    );\n\n    UPDATE \"Student\"\n    SET \"Advisor\" = \"Advisor\" + CASE \"city_code\"\n                                    WHEN 'BAL' THEN 1\n                                    WHEN 'HKG' THEN 2\n                                 END\n    WHERE \"Major\" = para_Major\n      AND \"city_code\" IN ('BAL', 'HKG');\nEND sp;",
+  "calls": [
+    "CALL sp(11, 'dog', 600, 'Linda')",
+    "CALL sp(10, 'cat', 600, 'Linda_end')",
+    "CALL sp(NULL, 'cat', 600, 'Linda_end')",
+    "CALL sp(-3, 'dog', NULL, 'Linda_end')",
+    "CALL sp(-9, 'dog', 2, NULL)",
+    "CALL sp(10, 'bird', 600, '_end')",
+    "CALL sp(0, NULL, 6, '_end')"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-ora-a2",
+    "single_task": "oracle_a2_154",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 3,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 3,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 6809
+    },
+    "prompt_chars": {
+      "singleturn": 657,
+      "multiturn": 657
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 11,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 1,
+      "dropped_why": [
+        "N3: the text names '10', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

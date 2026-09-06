@@ -1,0 +1,295 @@
+{
+ "task_id": "postgres_b3_079",
+ "scenario": "b3",
+ "dialect": "postgres",
+ "singleturn_prompt": "Implement this PostgreSQL PL/pgSQL stored procedure:\n\nsp(para_building_id integer, para_room_count text, para_apt_type_code text, para_bathroom_count integer)\n\nUse only Apartments and Apartment_Facilities. para_building_id is the building_id used for the final Apartments update; para_room_count is the value written to room_count; para_apt_type_code is both the apt_type_code comparison cutoff and the later replacement value; para_bathroom_count is the value written to bathroom_count.\n\nThe procedure should first remove Apartments rows with no building_id, then set room_count on all remaining Apartments rows. Next, using the Apartments rows whose current apt_type_code is strictly greater than para_apt_type_code, update bathroom_count for those rows only; this selection must be based on the state before the later apt_type_code change. After that, set apt_type_code to para_apt_type_code for Apartments rows whose building_id matches para_building_id. Finally, clean up Apartment_Facilities by deleting rows whose apt_id no longer exists in Apartments.\n\nDo not hard-code sample business values. Do not add custom error handling or transaction control; let PostgreSQL handle errors and transactions normally.",
+ "materials": [
+  {
+   "file": "buggy_procedure.sql",
+   "kind": "defective procedure"
+  },
+  {
+   "file": "error.txt",
+   "kind": "server diagnostic"
+  },
+  {
+   "file": "observed_behaviour.md",
+   "kind": "bug report"
+  }
+ ],
+ "db_context": {
+  "database": "apartment_rentals",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable View_Unit_Status , columns = [ apt_id ( integer | primary key | values : 6 , 14 ) , apt_booking_id ( integer | values : 807 , 497 ) , status_integer ( text | values : 1972-03-23 22:55:53 , 2006-02-23 05:50:04 ) , available_yn ( integer | values : 0 , 1 ) ]\ntable Apartment_Bookings , columns = [ apt_booking_id ( integer | primary key | values : 575 , 365 ) , apt_id ( integer | values : 10 , 10 ) , guest_id ( integer | values : 2 , 5 ) , booking_status_code ( text | values : Confirmed , Provisional ) , booking_start_integer ( text | values : 2016-04-17 12:53:59 , 2016-08-04 10:33:00 ) , booking_end_integer ( text | values : 2017-11-12 01:05:09 , 2017-11-29 12:59:42 ) ]\ntable Apartment_Buildings , columns = [ building_id ( integer | primary key | values : 673 , 196 ) , building_short_name ( text | values : The Clinton , Mercedes House ) , building_full_name ( text | values : Silver Towers , Mercedes House ) , building_description ( text | values : Duplex , Flat ) , building_address ( text | values : 54686 Christopher Circles Apt. 321 Daytonland, ID 88081-3991 , 6827 Kessler Parkway Suite 908 Ahmedberg, WI 48788 ) , building_manager ( text | values : Sydni , Rogers ) , building_phone ( text | values : (145)411-6406 , (948)040-1064x387 ) ]\ntable Apartment_Facilities , columns = [ apt_id ( integer | primary key | values : 9 , 1 ) , facility_code ( text | values : Swimming Pool , Boardband ) ]\ntable Apartments , columns = [ apt_id ( integer | primary key | values : 12 , 4 ) , building_id ( integer | values : 225 , 808 ) , apt_type_code ( text | values : Duplex , Flat ) , apt_number ( text | values : Suite 749 , Apt. 187 ) , bathroom_count ( integer | values : 2 , 1 ) , bedroom_count ( integer | values : 4 , 5 ) , room_count ( text | values : 8 , 8 ) ]\ntable Guests , columns = [ guest_id ( integer | primary key | values : 2 , 4 ) , gender_code ( text | values : Female , Female ) , guest_first_name ( text | values : Crystal , Nikki ) , guest_last_name ( text | values : Roberts , Kautzer ) , integer_of_birth ( text | values : 1974-08-20 09:28:05 , 1983-08-26 15:45:08 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "diff",
+  "checks": [
+   "ex"
+  ],
+  "against": "buggy_procedure.sql"
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_building_id integer, para_room_count text, para_apt_type_code text, para_bathroom_count integer) LANGUAGE plpgsql AS $$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"Apartments\" WHERE \"apt_type_code\" > para_apt_type_code;\n    rec RECORD;\nBEGIN\n    DELETE FROM \"Apartments\" WHERE \"building_id\" IS NULL;\n    UPDATE \"Apartments\" SET \"room_count\" = para_room_count;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"Apartments\" SET \"bathroom_count\" = para_bathroom_count WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"Apartments\"\n    SET \"apt_type_code\" = para_apt_type_code\n    WHERE \"building_id\" = para_building_id;\n    DELETE FROM \"Apartment_Facilities\" AS af\n    WHERE NOT EXISTS (\n        SELECT 1\n        FROM \"Apartments\" AS a\n        WHERE a.\"apt_id\" = af.\"apt_id\"\n    );\nEND;\n$$;",
+ "calls": [
+  "CALL sp(225, '7', 'Duplex', 3);",
+  "CALL sp(808, '9', 'zzzz', 4);",
+  "CALL sp(196, '0', '', 1);",
+  "CALL sp(808, '8', 'Flat', 2);",
+  "CALL sp(225, '8', 'Apt', 5);"
+ ],
+ "single_turn": {
+  "recipe": "b3",
+  "base_run": "r2-base-b3",
+  "base_task": "postgres_b3_079",
+  "identity": {
+   "check": "unmutate",
+   "passed": true,
+   "syntax_mutations": 9,
+   "semantic_mutations": 6,
+   "create_rejected": true,
+   "diverges_at_call": 1
+  },
+  "hidden": {
+   "mutations": [
+    {
+     "start": 332,
+     "end": 339,
+     "original": "IS NULL",
+     "replacement": "IS NOT NULL",
+     "surface": "",
+     "result_start": 332,
+     "result_end": 343,
+     "rule": "flip_null_test",
+     "family": "semantic"
+    },
+    {
+     "start": 827,
+     "end": 828,
+     "original": "1",
+     "replacement": "11",
+     "surface": "",
+     "result_start": 765,
+     "result_end": 767,
+     "rule": "shift_number",
+     "family": "semantic"
+    },
+    {
+     "start": 799,
+     "end": 809,
+     "original": "NOT EXISTS",
+     "replacement": "EXISTS",
+     "surface": "",
+     "result_start": 741,
+     "result_end": 747,
+     "rule": "negate_exists",
+     "family": "semantic"
+    },
+    {
+     "start": 340,
+     "end": 400,
+     "original": "\n    UPDATE \"Apartments\" SET \"room_count\" = para_room_count;",
+     "replacement": "",
+     "surface": "",
+     "result_start": 344,
+     "result_end": 344,
+     "rule": "drop_dml_statement",
+     "family": "semantic"
+    },
+    {
+     "start": 681,
+     "end": 699,
+     "original": "para_apt_type_code",
+     "replacement": "para_building_id",
+     "surface": "",
+     "result_start": 625,
+     "result_end": 641,
+     "rule": "swap_parameter",
+     "family": "semantic"
+    },
+    {
+     "start": 239,
+     "end": 240,
+     "original": ">",
+     "replacement": "<",
+     "surface": "",
+     "result_start": 239,
+     "result_end": 240,
+     "rule": "flip_comparison",
+     "family": "semantic"
+    },
+    {
+     "start": 543,
+     "end": 546,
+     "original": "END",
+     "replacement": "",
+     "surface": "",
+     "result_start": 547,
+     "result_end": 547,
+     "rule": "drop_end",
+     "family": "syntax"
+    },
+    {
+     "start": 551,
+     "end": 552,
+     "original": ";",
+     "replacement": "",
+     "surface": "",
+     "result_start": 548,
+     "result_end": 548,
+     "rule": "drop_semicolon",
+     "family": "syntax"
+    },
+    {
+     "start": 547,
+     "end": 551,
+     "original": "LOOP",
+     "replacement": "",
+     "surface": "",
+     "result_start": 548,
+     "result_end": 548,
+     "rule": "drop_loop",
+     "family": "syntax"
+    },
+    {
+     "start": 748,
+     "end": 749,
+     "original": "(",
+     "replacement": "",
+     "surface": "",
+     "result_start": 743,
+     "result_end": 743,
+     "rule": "drop_open_paren",
+     "family": "syntax"
+    },
+    {
+     "start": 848,
+     "end": 849,
+     "original": ";",
+     "replacement": ",",
+     "surface": "",
+     "result_start": 841,
+     "result_end": 842,
+     "rule": "replace_semicolon_with_comma",
+     "family": "syntax"
+    },
+    {
+     "start": 646,
+     "end": 651,
+     "original": "WHERE",
+     "replacement": "WHRE",
+     "surface": "",
+     "result_start": 642,
+     "result_end": 646,
+     "rule": "misspell_keyword",
+     "family": "syntax"
+    },
+    {
+     "start": 400,
+     "end": 404,
+     "original": "INTO",
+     "replacement": "INTO INTO",
+     "surface": "",
+     "result_start": 399,
+     "result_end": 408,
+     "rule": "duplicate_keyword",
+     "family": "syntax"
+    },
+    {
+     "start": 330,
+     "end": 331,
+     "original": "\"",
+     "replacement": "",
+     "surface": "",
+     "result_start": 330,
+     "result_end": 330,
+     "rule": "unterminated_identifier",
+     "family": "syntax"
+    },
+    {
+     "start": 842,
+     "end": 843,
+     "original": ")",
+     "replacement": "",
+     "surface": "",
+     "result_start": 836,
+     "result_end": 836,
+     "rule": "drop_close_paren",
+     "family": "syntax"
+    }
+   ],
+   "reference_diff": {
+    "edits": [
+     {
+      "line": 3,
+      "old": "    ref_cursor CURSOR FOR SELECT * FROM \"Apartments\" WHERE \"apt_type_code\" < para_apt_type_code;",
+      "new": "    ref_cursor CURSOR FOR SELECT * FROM \"Apartments\" WHERE \"apt_type_code\" > para_apt_type_code;"
+     },
+     {
+      "line": 6,
+      "old": "    DELETE FROM \"Apartments\" WHERE \"building_id IS NOT NULL;",
+      "new": "    DELETE FROM \"Apartments\" WHERE \"building_id\" IS NULL;\n    UPDATE \"Apartments\" SET \"room_count\" = para_room_count;"
+     },
+     {
+      "line": 9,
+      "old": "        FETCH ref_cursor INTO INTO rec;",
+      "new": "        FETCH ref_cursor INTO rec;"
+     },
+     {
+      "line": 12,
+      "old": "     ",
+      "new": "    END LOOP;"
+     },
+     {
+      "line": 15,
+      "old": "    SET \"apt_type_code\" = para_building_id\n    WHRE \"building_id\" = para_building_id;",
+      "new": "    SET \"apt_type_code\" = para_apt_type_code\n    WHERE \"building_id\" = para_building_id;"
+     },
+     {
+      "line": 18,
+      "old": "    WHERE EXISTS \n        SELECT 11",
+      "new": "    WHERE NOT EXISTS (\n        SELECT 1"
+     },
+     {
+      "line": 22,
+      "old": "    ;\nEND,",
+      "new": "    );\nEND;"
+     }
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "full"
+  },
+  "prompt_chars": {
+   "wellrounded": 4572,
+   "singleturn": 4572
+  },
+  "material_chars": {
+   "buggy_procedure.sql": 846,
+   "error.txt": 66,
+   "observed_behaviour.md": 363
+  },
+  "leakage": {
+   "gated": 10,
+   "enforced": true,
+   "prompt": [
+    "Apartment_Facilities",
+    "apt_id",
+    "apt_type_code",
+    "bathroom_count",
+    "building_id",
+    "para_apt_type_code",
+    "para_bathroom_count",
+    "para_building_id",
+    "para_room_count",
+    "room_count"
+   ],
+   "materials": {
+    "observed_behaviour.md": []
+   }
+  }
+ }
+}

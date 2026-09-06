@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 442,
+          "end": 530,
+          "original": "Every effect applies to all current rows that match; no match just means no data change.",
+          "replacement": "Apply each effect using standard set-based SQL DML semantics.",
+          "result_start": 442,
+          "result_end": 503
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 708,
+          "end": 1404,
+          "original": "The missing pass is: whether a record currently has both the fourth record number and third pilot number decides whether that pilot’s age goes up by 1 or down by 1; whether any current pilot has the second age and nationality exactly United States decides whether the fourth-numbered record’s aircraft assignment goes up by 1 or down by 1; whether the current fourth-numbered record is tied to an aircraft whose fuel is exactly Diesel decides whether the third-numbered pilot’s rank goes up by 1 or down by 1; whether the current third-numbered pilot is on exactly Virginia Union decides whether all that pilot’s records have aircraft assignment increased or decreased by the current local count.",
+          "replacement": "The missing pass’s dependent checks must maintain this ordered signed-correction invariant: the current truth of the fourth record number/third pilot number match, the existence of any current pilot at the second age with nationality exactly United States, the Diesel fuel status of the current fourth-numbered record’s aircraft, and the current third-numbered pilot being on exactly Virginia Union are paired respectively with that pilot’s age, the fourth-numbered record’s aircraft assignment, the third-numbered pilot’s rank, and all that pilot’s records’ aircraft assignments; each true fact is the positive case and each false fact the equal negative case, with unit magnitude except for the final aircraft-assignment pairing, whose magnitude is the current local count.",
+          "result_start": 708,
+          "result_end": 1483
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 635,
+          "end": 707,
+          "original": "Use the current running value and local count left by the attached code.",
+          "replacement": "Use the Brindle handoff.",
+          "result_start": 635,
+          "result_end": 659
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1437,
+          "end": 2239,
+          "original": "After those dependent checks, the local count has to be advanced by 1, then the rest of the missing cleanup must leave the data as follows before the attached age-based deletion runs: pilots at the second age have rank set to the current running value plus the local count; records for pilots numbered strictly greater than the current running value are gone; the running value is raised by 5; records for the third-numbered pilot have their record number set to the fourth argument plus the local count; pilots ranked strictly below the current running value are gone; the local count is doubled; pilots whose rank equals the first argument have age set to the second argument plus the running value; and the fourth-numbered record has its pilot number set to the third argument minus the local count.",
+          "replacement": "After those dependent checks, the local count has to be advanced by 1, then the rest of the missing cleanup must leave the data as follows before the attached age-based deletion runs: pilots at the second age have rank set to the current running value plus the local count; records for pilots numbered strictly greater than the current running value are gone; the running value is raised; records for the third-numbered pilot have their record number set to the fourth argument plus the local count; pilots ranked strictly below the current running value are gone; the local count is doubled; pilots whose rank equals the first argument have age set to the second argument plus the running value; and the fourth-numbered record has its pilot number set to the third argument minus the local count.",
+          "result_start": 1437,
+          "result_end": 2234
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 674,
+          "end": 1044,
+          "original": "-- TODO: TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the current pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete.",
+          "replacement": "-- TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the original pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete.",
+          "result_start": 674,
+          "result_end": 1039
+        }
+      ]
+    }
+  ]
+}

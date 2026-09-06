@@ -1,0 +1,60 @@
+{
+  "task_id": "oracle_a1_193",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Please write one Oracle PL/SQL stored procedure named sp with exactly this interface: sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN PLS_INTEGER, arg4 IN VARCHAR2). It returns nothing. arg1 is the year, arg2 the competition type, arg3 the competition id, arg4 the score text.\n\nUse a numeric accumulator initialized to 0, plus a text variable declared without an initializer. Text equality is exact/case-sensitive. Rounding is nearest integer, ties away from zero. Do this in order:\n\n1. Set the accumulator to rounded(arg1 + 3).\n2. Add, for club ranking rows with club identifier = arg3, the gold medal count and then the bronze medal count; then add tries count from player rows with club identifier = arg3.\n3. Set year = accumulator on competition rows with type = arg2.\n4. If arg1 > 10, set accumulator to rounded(accumulator * 2).\n5. Set the text variable to exactly label.\n6. Set competition identifier = arg3 + accumulator on competition result rows with score = arg4.\n7. Set the accumulator to rounded(accumulator - 5).\n8. Delete competition rows whose current year = arg1.\n9. For competition rows still present whose current year = arg1, set type to arg2 followed by the text variable.\n10. Set the accumulator to rounded(accumulator + 12).\n11. Set score to arg4 followed by _end on competition result rows with competition identifier = arg3.\n12. Delete competition result rows where competition identifier is strictly less than the accumulator, or second club identifier = arg3.\n13. Set the text variable to exactly complete.\n14. Set year = accumulator on competition rows with type = arg2.\n15. Set the accumulator by dividing it by 3, truncating toward zero, then rounding.\n16. Set competition identifier = accumulator on competition result rows with score = arg4.\n17. Delete competition rows whose type equals the current text variable.\n\nAdd no exception handlers, no COMMIT, and no ROLLBACK. Return the complete stored procedure as plain text, and nothing else.",
+  "materials": [],
+  "db_context": {
+    "database": "sports_competition",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable club , columns = [ Club_ID ( NUMBER | primary key | values : 1 , 2 ) , name ( VARCHAR2 | values : AIB , BK Slide ) , Region ( VARCHAR2 | values : USA , UK ) , Start_year ( VARCHAR2 | values : 2009 , 1998 ) ]\ntable club_rank , columns = [ Rank ( NUMBER | primary key | values : 1 , 2 ) , Club_ID ( NUMBER | primary key | values : 2 , 3 ) , Gold ( NUMBER | values : 11 , 8 ) , Silver ( NUMBER | values : 11 , 7 ) , Bronze ( NUMBER | values : 9 , 6 ) , Total ( NUMBER | values : 31 , 21 ) ]\ntable competition , columns = [ Competition_ID ( NUMBER | primary key | values : 1 , 2 ) , Year ( NUMBER | values : 2006 ) , Competition_type ( VARCHAR2 | values : Friendly ) , Country ( VARCHAR2 | values : Italy , Spain ) ]\ntable competition_result , columns = [ Competition_ID ( NUMBER | primary key | values : 1 , 2 ) , Club_ID_1 ( NUMBER | primary key | values : 1 , 3 ) , Club_ID_2 ( NUMBER | primary key | values : 2 ) , Score ( VARCHAR2 | values : 11:10 , 25:2 ) ]\ntable player , columns = [ Player_ID ( NUMBER | primary key | values : 1 , 2 ) , name ( VARCHAR2 | values : Michael Platt , Dave Halley ) , Position ( VARCHAR2 | values : Full Back , Right Wing ) , Club_ID ( NUMBER | values : 1 , 2 ) , Apps ( NUMBER | values : 20 , 23 ) , Tries ( NUMBER | values : 5 , 9 ) , Goals ( VARCHAR2 | values : 0 ) , Points ( NUMBER | values : 20 , 36 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Year             IN NUMBER,\n    para_Competition_type IN VARCHAR2,\n    para_Competition_ID   IN PLS_INTEGER,\n    para_Score            IN VARCHAR2\n) IS\n    result_num PLS_INTEGER := 0;\n    label_text VARCHAR2(4000);\nBEGIN\n    result_num := ROUND(para_Year + 3);\n\n    FOR cr IN (\n        SELECT \"Gold\" AS gold\n          FROM \"club_rank\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Rank\"\n    ) LOOP\n        result_num := result_num + NVL(cr.gold, 0);\n    END LOOP;\n\n    FOR br IN (\n        SELECT \"Bronze\" AS bronze\n          FROM \"club_rank\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Rank\"\n    ) LOOP\n        result_num := result_num + NVL(br.bronze, 0);\n    END LOOP;\n\n    FOR pl IN (\n        SELECT \"Tries\" AS tries\n          FROM \"player\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Player_ID\"\n    ) LOOP\n        result_num := result_num + NVL(pl.tries, 0);\n    END LOOP;\n\n    UPDATE \"competition\"\n       SET \"Year\" = result_num\n     WHERE \"Competition_type\" = para_Competition_type;\n\n    IF para_Year > 10 THEN\n        result_num := ROUND(result_num * 2);\n    END IF;\n\n    label_text := 'label';\n\n    UPDATE \"competition_result\"\n       SET \"Competition_ID\" = para_Competition_ID + result_num\n     WHERE \"Score\" = para_Score;\n\n    result_num := ROUND(result_num - 5);\n\n    DELETE FROM \"competition\"\n     WHERE \"Year\" = para_Year;\n\n    UPDATE \"competition\"\n       SET \"Competition_type\" = para_Competition_type || label_text\n     WHERE \"Year\" = para_Year;\n\n    result_num := ROUND(result_num + 12);\n\n    UPDATE \"competition_result\"\n       SET \"Score\" = para_Score || '_end'\n     WHERE \"Competition_ID\" = para_Competition_ID;\n\n    DELETE FROM \"competition_result\"\n     WHERE \"Competition_ID\" < result_num\n        OR \"Club_ID_2\" = para_Competition_ID;\n\n    label_text := 'complete';\n\n    UPDATE \"competition\"\n       SET \"Year\" = result_num\n     WHERE \"Competition_type\" = para_Competition_type;\n\n    result_num := ROUND(TRUNC(result_num / 3));\n\n    UPDATE \"competition_result\"\n       SET \"Competition_ID\" = result_num\n     WHERE \"Score\" = para_Score;\n\n    DELETE FROM \"competition\"\n     WHERE \"Competition_type\" = label_text;\nEND sp;",
+  "calls": [
+    "CALL sp(NULL, 'Friendly', 1, 'nonexistent');",
+    "CALL sp(-100, 'Friendly', 99, NULL);",
+    "CALL sp(-50, 'Friendly', NULL, 'nonexistent');",
+    "CALL sp(-80, NULL, 1, '25:2');",
+    "CALL sp(10, 'Friendly', 1, 'nonexistent');",
+    "CALL sp(11, 'Friendly', 2, '11:10');",
+    "CALL sp(0, 'Friendly', 1, 'nonexistent');"
+  ],
+  "single_turn": {
+    "recipe": "a1",
+    "base_run": "o1-base-a1",
+    "base_task": "oracle_a1_193",
+    "identity": {
+      "check": "no_material",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4269,
+      "singleturn": 3055
+    },
+    "material_chars": {},
+    "leakage": {
+      "gated": 11,
+      "enforced": true,
+      "prompt": [],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

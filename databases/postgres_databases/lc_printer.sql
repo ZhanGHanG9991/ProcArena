@@ -1,0 +1,578 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 12.22 (Debian 12.22-1.pgdg120+1)
+-- Dumped by pg_dump version 12.22 (Debian 12.22-1.pgdg120+1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: carbon_emissions; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.carbon_emissions (
+    id integer NOT NULL,
+    emission_factor numeric(10,2),
+    annual_emissions_tonnes numeric(10,2)
+);
+
+
+ALTER TABLE public.carbon_emissions OWNER TO postgres;
+
+--
+-- Name: consumables; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.consumables (
+    consumable_id integer NOT NULL,
+    printer_id integer NOT NULL,
+    type text NOT NULL,
+    model character varying(100) NOT NULL,
+    capacity character varying(50) NOT NULL,
+    current_level numeric(5,2) NOT NULL,
+    last_replacement_date character varying(255),
+    next_replacement_date character varying(255),
+    cost numeric(10,2) NOT NULL
+);
+
+
+ALTER TABLE public.consumables OWNER TO postgres;
+
+--
+-- Name: energy_data; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.energy_data (
+    device_id integer,
+    energy_saved numeric(10,2),
+    "timestamp" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+ALTER TABLE public.energy_data OWNER TO postgres;
+
+--
+-- Name: fuzzy_membership; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.fuzzy_membership (
+    id integer NOT NULL,
+    variable_name character varying(50),
+    membership_level character varying(50),
+    threshold_value numeric(10,2)
+);
+
+
+ALTER TABLE public.fuzzy_membership OWNER TO postgres;
+
+--
+-- Name: maintenance_logs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.maintenance_logs (
+    maintenance_id integer NOT NULL,
+    printer_id integer NOT NULL,
+    maintenance_date character varying(255) NOT NULL,
+    maintenance_type text NOT NULL,
+    description character varying(255),
+    cost numeric(10,2) NOT NULL,
+    technician character varying(100),
+    next_maintenance_date character varying(255)
+);
+
+
+ALTER TABLE public.maintenance_logs OWNER TO postgres;
+
+--
+-- Name: manufacturers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.manufacturers (
+    manufacturer_id integer NOT NULL,
+    name character varying(100) NOT NULL,
+    country character varying(50) NOT NULL,
+    founded_year integer NOT NULL,
+    revenue numeric(15,2),
+    employee_count integer,
+    market_cap numeric(15,2),
+    production_volume_total integer,
+    "r&d_spending" numeric(15,2),
+    profit_margin numeric(5,2),
+    website character varying(255),
+    headquarters character varying(255)
+);
+
+
+ALTER TABLE public.manufacturers OWNER TO postgres;
+
+--
+-- Name: print_jobs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.print_jobs (
+    job_id integer NOT NULL,
+    printer_id integer NOT NULL,
+    user_id integer NOT NULL,
+    job_date character varying(255) NOT NULL,
+    document_name character varying(255) NOT NULL,
+    page_count integer NOT NULL,
+    color_usage text NOT NULL,
+    paper_size character varying(50) NOT NULL,
+    duplex smallint NOT NULL,
+    status text NOT NULL
+);
+
+
+ALTER TABLE public.print_jobs OWNER TO postgres;
+
+--
+-- Name: printers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printers (
+    printer_id integer NOT NULL,
+    manufacturer_id integer NOT NULL,
+    model character varying(100) NOT NULL,
+    year integer NOT NULL,
+    type text NOT NULL,
+    color_support text NOT NULL,
+    max_resolution character varying(50) NOT NULL,
+    print_speed character varying(50) NOT NULL,
+    paper_size_support character varying(100) NOT NULL,
+    tray_capacity integer NOT NULL,
+    weight numeric(6,2) NOT NULL,
+    power_consumption numeric(6,2) NOT NULL,
+    installation_date character varying(255) NOT NULL,
+    location character varying(255) NOT NULL,
+    ip_address character varying(15)
+);
+
+
+ALTER TABLE public.printers OWNER TO postgres;
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.users (
+    user_id integer NOT NULL,
+    name character varying(100) NOT NULL,
+    email character varying(100) NOT NULL,
+    phone character varying(20),
+    department character varying(100),
+    role text NOT NULL
+);
+
+
+ALTER TABLE public.users OWNER TO postgres;
+
+--
+-- Data for Name: carbon_emissions; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.carbon_emissions (id, emission_factor, annual_emissions_tonnes) FROM stdin;
+\.
+
+
+--
+-- Data for Name: consumables; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.consumables (consumable_id, printer_id, type, model, capacity, current_level, last_replacement_date, next_replacement_date, cost) FROM stdin;
+1	1	Toner	HP 414A	5000 pages	80.00	2023-01-15	2023-07-15	100.00
+2	2	Toner	Canon 057H	6000 pages	70.00	2023-02-20	2023-08-20	120.00
+3	3	Ink	Epson 212	3000 pages	60.00	2023-03-10	2023-09-10	80.00
+4	4	Toner	Brother TN-760	5000 pages	75.00	2023-04-05	2023-10-05	90.00
+5	5	Toner	Xerox 106R01359	6000 pages	65.00	2023-05-12	2023-11-12	110.00
+6	6	Toner	Lexmark CX725	5000 pages	70.00	2023-06-18	2023-12-18	100.00
+7	7	Toner	Ricoh 407739	7000 pages	80.00	2023-07-22	2024-01-22	130.00
+8	8	Toner	Kyocera TK-1140	6000 pages	75.00	2023-08-30	2024-02-28	120.00
+9	9	Toner	Samsung MLT-D111S	5000 pages	70.00	2023-09-14	2024-03-14	100.00
+10	10	Toner	Dell 593-10697	6000 pages	65.00	2023-10-25	2024-04-25	110.00
+11	11	Toner	TN-5000X	5000	85.00	2023-06-01	2023-12-01	150.00
+12	11	Toner	TN-5000X	5000	5.00	2023-06-01	2023-12-01	150.00
+13	11	Paper	A4-Premium	5000	100.00	2023-07-01	2023-12-01	50.00
+14	11	Paper	A4-Standard	3000	100.00	2023-07-01	2023-12-01	30.00
+15	11	Paper	Letter-Glossy	2500	100.00	2023-07-01	2023-12-01	45.00
+16	11	Paper	Legal-Bond	4000	100.00	2023-07-01	2023-12-01	40.00
+17	11	Paper	A3-Photo	2000	100.00	2023-07-01	2023-12-01	60.00
+18	11	Toner	TN-5000X	5000	80.00	2023-06-01	2023-07-20	150.00
+19	11	Ink	IC-1000C	1000	70.00	2023-06-10	2023-07-18	80.00
+20	11	Toner	DR-2000	2000	50.00	2023-05-15	2023-07-17	200.00
+21	11	Toner	FU-3000	3000	95.00	2023-06-01	2023-12-01	180.00
+22	11	Toner	A4-5000	5000	90.00	2023-07-01	2023-09-01	50.00
+30	11	Toner	TN-2025X	5000	30.00	2025-06-01	2025-06-20	150.00
+31	11	Ink	IC-2025C	1000	20.00	2025-06-10	2025-06-18	80.00
+32	11	Drum	DR-2025	2000	10.00	2025-05-15	2025-06-17	200.00
+33	11	Fuser	FU-2025	3000	95.00	2025-06-01	2025-12-01	180.00
+34	11	Paper	A4-2025	5000	90.00	2025-06-01	2025-09-01	50.00
+35	11	Toner	TN-OVER100	5000	120.00	2025-06-01	2025-12-01	150.00
+36	11	Ink	IC-OVER100	1000	150.00	2025-06-10	2025-09-10	80.00
+37	11	Drum	DR-OVER100	2000	110.00	2025-05-15	2025-11-15	200.00
+38	11	Fuser	FU-NORMAL	3000	80.00	2025-06-01	2025-12-01	180.00
+39	11	Paper	A4-NORMAL	5000	90.00	2025-06-01	2025-09-01	50.00
+40	12	Toner	TN-IND-X	10000	25.00	2025-05-01	2025-11-01	300.00
+41	12	Toner	TN-IND-X	10000	15.00	2025-05-01	2025-11-01	300.00
+46	13	Drum	DR-1M-X	1000000	0.01	2025-06-01	2025-12-01	250.00
+47	14	Drum	DR-1M-X	1000000	0.01	2025-06-01	2025-12-01	250.00
+49	16	Fuser	FU-5000X	5000	10.00	2022-06-01	2023-12-01	200.00
+50	17	Fuser	FU-5000X	5000	12.00	2022-08-15	2023-12-15	200.00
+51	16	Toner	TN-100M	100000001	80.00	2025-01-15	2026-01-15	500.00
+52	17	Drum	DR-200PCT	50000	205.00	2025-03-20	2026-03-20	600.00
+53	16	Fuser	FU-NORM	5000	50.00	2025-05-10	2026-05-10	300.00
+58	18	Toner	TN-MEGAVOL	100000001	80.00	2025-01-01	2026-01-01	500.00
+59	19	Drum	DR-HEAVY	50000000	250.00	2025-01-02	2026-01-02	800.00
+60	18	Fuser	FU-MEGA	100000002	80.00	2025-01-01	2026-01-01	700.00
+61	19	Toner	TN-SUPER	50000000	300.00	2025-01-02	2026-01-02	600.00
+70	23	Ink	IC-100	100	60.00	2023-01-01	2023-07-01	50.00
+71	24	Ink	IC-100	100	19.00	2023-01-15	2023-07-15	50.00
+72	25	Toner	TN-200	500	80.00	2023-02-01	2023-08-01	100.00
+73	26	Ink	IC-200	200	30.00	2023-02-15	2023-08-15	80.00
+90	1	Toner	TN-5000X	5000	80.00	\N	\N	150.00
+91	2	Toner	TN-3000X	3000	70.00	\N	\N	120.00
+92	3	Ink	IC-100	100	60.00	\N	\N	50.00
+100	1	Drum	DR-5000	50000	80.00	\N	\N	200.00
+101	1	Fuser	FU-3000	30000	70.00	\N	\N	500.00
+102	2	Toner	TN-5000	5000	90.00	\N	\N	150.00
+110	1	Toner	TN-5000X	5000	5.00	2023-01-01	2023-07-01	150.00
+111	2	Toner	TN-3000	3000	10.00	2023-03-15	2023-09-15	120.00
+112	3	Toner	TN-5000X	5000	15.00	2023-11-01	2024-05-01	150.00
+113	4	Toner	TN-3000	3000	30.00	2023-01-01	2023-07-01	120.00
+114	5	Ink	IC-100	100	10.00	2023-01-01	2023-07-01	50.00
+115	50	Toner	TN-5000X	5000	60.00	2023-10-01	2024-04-01	150.00
+116	51	Toner	TN-3000	3000	40.00	2023-10-15	2024-04-15	120.00
+117	50	Toner	TN-5000X-New	5000	80.00	2023-11-01	2024-05-01	150.00
+200	100	Drum	X-DrumUltra	100000	80.00	2023-06-01	2024-06-01	300.00
+201	100	Toner	TN-5000	5000	60.00	2023-07-01	2023-12-01	100.00
+\.
+
+
+--
+-- Data for Name: energy_data; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.energy_data (device_id, energy_saved, "timestamp") FROM stdin;
+\.
+
+
+--
+-- Data for Name: fuzzy_membership; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.fuzzy_membership (id, variable_name, membership_level, threshold_value) FROM stdin;
+\.
+
+
+--
+-- Data for Name: maintenance_logs; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.maintenance_logs (maintenance_id, printer_id, maintenance_date, maintenance_type, description, cost, technician, next_maintenance_date) FROM stdin;
+1	1	2023-02-01	Routine	Routine inspection and cleaning	50.00	John Smith	2024-02-01
+2	2	2023-03-05	Repair	Replaced faulty toner cartridge	100.00	Jane Doe	2024-03-05
+3	3	2023-04-10	Upgrade	Upgraded firmware to latest version	80.00	Mike Johnson	2024-04-10
+4	4	2023-05-15	Routine	Routine inspection and cleaning	50.00	Sarah Lee	2024-05-15
+5	5	2023-06-20	Repair	Replaced paper tray	70.00	Tom Brown	2024-06-20
+6	6	2023-07-25	Routine	Routine inspection and cleaning	50.00	Emily Davis	2024-07-25
+7	7	2023-08-30	Repair	Fixed paper jam issue	60.00	Chris Wilson	2024-08-30
+8	8	2023-09-14	Routine	Routine inspection and cleaning	50.00	Laura Martinez	2024-09-14
+9	9	2023-10-25	Repair	Replaced fuser unit	120.00	James Anderson	2024-10-25
+10	10	2023-11-15	Routine	Routine inspection and cleaning	50.00	Linda Taylor	2024-11-15
+41	16	2023-01-10	Routine	Routine cleaning and inspection	120.00	Technician Zhang	2023-07-10
+42	17	2023-02-15	Routine	Full system maintenance	150.00	Technician Li	2023-08-15
+43	16	2023-06-01	Routine	Normal maintenance	100.00	Tech A	2023-12-01
+44	16	2025-06-01	Routine	Regular check	120.00	Tech Zhang	2025-12-01
+48	16	2023-01-01	Routine	Initial maintenance	100.00	Tech A	2024-01-01
+49	16	2024-01-01	Repair	Replacement of worn parts	200.00	Tech B	2025-01-01
+50	16	2025-01-01	Routine	Delayed maintenance	150.00	Tech C	2026-01-01
+51	17	2023-01-01	Routine	First maintenance	120.00	Tech A	2023-10-01
+52	17	2023-10-01	Upgrade	Firmware update	80.00	Tech B	2024-07-01
+53	17	2024-07-01	Routine	Standard check	100.00	Tech C	2025-04-01
+54	17	2025-04-01	Repair	Component replacement	180.00	Tech D	2026-01-01
+55	1	2023-01-01	Routine	Monthly maintenance	50.00	Tech A	2023-02-01
+56	1	2023-02-01	Routine	Monthly maintenance	50.00	Tech B	2023-03-01
+57	1	2023-03-01	Routine	Monthly maintenance	50.00	Tech C	2023-04-01
+110	21	2023-05-15	Repair	Maintenance before installation (anomaly)	200.00	Tech Anomaly	2023-11-15
+111	22	2023-06-20	Routine	Normal maintenance	150.00	Tech Normal	2023-12-20
+112	21	2023-04-01	Routine	Pre-installation service (anomaly)	300.00	Tech Anomaly	2023-10-01
+113	22	2023-07-01	Routine	Pre-installation check (anomaly)	100.00	Tech Anomaly	2024-01-01
+114	21	2023-06-15	Routine	First maintenance after install	80.00	Tech Normal	2023-12-15
+115	22	2023-08-01	Routine	Post-installation service	90.00	Tech Normal	2024-02-01
+200	1	2025-01-01	Repair	Quantum printer repair (extreme cost)	1000000.00	Tech Future	3001-01-01
+201	1	2025-02-01	Upgrade	Nanotech upgrade (extreme cost)	1200000.00	Tech Future	3002-01-01
+203	81	2023-06-01	Routine	Routine	100.00	王技师	2023-12-01
+\.
+
+
+--
+-- Data for Name: manufacturers; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.manufacturers (manufacturer_id, name, country, founded_year, revenue, employee_count, market_cap, production_volume_total, "r&d_spending", profit_margin, website, headquarters) FROM stdin;
+1	HP	USA	1939	50000000000.00	55000	400000000000.00	10000000	2000000000.00	10.00	https://www.hp.com	Palo Alto, USA
+2	Canon	Japan	1937	30000000000.00	200000	300000000000.00	8000000	1500000000.00	8.00	https://www.canon.com	Tokyo, Japan
+3	Epson	Japan	1942	10000000000.00	80000	100000000000.00	5000000	800000000.00	6.00	https://www.epson.com	Suwa, Japan
+4	Brother	Japan	1908	6000000000.00	30000	80000000000.00	3000000	400000000.00	7.00	https://www.brother.com	Nagoya, Japan
+5	Xerox	USA	1906	7000000000.00	25000	90000000000.00	4000000	500000000.00	6.50	https://www.xerox.com	Norwalk, USA
+6	Lexmark	USA	1991	3000000000.00	12000	40000000000.00	2000000	200000000.00	5.00	https://www.lexmark.com	Lexington, USA
+7	Ricoh	Japan	1936	10000000000.00	90000	120000000000.00	6000000	700000000.00	7.50	https://www.ricoh.com	Tokyo, Japan
+8	Kyocera	Japan	1959	12000000000.00	80000	150000000000.00	7000000	900000000.00	8.00	https://www.kyocera.com	Kyoto, Japan
+9	Samsung	South Korea	1938	200000000000.00	300000	500000000000.00	15000000	5000000000.00	12.00	https://www.samsung.com	Seoul, South Korea
+10	Dell	USA	1984	90000000000.00	150000	800000000000.00	10000000	3000000000.00	10.00	https://www.dell.com	Round Rock, USA
+12	TechPrint Innovations	USA	2000	5000000000.00	10000	7500000000.00	15000000	8.00	15.00	www.techprint.com	456 Innovation Drive, Silicon Valley
+13	EcoPrint Inc.	USA	1990	500000000.00	5000	750000000.00	10000	50000000.00	12.00	https://www.ecoprint.com	California, USA
+14	TechInnovate Corp	USA	2000	5000000000.00	10000	7500000000.00	50000	800000000.00	15.00	https://www.techinnovate.com	Silicon Valley, USA
+19	AncientTech	UK	1700	1000000000.00	5000	2000000000.00	10000	500000000.00	10.00	https://ancienttech.com	London, UK
+22	BorderlineCase	Germany	1899	1000000000.00	5000	2000000000.00	10000	500000001.00	10.00	https://borderline.de	Berlin, Germany
+23	JustReasonable	Netherlands	1900	1000000000.00	5000	2000000000.00	10000	500000000.00	10.00	https://justreasonable.nl	Amsterdam, Netherlands
+26	VictorianTech	UK	1890	500000000.00	2000	1000000000.00	20000	50000000.00	18.00	https://victoriantech.com	London, UK
+27	GildedAgeInc	USA	1920	800000000.00	3000	1500000000.00	30000	60000000.00	16.50	https://gildedage.com	New York, USA
+28	PostWarTech	Japan	1955	1000000000.00	4000	2000000000.00	40000	80000000.00	20.00	https://postwartech.jp	Tokyo, Japan
+29	EarlyButLowMargin	Germany	1900	600000000.00	2500	1200000000.00	25000	40000000.00	10.00	https://earlylowmargin.de	Berlin, Germany
+32	OldUSATech	USA	1970	1000000000.00	5000	1500000000.00	20000	100000000.00	10.00	https://oldusatech.com	Chicago, USA
+33	ShowaEraTech	Japan	1965	800000000.00	4000	1500000000.00	15000	80000000.00	12.00	https://showaeratech.jp	Osaka, Japan
+34	PostWarGerman	Germany	1955	500000000.00	3000	900000000.00	10000	50000000.00	15.00	https://postwargerman.de	Munich, Germany
+35	ModernUSACorp	USA	1980	2000000000.00	8000	5000000000.00	40000	200000000.00	20.00	https://modernusacorp.com	San Francisco, USA
+36	HealthyJapanese	Japan	1970	1000000000.00	6000	2500000000.00	30000	150000000.00	18.00	https://healthyjapanese.jp	Tokyo, Japan
+37	NewGermanTech	Germany	2000	1500000000.00	7000	4000000000.00	50000	300000000.00	22.00	https://newgermantech.de	Berlin, Germany
+40	VintageTech	USA	1970	50000000.00	800	100000000.00	5000	5000000.00	10.00	https://vintagetech.com	Boston, USA
+41	ClassicInnovations	UK	1965	40000000.00	950	80000000.00	4000	4000000.00	12.00	https://classicinnovations.co.uk	London, UK
+42	OldWorldPrecision	Switzerland	1950	30000000.00	500	60000000.00	3000	3000000.00	15.00	https://oldworldprecision.ch	Zurich, Switzerland
+43	YoungStartup	USA	2010	20000000.00	50	50000000.00	2000	2000000.00	5.00	https://youngstartup.com	Austin, USA
+44	LargeOldCompany	Germany	1960	100000000.00	5000	200000000.00	10000	10000000.00	8.00	https://largeoldcompany.de	Berlin, Germany
+45	BorderlineCase	Japan	1973	60000000.00	999	120000000.00	6000	6000000.00	11.00	https://borderlinecase.jp	Tokyo, Japan
+111	HP Inc.	USA	2015	58800000000.00	58000	35000000000.00	50000000	1200000000.00	8.50	www.hp.com	Palo Alto, California
+112	HP Inc.	USA	2016	60000000000.00	60000	36000000000.00	55000000	1250000000.00	8.70	www.hp.com	Palo Alto, California
+\.
+
+
+--
+-- Data for Name: print_jobs; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.print_jobs (job_id, printer_id, user_id, job_date, document_name, page_count, color_usage, paper_size, duplex, status) FROM stdin;
+1	1	1	2023-01-16 10:00:00	Quarterly Report.pdf	50	Color	A4	1	Completed
+2	2	2	2023-02-21 11:00:00	Employee Handbook.docx	100	Monochrome	Letter	0	Completed
+3	3	3	2023-03-11 12:00:00	Financial Statement.xlsx	30	Color	A4	1	Pending
+4	4	4	2023-04-06 09:00:00	Marketing Plan.pdf	40	Color	A4	1	Completed
+5	5	5	2023-05-13 10:00:00	Sales Report.docx	20	Monochrome	Letter	0	Completed
+6	6	6	2023-06-19 11:00:00	IT Policy.pdf	60	Color	A4	1	Pending
+7	7	7	2023-07-23 12:00:00	Operations Manual.docx	80	Monochrome	Letter	0	Completed
+8	8	8	2023-08-31 09:00:00	HR Handbook.pdf	70	Color	A4	1	Completed
+9	9	9	2023-09-15 10:00:00	Budget Plan.xlsx	25	Color	A4	1	Pending
+10	10	10	2023-10-26 11:00:00	Marketing Report.pdf	35	Color	A4	1	Completed
+11	11	1	2023-07-01 14:30:00	年度技术报告.pdf	150	Monochrome	A4	1	Completed
+20	1	1	2023-11-01 09:00:00	TestDocument1.pdf	7	Monochrome	A4	1	Completed
+21	2	2	2023-11-01 10:00:00	TestDocument2.pdf	7	Color	Letter	0	Completed
+22	3	3	2023-11-01 11:00:00	TestDocument3.pdf	8	Monochrome	A4	1	Pending
+23	4	4	2023-11-01 12:00:00	TestDocument4.pdf	6	Color	Letter	1	Completed
+30	1	1	2023-11-01 09:00:00	Annual_Report.pdf	100	Color	A4	1	Completed
+31	1	2	2023-11-01 10:30:00	Marketing_Brochure.pdf	50	Color	A4	1	Completed
+32	2	3	2023-11-02 08:45:00	Contract_Agreement.pdf	200	Monochrome	Letter	0	Completed
+33	2	4	2023-11-02 11:15:00	Policy_Manual.pdf	150	Monochrome	Letter	0	Completed
+34	3	5	2023-11-03 14:00:00	Product_Catalog.pdf	80	Color	A4	1	Pending
+35	3	6	2023-11-03 15:30:00	Internal_Memo.pdf	20	Monochrome	A4	0	Completed
+36	4	7	2023-11-04 09:20:00	Archived_Documents.pdf	300	Monochrome	Legal	0	Completed
+100	1	20	2023-10-15 09:00:00	Q4_Report.pdf	50	Color	A4	1	Completed
+101	2	21	2023-11-20 10:00:00	Client_Proposal.pdf	35	Monochrome	Letter	1	Completed
+102	1	20	2023-12-05 14:00:00	Year_End_Summary.pdf	41	Color	A4	1	Completed
+200	50	1	2025-05-22	Report1.pdf	100	Color	A4	1	Completed
+201	50	2	2025-05-27	Report2.pdf	150	Color	A4	0	Completed
+202	50	3	2025-06-11	Report3.pdf	200	Color	A4	1	Completed
+203	51	4	2025-05-25	Doc1.pdf	80	Monochrome	Letter	1	Completed
+204	51	5	2025-06-06	Doc2.pdf	120	Monochrome	Letter	0	Completed
+500	1	100	2023-11-01 09:00:00	ConferenceMaterials.pdf	120	Color	A4	1	Completed
+501	2	101	2023-11-05 10:00:00	ResearchPaper.pdf	85	Monochrome	Letter	0	Completed
+502	1	100	2023-11-10 14:00:00	TrainingManual.pdf	75	Color	A4	1	Pending
+503	3	102	2023-11-02 11:00:00	Report.pdf	60	Color	A4	1	Completed
+504	1	100	2023-11-03 15:00:00	Memo.pdf	30	Monochrome	Letter	0	Completed
+505	2	101	2023-11-07 16:00:00	Notes.pdf	45	Color	A4	1	Completed
+600	1	200	2023-01-10 09:00:00	ResearchData.pdf	1500000	Monochrome	A4	1	Completed
+601	2	201	2023-02-15 10:00:00	Thesis.pdf	1200000	Monochrome	Letter	0	Completed
+602	3	202	2023-03-20 11:00:00	HistoricalRecords.pdf	2500000	Monochrome	A3	1	Completed
+603	1	203	2023-04-25 14:00:00	ArchiveBackup.pdf	1800000	Monochrome	A4	1	Completed
+604	2	204	2023-05-30 15:00:00	AnnualReport.pdf	999999	Color	Letter	0	Completed
+605	3	200	2023-06-05 16:00:00	Notes.pdf	500000	Monochrome	A4	1	Pending
+700	80	300	2023-11-01 09:00:00	销售报告.pdf	150	Color	A4	1	Completed
+701	80	300	2023-11-05 14:00:00	客户资料.pdf	80	Color	A4	0	Completed
+702	81	301	2023-11-10 10:30:00	技术文档.pdf	200	Monochrome	Letter	1	Completed
+800	100	1	2023-06-10 09:00:00	Doc1.pdf	5000	Color	A4	1	Completed
+801	100	2	2023-07-15 10:00:00	Doc2.pdf	8000	Color	A4	0	Completed
+802	100	3	2023-08-20 11:00:00	Doc3.pdf	6000	Monochrome	A4	1	Completed
+803	100	1	2023-09-25 14:00:00	Doc4.pdf	7000	Color	A4	1	Completed
+804	100	2	2023-10-30 15:00:00	Doc5.pdf	9000	Monochrome	A4	0	Completed
+\.
+
+
+--
+-- Data for Name: printers; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.printers (printer_id, manufacturer_id, model, year, type, color_support, max_resolution, print_speed, paper_size_support, tray_capacity, weight, power_consumption, installation_date, location, ip_address) FROM stdin;
+1	1	HP LaserJet Pro MFP M428fdw	2023	Laser	Color	1200x1200 dpi	30 ppm	A4, Letter	250	25.00	500.00	2023-01-15	Office A	192.168.1.101
+2	2	Canon imageCLASS MF644Cdw	2023	Laser	Color	1200x1200 dpi	28 ppm	A4, Letter	300	28.00	550.00	2023-02-20	Office B	192.168.1.102
+3	3	Epson WorkForce Pro WF-4740	2023	Inkjet	Color	4800x1200 dpi	25 ppm	A4, Letter	150	20.00	400.00	2023-03-10	Office C	192.168.1.103
+4	4	Brother HL-L8360CDW	2023	Laser	Color	2400x600 dpi	33 ppm	A4, Letter	250	26.00	520.00	2023-04-05	Office D	192.168.1.104
+5	5	Xerox VersaLink C405	2023	Laser	Color	1200x2400 dpi	35 ppm	A4, Letter	300	30.00	600.00	2023-05-12	Office E	192.168.1.105
+6	6	Lexmark CX725de	2023	Laser	Color	1200x1200 dpi	30 ppm	A4, Letter	250	27.00	550.00	2023-06-18	Office F	192.168.1.106
+7	7	Ricoh IM C4500	2023	Laser	Color	1200x1200 dpi	40 ppm	A4, Letter	350	32.00	650.00	2023-07-22	Office G	192.168.1.107
+8	8	Kyocera ECOSYS M5526cdw	2023	Laser	Color	1200x1200 dpi	32 ppm	A4, Letter	300	29.00	580.00	2023-08-30	Office H	192.168.1.108
+9	9	Samsung Xpress C1860FW	2023	Laser	Color	1200x1200 dpi	30 ppm	A4, Letter	250	25.00	500.00	2023-09-14	Office I	192.168.1.109
+10	10	Dell C3765dnf	2023	Laser	Color	1200x1200 dpi	35 ppm	A4, Letter	300	28.00	550.00	2023-10-25	Office J	192.168.1.110
+11	1	LaserMaster 5000	2023	Laser	Color	1200x1200dpi	30	A4,Letter	500	28.50	500.00	2023-06-01	3楼实验室	192.168.10.150
+12	7	IndustrialPro-X	2025	Laser	Monochrome	1200x1200dpi	45	A3,A4,Letter	1000	45.50	1500.00	2025-01-15	Main Production	192.168.20.40
+13	5	DrumCheck-13	2025	Laser	Monochrome	1200x1200dpi	40	A4,Letter	50	25.50	1000.00	2025-01-15	Lab 1	192.168.1.13
+14	5	DrumCheck-14	2025	Laser	Color	2400x600dpi	35	A3,A4,Letter	2000	32.00	1200.00	2025-01-20	Lab 2	192.168.1.14
+16	5	OldLaser-16	2019	Laser	Monochrome	1200x1200dpi	30	A4,Letter	250	28.50	800.00	2019-05-15	Lab A	192.168.1.16
+17	5	OldLaser-17	2019	Laser	Color	2400x600dpi	35	A3,A4,Letter	300	32.00	900.00	2019-08-20	Lab B	192.168.1.17
+18	5	Xerox MegaVolume	2025	Laser	Color	1200x1200dpi	20	A3	500	150.00	800.00	2025-01-01	Warehouse	192.168.1.18
+19	12	TechPrint HeavyDuty	2025	Laser	Monochrome	600x600dpi	10	A2	1000	300.00	1200.00	2025-01-02	Factory	192.168.1.19
+20	5	Xerox EnergyCalc	2025	Laser	Color	1200x1200dpi	25	A3	500	45.00	1500.00	2025-01-10	Eco Lab	192.168.1.120
+21	1	HP AnomalyTest1	2023	Laser	Color	1200x1200dpi	30	A4	250	25.00	500.00	2023-06-01	Test Lab	192.168.1.121
+22	2	Canon AnomalyTest2	2023	Laser	Color	1200x1200dpi	28	A4	300	28.00	550.00	2023-07-15	Test Lab	192.168.1.122
+23	5	EcoLaser Pro	2023	Laser	Monochrome	1200x1200dpi	30	A4	300	25.00	800.00	2023-01-15	Office A	192.168.1.123
+24	6	FastLaser	2023	Laser	Monochrome	1200x1200dpi	40	A4	350	28.00	800.00	2023-02-20	Office B	192.168.1.124
+25	7	ColorLaser	2023	Laser	Color	1200x1200dpi	30	A4	300	26.00	800.00	2023-03-10	Office C	192.168.1.125
+26	8	InkjetPro	2023	Inkjet	Monochrome	4800x1200dpi	30	A4	200	20.00	800.00	2023-04-05	Office D	192.168.1.126
+27	10	Industrial3D-500	2023	3D	Color	100x100x100microns	50	Custom	500	150.00	1000.00	2023-07-01	Lab X	192.168.1.129
+28	12	Industrial3D-300	2023	3D	Color	100x100x100microns	50	Custom	300	120.00	800.00	2023-07-15	Lab Y	192.168.1.130
+29	13	ProLaser-500	2023	Laser	Monochrome	1200x1200dpi	30	A4	500	25.00	500.00	2023-08-01	Office X	192.168.1.131
+30	10	Industrial3D-X	2023	3D	Color	100x100x100microns	50	Custom	500	150.00	1500.00	2023-07-01	Lab A	192.168.1.150
+31	12	ProLaser-5000	2023	Laser	Monochrome	1200x1200dpi	30	A4	500	25.00	500.00	2023-08-01	Office A	192.168.1.151
+32	1	LaserJet-Pro	2023	Laser	Color	1200x1200dpi	30	A4	250	25.00	500.00	2023-01-15	Office A	192.168.1.132
+33	2	OfficeLaser-X	2023	Laser	Monochrome	1200x1200dpi	35	Letter	300	28.00	400.00	2023-03-01	Office B	192.168.1.133
+34	3	EcoLaser-200	2023	Laser	Color	1200x1200dpi	25	A4	200	22.00	300.00	2023-06-01	Office C	192.168.1.134
+35	4	OldLaser-100	2022	Laser	Monochrome	1200x1200dpi	20	Letter	150	20.00	600.00	2022-11-01	Storage	192.168.1.135
+36	5	Inkjet-Pro	2023	Inkjet	Color	4800x1200dpi	15	A4	100	15.00	100.00	2023-02-01	Office D	192.168.1.136
+44	1	LaserJet-Pro	2023	Laser	Color	1200x1200dpi	30	A4	250	25.00	500.00	2023-01-15	Office A	192.168.1.144
+45	2	OfficeLaser-X	2023	Laser	Monochrome	1200x1200dpi	35	Letter	300	28.00	400.00	2023-03-01	Office B	192.168.1.145
+46	3	Inkjet-Pro	2023	Laser	Color	4800x1200dpi	15	A4	100	15.00	100.00	2023-02-01	Office C	192.168.1.146
+50	1	LaserJet-Pro	2023	Laser	Color	1200x1200dpi	30	A4	250	25.00	500.00	2023-01-15	Office A	192.168.1.150
+51	2	OfficeLaser-X	2023	Laser	Monochrome	1200x1200dpi	35	Letter	300	28.00	400.00	2023-03-01	Office B	192.168.1.151
+60	1	LaserJet-800	2023	Laser	Color	1200x1200dpi	30	A4	250	25.00	800.00	2023-01-15	Office A	192.168.1.160
+61	2	LaserJet-600	2023	Laser	Monochrome	1200x1200dpi	35	Letter	300	28.00	600.00	2023-03-01	Office B	192.168.1.161
+62	3	Inkjet-Pro	2023	Inkjet	Color	4800x1200dpi	15	A4	100	15.00	100.00	2023-02-01	Office C	192.168.1.162
+80	1	HighPower-Laser	2022	Laser	Color	1200x1200dpi	10	A4	300	28.50	800.00	2022-01-15	办公室A	192.168.1.80
+81	2	EcoLaser-200	2023	Laser	Monochrome	1200x1200dpi	30	Letter	250	25.00	400.00	2023-03-01	办公室B	192.168.1.81
+90	1	LaserJet-Pro-Mono	2023	Laser	Monochrome	1200x1200dpi	30ppm	A4	250	25.00	500.00	2023-01-15	办公室A	192.168.1.90
+91	2	OfficeLaser-X-Mono	2023	Laser	Monochrome	1200x1200dpi	45ppm	Letter	300	28.00	600.00	2023-03-01	办公室B	192.168.1.91
+92	3	ColorLaser-Pro	2023	Laser	Color	1200x1200dpi	25ppm	A4	250	25.00	550.00	2023-02-01	办公室C	192.168.1.92
+100	1	DrumPrinter-Pro	2023	Laser	Color	1200x1200dpi	30ppm	A4	250	25.00	500.00	2023-01-15	Lab A	192.168.1.100
+101	111	LaserJet Pro M404n	2020	Laser	Monochrome	1200x1200dpi	40ppm	A4,Letter	250	12.50	350.00	2021-03-15	Office A	192.168.1.101
+102	112	LaserJet Pro M405n	2021	Laser	Monochrome	1200x1200dpi	42ppm	A4,Letter	250	12.60	355.00	2021-06-20	Office B	192.168.1.102
+\.
+
+
+--
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.users (user_id, name, email, phone, department, role) FROM stdin;
+1	John Doe	john.doe@example.com	+1234567890	IT	Admin
+2	Jane Smith	jane.smith@example.com	+1987654321	HR	User
+3	Mike Johnson	mike.johnson@example.com	+1122334455	Finance	User
+4	Sarah Lee	sarah.lee@example.com	+1555666777	Marketing	User
+5	Tom Brown	tom.brown@example.com	+1444333222	Sales	User
+6	Emily Davis	emily.davis@example.com	+1666777888	IT	Admin
+7	Chris Wilson	chris.wilson@example.com	+1777888999	Operations	User
+8	Laura Martinez	laura.martinez@example.com	+1888999000	HR	User
+9	James Anderson	james.anderson@example.com	+1999000111	Finance	User
+10	Linda Taylor	linda.taylor@example.com	+1222333444	Marketing	User
+20	销售员1	sales1@example.com	12345678901	Marketing	User
+21	销售员2	sales2@example.com	12345678902	Marketing	User
+22	技术员1	tech1@example.com	12345678903	IT	Admin
+100	Guest1	guest1@example.com	10000000001	\N	Guest
+101	Guest2	guest2@example.com	10000000002	\N	Guest
+102	Regular1	regular1@example.com	10000000003	IT	User
+200	UserA	user.a@example.com	20000000001	Research	User
+201	UserB	user.b@example.com	20000000002	Research	Admin
+202	UserC	user.c@example.com	20000000003	Archives	User
+203	UserD	user.d@example.com	20000000004	Archives	User
+204	UserE	user.e@example.com	20000000005	Finance	User
+300	张伟	zhang.wei@example.com	13800138001	销售部	User
+301	李娜	li.na@example.com	13800138002	技术部	User
+\.
+
+
+--
+-- Name: carbon_emissions carbon_emissions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.carbon_emissions
+    ADD CONSTRAINT carbon_emissions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: consumables consumables_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.consumables
+    ADD CONSTRAINT consumables_pkey PRIMARY KEY (consumable_id);
+
+
+--
+-- Name: fuzzy_membership fuzzy_membership_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.fuzzy_membership
+    ADD CONSTRAINT fuzzy_membership_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: maintenance_logs maintenance_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.maintenance_logs
+    ADD CONSTRAINT maintenance_logs_pkey PRIMARY KEY (maintenance_id);
+
+
+--
+-- Name: manufacturers manufacturers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.manufacturers
+    ADD CONSTRAINT manufacturers_pkey PRIMARY KEY (manufacturer_id);
+
+
+--
+-- Name: print_jobs print_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_jobs
+    ADD CONSTRAINT print_jobs_pkey PRIMARY KEY (job_id);
+
+
+--
+-- Name: printers printers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printers
+    ADD CONSTRAINT printers_pkey PRIMARY KEY (printer_id);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (user_id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+

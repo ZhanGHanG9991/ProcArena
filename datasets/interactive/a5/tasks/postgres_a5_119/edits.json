@@ -1,0 +1,46 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 316,
+          "end": 466,
+          "original": "Use the attached set of existing database procedures as the building blocks for the device classification pass. Don’t reimplement them or modify them.",
+          "replacement": "Use the attached set of existing database procedures as black-box-reuse building blocks for the device classification pass.",
+          "result_start": 316,
+          "result_end": 439
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 96,
+          "end": 205,
+          "original": "The first argument is the device-type filter: null or `全部` means all devices, otherwise only that exact type.",
+          "replacement": "The first argument is the device-type filter: null or a designated value means all devices, otherwise only that exact type.",
+          "result_start": 96,
+          "result_end": 219
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 652,
+          "end": 652,
+          "original": "",
+          "replacement": "- The fourth argument is the emission cap input.\n\n",
+          "result_start": 652,
+          "result_end": 702
+        }
+      ]
+    }
+  ]
+}

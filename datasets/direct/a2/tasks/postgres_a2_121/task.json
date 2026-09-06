@@ -1,0 +1,133 @@
+{
+ "task_id": "postgres_a2_121",
+ "scenario": "a2",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please write the PostgreSQL PL/pgSQL stored procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 integer, arg5 text, arg6 integer)`. It runs the pilot and aircraft cleanup described in `design_document.md`, then updates the related pilot records based on the survivors.\n\nArguments, in order: `arg1` is the pilot age threshold; `arg2` is the text for records that still match a remaining pilot; `arg3` is the base pilot rank cutoff; `arg4` is the aircraft order-year floor; `arg5` is the aircraft-match text; `arg6` is the base aircraft identifier cutoff.\n\nReturn the complete stored procedure, and nothing else.",
+ "materials": [
+  {
+   "file": "design_document.md",
+   "kind": "design document"
+  }
+ ],
+ "db_context": {
+  "database": "pilot_record",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable aircraft , columns = [ Aircraft_ID ( integer | primary key | values : 7 , 3 ) , Order_Year ( integer | values : 1992 , 1998 ) , Manufacturer ( text | values : NFI , Gillig ) , Model ( text | values : Phantom (High Floor) , Phantom (High Floor) ) , Fleet_Series ( text | values : 468-473 (6) , 474-481 (8) ) , Powertrain ( text | values : Cummins ISL Allison WB-400R , DD S50 Allison WB-400R ) , Fuel_Propulsion ( text | values : Diesel , Diesel ) ]\ntable pilot , columns = [ Pilot_ID ( integer | primary key | values : 3 , 2 ) , Pilot_name ( text | values : Hakeem Olajuwon , Dan O'Sullivan ) , Rank ( integer | values : 34 , 34 ) , Age ( integer | values : 40 , 22 ) , Nationality ( text | values : United States , United States ) , Position ( text | values : Center Team , Forward-Center Team ) , Join_Year ( integer | values : 2009 , 2001 ) , Team ( text | values : Houston , Houston ) ]\ntable pilot_record , columns = [ Record_ID ( integer | primary key | values : 1 , 4 ) , Pilot_ID ( integer | values : 4 , 1 ) , Aircraft_ID ( integer | values : 6 , 6 ) , integer ( text | values : 2003/01/04 , 2003/01/04 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Age integer, para_Position text, para_Rank integer, para_Order_Year integer, para_Model text, para_Aircraft_ID integer) LANGUAGE plpgsql AS $$ BEGIN UPDATE \"pilot\" SET \"Position\" = 'phase_1'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_1'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID; UPDATE \"pilot\" SET \"Position\" = 'phase_2'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 1; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_2'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 1; UPDATE \"pilot\" SET \"Position\" = 'phase_3'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 2; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_3'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 2; UPDATE \"pilot\" SET \"Position\" = 'phase_4'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 3; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_4'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 3; UPDATE \"pilot\" SET \"Position\" = 'phase_5'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 4; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_5'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 4; UPDATE \"pilot\" SET \"Position\" = 'phase_6'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 5; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_6'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 5; UPDATE \"pilot\" SET \"Position\" = 'phase_7'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 6; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_7'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 6; UPDATE \"pilot\" SET \"Position\" = 'phase_8'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 7; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_8'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 7; UPDATE \"pilot\" SET \"Position\" = 'phase_9'; DELETE FROM \"pilot\" WHERE \"Rank\" < para_Rank + 8; UPDATE \"aircraft\" SET \"Model\" = 'log_phase_9'; DELETE FROM \"aircraft\" WHERE \"Aircraft_ID\" < para_Aircraft_ID + 8; UPDATE \"pilot_record\" AS pr SET \"integer\" = para_Position WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\"); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN para_Model ELSE pr.\"integer\" || ':' || para_Model END WHERE EXISTS (SELECT 1 FROM \"aircraft\" AS a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Order_Year\" >= para_Order_Year); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN 'orphan_pilot' ELSE pr.\"integer\" || ':orphan_pilot' END WHERE NOT EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\"); UPDATE \"pilot_record\" AS pr SET \"integer\" = CASE WHEN pr.\"integer\" IS NULL THEN 'age_below_threshold' ELSE pr.\"integer\" || ':age_below_threshold' END WHERE EXISTS (SELECT 1 FROM \"pilot\" AS p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Age\" < para_Age); END; $$;",
+ "calls": [
+  "CALL sp(22, 'Forward-Center Team', 26, 1998, 'Phantom (High Floor)', 7);",
+  "CALL sp(40, 'Center Team', 27, 1992, 'Phantom (High Floor)', 0);",
+  "CALL sp(34, 'United States', 34, 1998, 'Phantom (High Floor)', 3);",
+  "CALL sp(22, 'Forward-Center Team', 25, 1992, 'Phantom (High Floor)', NULL::integer);",
+  "CALL sp(40, 'Center Team', NULL::integer, 1998, 'Phantom (High Floor)', NULL::integer);",
+  "CALL sp(34, 'Forward-Center Team', 25, NULL::integer, NULL::text, NULL::integer);",
+  "CALL sp(NULL::integer, 'Center Team', NULL::integer, 1992, 'Phantom (High Floor)', NULL::integer);"
+ ],
+ "single_turn": {
+  "recipe": "a2",
+  "base_run": "x1-base-a2",
+  "base_task": "postgres_a2_121",
+  "identity": {
+   "check": "document_coverage",
+   "passed": true,
+   "elements": 53
+  },
+  "hidden": {
+   "coverage_inventory": {
+    "parameters": [
+     "para_Age",
+     "para_Position",
+     "para_Rank",
+     "para_Order_Year",
+     "para_Model",
+     "para_Aircraft_ID"
+    ],
+    "tables": [
+     "aircraft",
+     "pilot",
+     "pilot_record"
+    ],
+    "columns": [
+     "Age",
+     "Aircraft_ID",
+     "Model",
+     "Order_Year",
+     "Pilot_ID",
+     "Position",
+     "Rank",
+     "integer"
+    ],
+    "literals": [
+     ":",
+     ":age_below_threshold",
+     ":orphan_pilot",
+     "age_below_threshold",
+     "log_phase_1",
+     "log_phase_2",
+     "log_phase_3",
+     "log_phase_4",
+     "log_phase_5",
+     "log_phase_6",
+     "log_phase_7",
+     "log_phase_8",
+     "log_phase_9",
+     "orphan_pilot",
+     "phase_1",
+     "phase_2",
+     "phase_3",
+     "phase_4",
+     "phase_5",
+     "phase_6",
+     "phase_7",
+     "phase_8",
+     "phase_9"
+    ],
+    "numbers": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8"
+    ],
+    "operations": [
+     "delete:aircraft",
+     "delete:pilot",
+     "update:aircraft",
+     "update:pilot",
+     "update:pilot_record"
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 7150,
+   "singleturn": 748
+  },
+  "material_chars": {
+   "design_document.md": 10660
+  },
+  "leakage": {
+   "gated": 10,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "design_document.md": []
+   }
+  }
+ }
+}

@@ -1,0 +1,96 @@
+{
+  "task_id": "oracle_a4_011",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Fill in the attached template to create `sp(arg1 NUMBER, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2)`. The arguments are, in order: the surface-area cutoff, the previous-GNP cutoff, the replacement country name, and the replacement local name. Keep the template's structure exact — no statement may be added, removed, or reordered, and the code outside the slots stays as-is. The slot dictionary defines every slot; follow it exactly. Business purpose: clean up African republic country records — some are deleted outright, and the remaining in-scope records are either given the replacement names or deleted, depending on life expectancy. Return the completed stored procedure only.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template"
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary"
+    }
+  ],
+  "db_context": {
+    "database": "world_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable city , columns = [ ID ( NUMBER | primary key | values : 3 , 16 ) , Name ( VARCHAR2 | values : Breda , Arnhem ) , CountryCode ( VARCHAR2 | values : AFG , NLD ) , District ( VARCHAR2 | values : Noord-Brabant , Herat ) , Population ( NUMBER | values : 152463 , 731200 ) ]\ntable country , columns = [ Code ( VARCHAR2 | primary key | values : ETH , DOM ) , Name ( VARCHAR2 | values : Micronesia, Federated States of , Egypt ) , Continent ( VARCHAR2 | values : South America , Africa ) , Region ( VARCHAR2 | values : Eastern Africa , South America ) , SurfaceArea ( NUMBER | values : 48511 , 1001449 ) , IndepYear ( NUMBER | values : 1066 , 1974 ) , Population ( NUMBER | values : 8495000 , 1226000 ) , LifeExpectancy ( NUMBER | values : 69.7 , 78.4 ) , GNP ( NUMBER | values : 121914 , 6064 ) , GNPOld ( NUMBER | values : 325 , 119833 ) , LocalName ( VARCHAR2 | values : Falkland Islands , Ecuador ) , GovernmentForm ( VARCHAR2 | values : Republic , Republic ) , HeadOfState ( VARCHAR2 | values : Margrethe II , Elisabeth II ) , Capital ( NUMBER | values : 3315 , 756 ) , Code2 ( VARCHAR2 | values : DZ , ER ) ]\ntable countrylanguage , columns = [ CountryCode ( VARCHAR2 | primary key | values : ABW , AFG ) , Language ( VARCHAR2 | values : Turkmenian , Ambo ) , IsOfficial ( VARCHAR2 | values : F , F ) , Percentage ( NUMBER | values : 2.4 , 21.6 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_SurfaceArea NUMBER, para_GNPOld NUMBER, para_Name VARCHAR2, para_LocalName VARCHAR2) IS\nCURSOR ref_cursor IS\n  SELECT * FROM \"country\"\n  WHERE \"SurfaceArea\" > para_SurfaceArea\n    AND \"Continent\" = 'Africa'\n    AND \"GovernmentForm\" = 'Republic'\n  FOR UPDATE;\nrec \"country\"%ROWTYPE;\nBEGIN\n  DELETE FROM \"country\"\n  WHERE \"SurfaceArea\" > para_SurfaceArea\n    AND \"GNPOld\" <= para_GNPOld\n    AND \"IndepYear\" IS NOT NULL\n    AND \"Continent\" = 'Africa'\n    AND \"GovernmentForm\" = 'Republic';\n  OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;\n    IF rec.\"LifeExpectancy\" >= 40 THEN\n      UPDATE \"country\"\n      SET \"Name\" = para_Name,\n          \"LocalName\" = para_LocalName\n      WHERE CURRENT OF ref_cursor;\n    ELSIF rec.\"LifeExpectancy\" < 40 THEN\n      DELETE FROM \"country\" WHERE CURRENT OF ref_cursor;\n    ELSIF rec.\"LifeExpectancy\" IS NULL THEN\n      DELETE FROM \"country\" WHERE CURRENT OF ref_cursor;\n    END IF;\n  END LOOP;\n  CLOSE ref_cursor;\nEND;",
+  "calls": [
+    "CALL sp(0, -1, 'Breda', 'Arnhem')",
+    "CALL sp(0, NULL, 'Egypt', 'Ecuador')",
+    "CALL sp(0, -1, NULL, NULL)",
+    "CALL sp(48511, -1, 'Herat', 'Noord-Brabant')",
+    "CALL sp(0, -1, 'Micronesia, Federated States of', 'Falkland Islands')",
+    "CALL sp(48511, 119833, 'Eritrea', 'Algeria')"
+  ],
+  "single_turn": {
+    "recipe": "a4",
+    "base_run": "o1-base-a4",
+    "base_task": "oracle_a4_011",
+    "identity": {
+      "check": "substitute",
+      "passed": true,
+      "slots": 8,
+      "slot_share": 0.405
+    },
+    "hidden": {
+      "bindings": {
+        "{SLOT_1}": "\"SurfaceArea\" > para_SurfaceArea\n    AND \"GNPOld\" <= para_GNPOld\n    AND \"IndepYear\" IS NOT NULL\n    AND \"Continent\" = 'Africa'\n    AND \"GovernmentForm\" = 'Republic'",
+        "{SLOT_2}": "rec.\"LifeExpectancy\" >= 40",
+        "{SLOT_3}": "\"Name\"",
+        "{SLOT_4}": "para_Name",
+        "{SLOT_5}": "\"LocalName\"",
+        "{SLOT_6}": "para_LocalName",
+        "{SLOT_7}": "rec.\"LifeExpectancy\" < 40",
+        "{SLOT_8}": "rec.\"LifeExpectancy\" IS NULL"
+      },
+      "slot_kinds": {
+        "{SLOT_1}": "predicate",
+        "{SLOT_2}": "condition",
+        "{SLOT_3}": "target",
+        "{SLOT_4}": "value",
+        "{SLOT_5}": "target",
+        "{SLOT_6}": "value",
+        "{SLOT_7}": "condition",
+        "{SLOT_8}": "condition"
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2288,
+      "singleturn": 682
+    },
+    "material_chars": {
+      "template.sql": 808,
+      "slots.md": 1203
+    },
+    "leakage": {
+      "gated": 10,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "slots.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "slots.md",
+    "level": 1,
+    "passes": 1
+  }
+}

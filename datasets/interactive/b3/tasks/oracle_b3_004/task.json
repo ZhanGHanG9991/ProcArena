@@ -1,0 +1,360 @@
+{
+  "task_id": "oracle_b3_004",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "multiturn_prompt": "Implement a stored procedure named sp with the exact parameter list, in order: para_School_ID NUMBER, para_Home_city VARCHAR2, para_Name VARCHAR2, para_Party VARCHAR2, para_School VARCHAR2.\n\nThe procedure uses three tables with these exact names: school, school_bus, and driver. It reads school.School_ID; it reads all columns of school_bus and writes only school_bus.School_ID; it reads driver.Home_city and driver.Name and writes driver.Party; it writes school.School for inserted rows.\n\nThe procedure must perform the following steps in this order.\n\n1. Before any other action, count the rows in school whose School_ID equals para_School_ID. If the count is zero, raise an application error with code -20001 and message 'School_ID does not exist', and do not perform any updates, inserts, or deletes described below. If at least one such row exists, continue.\n\n2. Open a cursor over all rows of school_bus, ordered by School_ID ascending and then Driver_ID ascending, and lock the rows for update. Process the rows in that order. For each row, set that row's School_ID to para_School_ID, targeting the current row of the cursor.\n\nIf, during this school_bus update process, the Oracle DUP_VAL_ON_INDEX exception occurs, then: close the school_bus cursor if it is still open; delete every row from school_bus whose School_ID is not equal to para_School_ID; do not raise the exception again; and do not continue updating school_bus. After this cleanup, go directly to step 3. After this exception handling, the only school_bus rows that remain are those whose School_ID equals para_School_ID.\n\nIf no such exception occurs, complete the school_bus loop, close the cursor, and then go to step 3.\n\n3. Open a second cursor over rows of driver whose Home_city lies between para_Home_city and para_Name, inclusive, using Oracle's BETWEEN semantics. Lock the rows for update. The order of rows from this cursor is not specified. For each row returned:\n- If the driver row's Name is not null, set that row's Party to para_Party.\n- If the driver row's Name is null, insert a new row into school with only the School column set to para_School. Do not set School_ID, Grade, Location, or Type for that inserted row. Do not update the driver row in this case.\n\nAfter all driver rows are processed, close the second cursor.\n\nThe procedure does not issue COMMIT or ROLLBACK. It has no exception handlers other than the DUP_VAL_ON_INDEX handling described above. If any other error occurs, including an error caused by the school insert, it propagates out of the procedure.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What calls were run against the fresh database?",
+      "aliases": [
+        "What SQL was run?",
+        "What stored procedure call produced the wrong data?"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(1, 'Hartford', 'Hartford', 'Ind', 'None');\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          296
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(1, 'Hartford', 'Hartford', 'Ind', 'None');\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What did the full server diagnostic say?",
+      "aliases": [
+        "What were the complete error messages?",
+        "What did error.txt contain?"
+      ],
+      "answer": "line 2:85 PLS-00112: end-of-line in quoted identifier; line 2:74 PL/SQL: ORA-00933: SQL command not properly ended; line 2:27 PL/SQL: SQL Statement ignored; line 10:32 PLS-00103: Encountered the symbol \"-\" when expecting one of the following:\n\n   := . ( @ % ;",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          260
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "line 2:85 PLS-00112: end-of-line in quoted identifier; line 2:74 PL/SQL: ORA-00933: SQL command not properly ended; line 2:27 PL/SQL: SQL Statement ignored; line 10:32 PLS-00103: Encountered the symbol \"-\" when expecting one of the following:\n\n   := . ( @ % ;\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Which table was left inconsistent: school_bus or bus?",
+      "aliases": [
+        "Was the affected table school_bus or bus?",
+        "Is 'bus' a typo for school_bus?"
+      ],
+      "answer": "The correct table is school_bus; the report's bullet list says driver and school_bus do not hold what they should, so the inserted closing line's 'bus' is the inconsistent value.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the closing line of the report",
+        "stage": "contradiction",
+        "span": [
+          229,
+          229
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "So after that call the following table(s) do not hold what they should: driver, bus.",
+        "unit": "fact:the affected tables",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "observed_behaviour.md: the affected tables",
+          "text": "After that call the following table(s) do not hold what they should:",
+          "value": "school_bus"
+        },
+        {
+          "where": "observed_behaviour.md: the closing line of the report",
+          "text": "So after that call the following table(s) do not hold what they should: driver, bus.",
+          "value": "bus"
+        }
+      ],
+      "truthful_side": "observed_behaviour.md: the affected tables",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Validate school exists before touching other tables",
+      "text": "Before any update, insert, or delete, the procedure checks whether any school row has School_ID equal to para_School_ID. If there is none, it raises application error -20001 with message 'School_ID does not exist' and stops.",
+      "covers": [
+        "M1",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_school_count FROM \"school\" WHERE \"School_ID\" = para_School_ID;\n    IF v_school_count = 0 THEN\n        RAISE_APPLICATION_ERROR(-20001, '');\n    END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Order school_bus rows by School_ID then Driver_ID",
+      "text": "All school_bus rows are in scope. They are processed in ascending order of School_ID, then ascending order of Driver_ID, and are locked for update during the phase.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor1 IS SELECT * FROM \"school_bus\" ORDER BY \"School_ID\", \"Driver_ID\" FOR UPDATE;",
+        "span": [
+          149,
+          243
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Change each school_bus row's School_ID to para_School_ID",
+      "text": "For each school_bus row in the ordered set, the row's School_ID is changed to para_School_ID. The update applies to the current row.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"School_ID\" = para_School_ID WHERE CURRENT OF ref_cursor1;",
+        "span": [
+          802,
+          884
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Stop school_bus updates on duplicate-key error",
+      "text": "If the school_bus update raises the duplicate-value-on-index error, the procedure suppresses that error and does not update any further school_bus rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "WHEN DUP_VAL_ON_INDEX THEN",
+        "span": [
+          952,
+          978
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Close school_bus cursor and delete non-matching rows on duplicate error",
+      "text": "When the duplicate-key error interrupts the school_bus phase, the school_bus cursor is closed if it is still open, and every school_bus row whose School_ID is not para_School_ID is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF ref_cursor1%ISOPEN THEN\n                CLOSE ref_cursor1;\n            END IF;\n            DELETE FROM \"school_bus\" WHERE \"School_ID\" <> para_School_ID;",
+        "span": [
+          991,
+          1146
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "After school_bus phase, continue to driver step",
+      "text": "After the school_bus phase finishes—normally after the ordered loop completes and the cursor is closed, or through the duplicate-key cleanup—processing moves on to the driver step.",
+      "covers": [],
+      "anchor": {
+        "statement": "OPEN ref_cursor2;",
+        "span": [
+          1161,
+          1178
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Driver cursor scope uses inclusive Home_city range",
+      "text": "A cursor over driver rows whose Home_city is between para_Home_city and para_Name, inclusive, using Oracle BETWEEN semantics, is opened and locked for update. The row order from this cursor is not specified.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor2 IS SELECT * FROM \"driver\" WHERE \"Home_city\" BETWEEN para_Home_city AND para_Name FOR UPDATE;",
+        "span": [
+          248,
+          359
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Set driver Party for non-null Name",
+      "text": "For each driver row returned by this cursor, if the row's Name is not null, the row's Party is set to para_Party.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec2.\"Name\" IS NOT NULL THEN\n            UPDATE \"driver\" SET \"Party\" = para_Party WHERE CURRENT OF ref_cursor2;",
+        "span": [
+          1273,
+          1387
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Insert school row for null driver Name",
+      "text": "For each driver row whose Name is null, a new row is inserted into school with only the School column set to para_School; the driver row is not updated in this case.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE\n            INSERT INTO \"school\" (\"School\") VALUES (para_School);",
+        "span": [
+          1396,
+          1466
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Close driver cursor after processing",
+      "text": "After all rows from the driver cursor have been processed, the cursor is closed.",
+      "covers": [],
+      "anchor": {
+        "statement": "CLOSE ref_cursor2;",
+        "span": [
+          1501,
+          1519
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Do not commit or rollback; unhandled errors propagate",
+      "text": "The procedure issues no COMMIT or ROLLBACK. Its only exception handling is the duplicate-key case in the school_bus phase, so any other error, including one from the school insert, propagates to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "EXCEPTION\n        WHEN DUP_VAL_ON_INDEX THEN",
+        "span": [
+          934,
+          978
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_bus",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable driver , columns = [ Driver_ID ( NUMBER | primary key | values : 11 , 9 ) , Name ( VARCHAR2 | values : Henry Genga , Angel Acre ) , Party ( VARCHAR2 | values : Dem , Rep ) , Home_city ( VARCHAR2 | values : Hartford , Hartford ) , Age ( NUMBER | values : 52 , 40 ) ]\ntable school , columns = [ School_ID ( NUMBER | primary key | values : 1 , 4 ) , Grade ( VARCHAR2 | values : College , College ) , School ( VARCHAR2 | values : Columbia University , Harvard Law School ) , Location ( VARCHAR2 | values : Los Angeles, California , Jakarta, Indonesia ) , Type ( VARCHAR2 | values : Public , Public ) ]\ntable school_bus , columns = [ School_ID ( NUMBER | primary key | values : 1 , 4 ) , Driver_ID ( NUMBER | values : 10 , 4 ) , Years_Working ( NUMBER | values : 3 , 8 ) , If_full_time ( VARCHAR2 | values : T , F ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID NUMBER, para_Home_city VARCHAR2, para_Name VARCHAR2, para_Party VARCHAR2, para_School VARCHAR2) IS\n    CURSOR ref_cursor1 IS SELECT * FROM \"school_bus\" ORDER BY \"School_ID\", \"Driver_ID\" FOR UPDATE;\n    CURSOR ref_cursor2 IS SELECT * FROM \"driver\" WHERE \"Home_city\" BETWEEN para_Home_city AND para_Name FOR UPDATE;\n    rec1 ref_cursor1%ROWTYPE;\n    rec2 ref_cursor2%ROWTYPE;\n    v_school_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_school_count FROM \"school\" WHERE \"School_ID\" = para_School_ID;\n    IF v_school_count = 0 THEN\n        RAISE_APPLICATION_ERROR(-20001, 'School_ID does not exist');\n    END IF;\n\n    BEGIN\n        OPEN ref_cursor1;\n        LOOP\n            FETCH ref_cursor1 INTO rec1;\n            EXIT WHEN ref_cursor1%NOTFOUND;\n            UPDATE \"school_bus\" SET \"School_ID\" = para_School_ID WHERE CURRENT OF ref_cursor1;\n        END LOOP;\n        CLOSE ref_cursor1;\n    EXCEPTION\n        WHEN DUP_VAL_ON_INDEX THEN\n            IF ref_cursor1%ISOPEN THEN\n                CLOSE ref_cursor1;\n            END IF;\n            DELETE FROM \"school_bus\" WHERE \"School_ID\" <> para_School_ID;\n    END;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2%NOTFOUND;\n        IF rec2.\"Name\" IS NOT NULL THEN\n            UPDATE \"driver\" SET \"Party\" = para_Party WHERE CURRENT OF ref_cursor2;\n        ELSE\n            INSERT INTO \"school\" (\"School\") VALUES (para_School);\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\nEND;",
+  "calls": [
+    "CALL sp(1, 'Hartford', 'Hartford', 'Ind', 'None');",
+    "CALL sp(4, 'Hartford', 'Hartford', 'Rep', 'None');",
+    "CALL sp(1, NULL, 'Hartford', 'Dem', NULL);",
+    "CALL sp(1, 'Hartford', 'Hartford', NULL, NULL);",
+    "CALL sp(4, 'Hartford', 'Hartford', 'Dem', 'Test');"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-ora-b3",
+    "single_task": "oracle_b3_004",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 1490,
+      "error.txt": 7,
+      "observed_behaviour.md": 313
+    },
+    "prompt_chars": {
+      "singleturn": 2557,
+      "multiturn": 2557
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 1,
+      "wanted": 11,
+      "dropped": 0,
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

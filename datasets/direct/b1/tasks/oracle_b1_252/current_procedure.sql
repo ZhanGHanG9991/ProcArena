@@ -1,0 +1,1 @@
+CREATE OR REPLACE PROCEDURE sp(para_Member_ID NUMBER, para_Name VARCHAR2) IS CURSOR ref_cursor IS SELECT * FROM "member" WHERE "Member_ID" > para_Member_ID FOR UPDATE; rec "member"%ROWTYPE; BEGIN OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; UPDATE "member" SET "Name" = para_Name WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; END;

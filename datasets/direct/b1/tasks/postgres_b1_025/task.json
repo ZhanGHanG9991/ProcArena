@@ -1,0 +1,82 @@
+{
+ "task_id": "postgres_b1_025",
+ "scenario": "b1",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please update current_procedure.sql according to change_request.md. Keep the interface exactly sp(arg1 integer, arg2 real, arg3 text, arg4 integer, arg5 text): arg1 is the roller coaster identifier, arg2 is the height value, arg3 is the park name, arg4 is the country identifier, and arg5 is the language text. Don’t change the interface or add a return value. Return the complete stored procedure and nothing else.",
+ "materials": [
+  {
+   "file": "current_procedure.sql",
+   "kind": "current procedure"
+  },
+  {
+   "file": "change_request.md",
+   "kind": "change request"
+  }
+ ],
+ "db_context": {
+  "database": "roller_coaster",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable country , columns = [ Country_ID ( integer | primary key | values : 3 , 2 ) , Name ( text | values : Austria , Sweden ) , Population ( integer | values : 8206524 , 8206524 ) , Area ( integer | values : 449964 , 83871 ) , Languages ( text | values : Finnish Swedish , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( integer | primary key | values : 3 , 1 ) , Name ( text | values : Dauling Dragon , Twister ) , Park ( text | values : Holiday World , Kemah Boardwalk ) , Country_ID ( integer | values : 1 , 1 ) , Length ( real | values : 4726.0 , 6442.0 ) , Height ( real | values : 120.0 , 163.0 ) , Speed ( text | values : 37.9 , 51 ) , Opened ( text | values : August 31, 2007 , May 6, 2006 ) , Status ( text | values : Operating , Operating ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Roller_Coaster_ID integer, para_Height real, para_Park text, para_Country_ID integer, para_Languages text) LANGUAGE plpgsql AS $$ DECLARE var1 integer; var2 text; BEGIN var1 := para_Roller_Coaster_ID; var2 := 'init'; IF var1 < 10 THEN UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID + para_Height WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; UPDATE \"country\" SET \"Languages\" = para_Languages WHERE \"Country_ID\" = para_Roller_Coaster_ID; var2 := 'low'; ELSIF var1 < 20 THEN DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages); var2 := 'mid'; ELSIF var1 < 30 THEN UPDATE \"roller_coaster\" SET \"Park\" = para_Park || '_' || \"Roller_Coaster_ID\" WHERE \"Roller_Coaster_ID\" > 0; var2 := 'high'; ELSIF var1 < 40 THEN UPDATE \"country\" SET \"Languages\" = \"Languages\" || 'X' WHERE \"Country_ID\" IN (SELECT \"Roller_Coaster_ID\" FROM \"roller_coaster\"); var2 := 'veryhigh'; ELSE UPDATE \"roller_coaster\" SET \"Height\" = 'default' WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; var2 := 'reset'; END IF; IF para_Park IS NOT NULL THEN UPDATE \"roller_coaster\" SET \"Park\" = var2 || '_' || para_Park WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; ELSE DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages); END IF; UPDATE \"country\" c SET \"Languages\" = COALESCE(c.\"Languages\", '') || '_height_match' WHERE c.\"Country_ID\" = para_Country_ID AND EXISTS (SELECT 1 FROM \"roller_coaster\" rc WHERE rc.\"Country_ID\" = c.\"Country_ID\" AND rc.\"Height\" >= para_Height); UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '_country_match' WHERE \"Country_ID\" = para_Country_ID; UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '_language_match' WHERE EXISTS (SELECT 1 FROM \"country\" c WHERE c.\"Country_ID\" = \"roller_coaster\".\"Country_ID\" AND c.\"Languages\" = para_Languages); UPDATE \"country\" c SET \"Area\" = COALESCE(c.\"Area\", 0) + (SELECT COUNT(*)::integer FROM \"roller_coaster\" rc WHERE rc.\"Country_ID\" = c.\"Country_ID\") WHERE c.\"Country_ID\" = para_Country_ID AND EXISTS (SELECT 1 FROM \"roller_coaster\" rc2 WHERE rc2.\"Country_ID\" = c.\"Country_ID\"); UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || '_below_height' WHERE \"Country_ID\" = para_Country_ID AND \"Height\" < para_Height; END; $$;",
+ "calls": [
+  "CALL sp(1, 0.0, 'Kemah Boardwalk', 1, 'English');",
+  "CALL sp(10, 100.0, NULL, 1, 'Finnish Swedish');",
+  "CALL sp(20, 130.0, 'Holiday World', 1, 'Finnish Swedish_height_match_height_match');",
+  "CALL sp(30, 50.0, NULL, 2, 'Swedish');",
+  "CALL sp(3, 4.0, 'Holiday World', 3, 'German');",
+  "CALL sp(15, 125.0, 'Prater', 3, 'Austrian German');",
+  "CALL sp(31, 160.0, 'Liseberg', 1, 'Finnish Swedish_height_match_height_matchX_height_match');"
+ ],
+ "single_turn": {
+  "recipe": "b1",
+  "base_run": "r6-base-b1",
+  "base_task": "postgres_b1_025",
+  "identity": {
+   "check": "anchor_runs",
+   "passed": true,
+   "anchor": "input_plsql",
+   "steps": 7
+  },
+  "hidden": {
+   "anchor": "CREATE OR REPLACE PROCEDURE sp(para_Roller_Coaster_ID integer, para_Height real, para_Park text, para_Country_ID integer, para_Languages text) LANGUAGE plpgsql AS\n$$\nDECLARE\n    var1 integer;\n    var2 text;\nBEGIN\n    var1 := para_Roller_Coaster_ID;\n    var2 := 'init';\n    IF var1 < 10 THEN\n        UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID;\n        UPDATE \"country\" SET \"Languages\" = para_Languages WHERE \"Country_ID\" = para_Country_ID;\n        var2 := 'low';\n    ELSIF var1 < 20 THEN\n        DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID;\n        INSERT INTO \"country\" (\"Country_ID\", \"Languages\") VALUES (para_Country_ID, para_Languages);\n        var2 := 'mid';\n    ELSIF var1 < 30 THEN\n        UPDATE \"roller_coaster\" SET \"Park\" = para_Park || '_' || \"Roller_Coaster_ID\" WHERE \"Roller_Coaster_ID\" > 0;\n        var2 := 'high';\n    ELSIF var1 < 40 THEN\n        UPDATE \"country\" SET \"Languages\" = \"Languages\" || 'X' WHERE \"Country_ID\" IN (1, 2, 3);\n        var2 := 'veryhigh';\n    ELSE\n        UPDATE \"roller_coaster\" SET \"Height\" = 'default' WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID;\n        var2 := 'reset';\n    END IF;\n    IF para_Park IS NOT NULL THEN\n        UPDATE \"roller_coaster\" SET \"Park\" = var2 || '_' || para_Park WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID;\n    ELSE\n        DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID;\n    END IF;\nEND;\n$$;",
+   "steps": [
+    "1. When the first parameter is below 10, the procedure must also set the second parameter as the amount by which the roller coaster's identifier is increased, and the country associated with that identifier must have its language set to the fifth parameter. When the first parameter is between 30 and 39, the language of every country whose identifier matches any roller coaster's identifier must have the letter X appended to it. In addition, when the fourth parameter's country is removed (because the park name is null), the same country must be reinserted with the fifth parameter as its language, so that the country still exists with the new language.",
+    "2. When para_Park is NULL, after deleting the country identified by para_Country_ID, the procedure must immediately reinsert that same Country_ID into \"country\" with \"Languages\" set to para_Languages, leaving the other country columns unspecified.",
+    "3. After all existing branch logic and park-null handling has completed, append `_height_match` to `Languages`, treating a NULL existing language as empty text, for the country whose `Country_ID` equals the fourth parameter, but only if at least one current roller coaster has that same `Country_ID` and has `Height` greater than or equal to the second parameter.",
+    "4. After all existing logic, including the existing `_height_match` language update, append `_country_match` to the `Status` of every roller coaster whose `Country_ID` equals `para_Country_ID`; if the current `Status` is null, treat it as an empty string before appending.",
+    "5. After all existing logic has run, append '_language_match' to the Status of every roller coaster whose current Country_ID refers to a country whose Languages value exactly equals the fifth parameter.",
+    "6. After all existing updates, when the country identified by para_Country_ID exists and at least one current row in roller_coaster has Country_ID equal to that country, increase that country row's Area by the number of current roller_coaster rows with that Country_ID, using 0 as the starting Area if it is NULL.",
+    "7. After all prior operations have completed, append the literal suffix '_below_height' to the Status of every roller coaster whose Country_ID equals the fourth parameter and whose Height is strictly less than the second parameter, treating a NULL Status as an empty string before appending."
+   ]
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T4"
+  },
+  "prompt_chars": {
+   "wellrounded": 7706,
+   "singleturn": 593
+  },
+  "material_chars": {
+   "current_procedure.sql": 1480,
+   "change_request.md": 2648
+  },
+  "leakage": {
+   "gated": 8,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "change_request.md": []
+   }
+  }
+ }
+}

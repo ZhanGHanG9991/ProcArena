@@ -1,0 +1,67 @@
+{
+  "task_id": "oracle_a5_063",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "singleturn_prompt": "Write one Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 VARCHAR2). The first argument is the league; the second is the class value to apply; the third is the colors value to apply. Use the attached set of existing procedures where needed; don't reimplement or modify them.\n\nAt the start, take the number of school detail records for that league before any changes. If it's 0, do nothing and finish. Otherwise:\n- those school detail records get the class argument and the colors argument;\n- every school with at least one such school detail record gets enrollment increased by exactly that number;\n- every performance record for such a school gets its own class field — not the school detail record's — set to the class argument;\n- if that number is greater than 1, those school detail records also get division set to Division 3; if it's exactly 1, leave division alone.\nThen take the number of player records whose school is among those school detail records. If there are any, those player records get the class argument as their position and the colors argument as their team; if there are none, change no player records.\n\nChange nothing else. Let database errors propagate; no explicit exception handling, no commit or rollback. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures"
+    }
+  ],
+  "db_context": {
+    "database": "school_player",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable player , columns = [ Player_ID ( NUMBER | primary key | values : 7 , 14 ) , Player ( VARCHAR2 | values : Jason Castro , David Cooper ) , Team ( VARCHAR2 | values : Baltimore Orioles , Washington Nationals ) , Age ( NUMBER | values : 16 , 15 ) , Position ( VARCHAR2 | values : Right-handed pitcher , Catcher ) , School_ID ( NUMBER | values : 1 , 2 ) ]\ntable school , columns = [ School_ID ( NUMBER | primary key | values : 3 , 5 ) , School ( VARCHAR2 | values : Trinity Grammar School , St Aloysius' College ) , Location ( VARCHAR2 | values : Milsons Point , Summer Hill ) , Enrollment ( NUMBER | values : 1430 , 1850 ) , Founded ( NUMBER | values : 1890 , 1890 ) , Denomination ( VARCHAR2 | values : Anglican , Uniting Church ) , Boys_or_Girls ( VARCHAR2 | values : Boys , Boys ) , Day_or_Boarding ( VARCHAR2 | values : Day , Day & Boarding ) , Year_Entered_Competition ( NUMBER | values : 1929 , 1929 ) , School_Colors ( VARCHAR2 | values : Red, White & Blue , Green and White ) ]\ntable school_details , columns = [ School_ID ( NUMBER | primary key | values : 6 , 5 ) , Nickname ( VARCHAR2 | values : Tigers , Tigers ) , Colors ( VARCHAR2 | values : Garnet and White , Blue and Gold ) , League ( VARCHAR2 | values : DSHA , DSHA ) , Class ( VARCHAR2 | values : Flight B , Flight B ) , Division ( VARCHAR2 | values : Division 3 , Division 3 ) ]\ntable school_performance , columns = [ School_ID ( NUMBER | primary key | values : 5 , 6 ) , School_Year ( VARCHAR2 | values : 1987-88 , 1992-93 ) , Class_A ( VARCHAR2 | values : Anton , Louise ) , Class_AA ( VARCHAR2 | values : Blanco , Hale Center ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_League VARCHAR2, para_Class VARCHAR2, para_Colors VARCHAR2) IS\n    v_count NUMBER;\n    v_player_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"school_details\" WHERE \"League\" = para_League;\n    IF v_count > 0 THEN\n        UPDATE \"school_details\" SET \"Class\" = para_Class, \"Colors\" = para_Colors WHERE \"League\" = para_League;\n        UPDATE \"school\" s\n        SET \"Enrollment\" = \"Enrollment\" + v_count\n        WHERE EXISTS (\n            SELECT 1 FROM \"school_details\" d\n            WHERE d.\"School_ID\" = s.\"School_ID\"\n              AND d.\"League\" = para_League\n        );\n        UPDATE \"school_performance\" perf\n        SET \"Class_AA\" = para_Class\n        WHERE EXISTS (\n            SELECT 1 FROM \"school_details\" d\n            WHERE d.\"School_ID\" = perf.\"School_ID\"\n              AND d.\"League\" = para_League\n        );\n        IF v_count > 1 THEN\n            UPDATE \"school_details\"\n            SET \"Division\" = 'Division 3'\n            WHERE \"League\" = para_League;\n        END IF;\n        SELECT COUNT(*) INTO v_player_count\n        FROM \"player\" p\n        WHERE p.\"School_ID\" IN (\n            SELECT d.\"School_ID\"\n            FROM \"school_details\" d\n            WHERE d.\"League\" = para_League\n        );\n        IF v_player_count > 0 THEN\n            UPDATE \"player\" p\n            SET \"Position\" = para_Class,\n                \"Team\" = para_Colors\n            WHERE p.\"School_ID\" IN (\n                SELECT d.\"School_ID\"\n                FROM \"school_details\" d\n                WHERE d.\"League\" = para_League\n            );\n        END IF;\n    END IF;\nEND;",
+  "calls": [
+    "CALL sp('DSHA', 'Flight A', 'Red');",
+    "CALL sp('DSHA', NULL, 'Green');",
+    "CALL sp('DSHA', 'Flight C', NULL);",
+    "CALL sp('DSHA', '0', 'Blue');",
+    "CALL sp('DSHA', 'Flight D', '0');",
+    "CALL sp('DSHA', '', 'Yellow');",
+    "CALL sp('DSHA', 'Flight E', '');",
+    "CALL sp('DSHA', 'Purple', 'Orange');"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "o1-base-a5",
+    "base_task": "oracle_a5_063",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "builtin",
+      "components": 1
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2586,
+      "singleturn": 1348
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "leakage": {
+      "gated": 7,
+      "enforced": false,
+      "prompt": [],
+      "materials": {
+        "builtins.md": []
+      }
+    }
+  }
+}

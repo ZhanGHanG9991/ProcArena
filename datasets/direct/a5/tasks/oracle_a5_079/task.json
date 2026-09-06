@@ -1,0 +1,67 @@
+{
+  "task_id": "oracle_a5_079",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create the stored procedure sp(arg1 VARCHAR2, arg2 NUMBER, arg3 NUMBER). The first argument is the project identifier being looked up; the second is the hours figure; the third is a Social Security number threshold. Use the attached builtins.md for all counting; don't reimplement counting.\n\nLook for projects whose name is exactly the first argument. If any exist, set every such project's hours to the second argument times 2. Then add to each such project's hours the number of scientists whose Social Security number is below the third argument, plus the number of assignments that project has from scientists below that same threshold; use both counts as they stand before any removals.\n\nIf no project has that name, look for projects whose code is exactly the first argument. If any exist, raise application error -20001 with exactly 'A project with this code already exists' and stop, without inserting or removing anything. Otherwise insert a project using the first argument as both its code and its name and the second argument as its hours.\n\nOnce the update path or the insert path has completed, remove every assignment whose scientist's Social Security number is below the third argument, and remove every scientist whose Social Security number is below the third argument.\n\nDo not add exception handling. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures"
+    }
+  ],
+  "db_context": {
+    "database": "scientist_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable AssignedTo , columns = [ Scientist ( NUMBER | primary key | values : 654873219 , 332569843 ) , Project ( VARCHAR2 | values : Che1 , AeH4 ) ]\ntable Projects , columns = [ Code ( VARCHAR2 | primary key | values : AeH5 , AeH6 ) , Name ( VARCHAR2 | values : Aerodynamics and Bridge Design , Winds: Studying Bernoullis Principle ) , Hours ( NUMBER | values : 778 , 89 ) ]\ntable Scientists , columns = [ SSN ( NUMBER | primary key | values : 631231482 , 654873219 ) , Name ( VARCHAR2 | values : George ODonnell , Carol Smith ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Name VARCHAR2, para_Hours NUMBER, para_SSN NUMBER) IS\n    v_count NUMBER;\n    v_doomed_count NUMBER;\n    v_code_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"Projects\" WHERE \"Name\" = para_Name;\n    IF v_count > 0 THEN\n        UPDATE \"Projects\" SET \"Hours\" = para_Hours * 2 WHERE \"Name\" = para_Name;\n        SELECT COUNT(*) INTO v_doomed_count FROM \"Scientists\" WHERE \"SSN\" < para_SSN;\n        UPDATE \"Projects\" SET \"Hours\" = \"Hours\" + v_doomed_count WHERE \"Name\" = para_Name;\n        UPDATE \"Projects\" prj\n        SET \"Hours\" = \"Hours\" + (\n            SELECT COUNT(*) FROM \"AssignedTo\" a\n            WHERE a.\"Project\" = prj.\"Code\"\n              AND a.\"Scientist\" < para_SSN\n        )\n        WHERE prj.\"Name\" = para_Name;\n    ELSE\n        SELECT COUNT(*) INTO v_code_count FROM \"Projects\" WHERE \"Code\" = para_Name;\n        IF v_code_count > 0 THEN\n            RAISE_APPLICATION_ERROR(-20001, 'A project with this code already exists');\n        END IF;\n        INSERT INTO \"Projects\" (\"Code\", \"Name\", \"Hours\") VALUES (para_Name, para_Name, para_Hours);\n    END IF;\n    DELETE FROM \"AssignedTo\" WHERE \"Scientist\" < para_SSN;\n    DELETE FROM \"Scientists\" WHERE \"SSN\" < para_SSN;\nEND;",
+  "calls": [
+    "CALL sp('Aerodynamics and Bridge Design', 10, 632000000);",
+    "CALL sp('NullHours', NULL, 0);",
+    "CALL sp('Winds: Studying Bernoullis Principle', 2, NULL);",
+    "CALL sp('Aerodynamics and Bridge Design', 0, 0);",
+    "CALL sp('NegHours', -5, 0);",
+    "CALL sp('Winds: Studying Bernoullis Principle', 3, 654873219);",
+    "CALL sp('NegHours', 10, 999999999);",
+    "CALL sp('Winds: Studying Bernoullis Principle', 4, 0);"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "o1-base-a5",
+    "base_task": "oracle_a5_079",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "builtin",
+      "components": 1
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2181,
+      "singleturn": 1373
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "leakage": {
+      "gated": 5,
+      "enforced": false,
+      "prompt": [],
+      "materials": {
+        "builtins.md": []
+      }
+    }
+  }
+}

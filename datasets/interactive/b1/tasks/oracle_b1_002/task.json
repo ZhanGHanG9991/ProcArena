@@ -1,0 +1,374 @@
+{
+  "task_id": "oracle_b1_002",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please update the stored procedure in current_procedure.sql by applying the attached change request (change_request.md). The procedure is named sp and takes exactly sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN NUMBER, arg4 IN VARCHAR2, arg5 IN NUMBER); arg1 is a club identifier, arg2 a club name, arg3 a vote count, arg4 a residence pattern, and arg5 a points value. The change doesn't alter that signature. Work from the current procedure and the change request only, and keep everything in the current procedure that the change doesn't explicitly affect. Return the complete updated stored procedure as your entire reply, and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What exactly should the player loop do with a fetched player's residence and the accumulated total when its vote count is exactly 0, when it is a nonzero count below 50, and when it is a count of 50 or more?",
+      "aliases": [
+        "In the 10-to-25 branch, which fetched players are marked 'COMPLETED' and which have their vote count added to the accumulated total?",
+        "How should the player loop treat the vote-count 0 case versus every other vote-count case?"
+      ],
+      "answer": "For each fetched player in the branch with 10 <= first argument < 25: if vote_count = 0, set that player's residence to 'COMPLETED'; if vote_count is not exactly 0, add that player's vote count to the accumulated total, regardless of whether the count is below 50 or 50 or more.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is at least 10 but below 25, a fetched player'",
+        "stage": "reasoning",
+        "span": [
+          370,
+          688
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is at least 10 but below 25, a fetched player's residence is set to 'COMPLETED' only when the player's vote count is exactly 0; every other fetched player — including a player with a nonzero count below 50 and a player with a count of 50 or more — has that count added to the accumulated total.",
+        "unit": "step:2",
+        "invariant": "In the 10-to-25 branch, the player-loop outcome for a fetched player is governed solely by whether its vote count is exactly 0: exactly 0 selects the 'COMPLETED' residence outcome, and any other vote count selects the accumulation outcome; the below-50/50-or-more boundary is irrelevant."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the cloverleaf suppression?",
+      "aliases": [
+        "cloverleaf suppression",
+        "What does the cloverleaf suppression do?",
+        "When does the cloverleaf suppression apply?"
+      ],
+      "answer": "It is the rule that applies when the first argument is at least 10 but below 25 and the accumulated total is greater than 100: any match-result row whose gold count is greater than 15 has its small-silver value set to 0.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is at least 10 but below 25 and the accumulate",
+        "stage": "jargon",
+        "span": [
+          962,
+          1154
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is at least 10 but below 25 and the accumulated total is greater than 100, any match-result row whose gold count is greater than 15 has its small-silver value set to 0.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null,
+      "term": "cloverleaf suppression"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Which selected clubs still add one to the accumulated total?",
+      "aliases": [
+        "Which clubs contribute to the accumulator in this branch?",
+        "What club condition triggers the per-club increment?"
+      ],
+      "answer": "Selected clubs whose identifier is even still add one to the accumulated total.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is 40 or more, each club selected in the club ",
+        "stage": "mask",
+        "span": [
+          690,
+          961
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is 40 or more, each club selected in the club loop has its region set to 'MATCHED' if the club's name equals the second argument, and to 'UNMATCHED' otherwise, and each selected club with an even identifier still adds one to the accumulated total.",
+        "unit": "step:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What other update is applied to these players in the fallback case?",
+      "aliases": [
+        "Besides setting residence to 'DEFAULT', what else happens to these players?",
+        "What is the additional side effect for players with null vote counts in the fallback case?"
+      ],
+      "answer": "Their rank is set to 'INACTIVE'.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Finally, in the fallback case, players whose vote count is null have t",
+        "stage": "mask",
+        "span": [
+          1063,
+          1212
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, in the fallback case, players whose vote count is null have their rank set to 'INACTIVE' as well as having their residence set to 'DEFAULT'.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which table is meant by `candidate`?",
+      "aliases": [
+        "candidate",
+        "Is there a `candidate` table?",
+        "Should this be the `player` table?",
+        "What object does `candidate` refer to?"
+      ],
+      "answer": "No object named `candidate` exists in the schema; the document means the `player` table.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          71,
+          77
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "player",
+        "unit": "ref:player",
+        "fake": "candidate",
+        "occurrences": 4
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named candidate; the real object is player",
+          "value": "player"
+        },
+        {
+          "where": "change_request.md: identifier references",
+          "text": "the document refers to candidate",
+          "value": "candidate"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Clear small-id club names and coach ranks",
+      "text": "When the supplied club identifier is less than 10, every club with an identifier smaller than the supplied one has its club name cleared, and every coach whose club identifier is smaller than the supplied one has its rank set to 0. This clearing happens before any deletions.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Club_ID < 10 THEN\n        UPDATE \"club\"\n        SET \"Club_name\" = ''\n        WHERE \"Club_ID\" < para_Club_ID;\n\n        UPDATE \"coach\"\n        SET \"Rank\" = 0\n        WHERE \"Club_ID\" < para_Club_"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Delete low-vote players in low-id branch",
+      "text": "In the low branch, after the clearing above, all players whose votes are less than the supplied vote count are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF flag = 1 THEN\n        DELETE FROM \"player\"\n        WHERE \"Votes\" < para_Votes;",
+        "span": [
+          3270,
+          3351
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete even small-id clubs in low-id branch",
+      "text": "In the low branch, after the clearing above, all clubs whose identifier is smaller than the supplied one and whose identifier is even are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"club\"\n        WHERE \"Club_ID\" < para_Club_ID\n          AND MOD(\"Club_ID\", 2) = 0;",
+        "span": [
+          3361,
+          3455
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Player inspection scope for ids 10 to 24",
+      "text": "When the supplied club identifier is in the second range, 10 up to 24, players are eligible for inspection only if their votes are greater than the supplied vote count and their residence matches the supplied residence pattern.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Club_ID < 25 THEN\n        OPEN c2;\n        flag := 2;\n\n    CURSOR c2 IS\n        SELECT \"Votes\", \"Residence\"\n        FROM \"player\"\n        WHERE \"Votes\" > para_Votes\n          AND \"Residence"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Handle each inspected player's vote value",
+      "text": "For each inspected player in the second range, if their votes are zero, clear their residence; otherwise add their votes to the running total used for a later decision.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "IF rec2.\"Votes\" < 50 THEN\n                    IF rec2.\"Votes\" = 0 THEN\n                        UPDATE \"player\"\n                        SET \"Residence\" = ''\n                        WHERE CURRENT OF c2;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Reduce very high match points when player total is high",
+      "text": "When the running total from the inspected players exceeds 100, every match result with points greater than 200 has its points lowered by 10.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF flag = 2 AND temp_num > 100 THEN\n        UPDATE \"match_result\"\n        SET \"Points\" = \"Points\" - 10\n        WHERE \"Points\" > 200;",
+        "span": [
+          3460,
+          3595
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Match-result inspection scope for ids 25 to 39",
+      "text": "When the supplied club identifier is in the third range, 25 up to 39, match results are eligible for inspection only if their points are at least the supplied points and at most twice the supplied points.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Club_ID < 40 THEN\n        OPEN c3;\n        flag := 3;\n\n    CURSOR c3 IS\n        SELECT \"Points\"\n        FROM \"match_result\"\n        WHERE \"Points\" BETWEEN para_Points AND para_Points * 2;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Club inspection scope for ids 40 and above",
+      "text": "When the supplied club identifier is 40 or above, clubs are eligible for inspection only if their identifier is greater than half of the supplied club identifier.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE\n        OPEN c4;\n        flag := 4;\n\n    CURSOR c4 IS\n        SELECT \"Club_ID\", \"Club_name\"\n        FROM \"club\"\n        WHERE \"Club_ID\" > TRUNC(para_Club_ID / 2);"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Clear region for every inspected club",
+      "text": "Every club inspected in the high range has its region cleared, regardless of whether its club name equals the supplied club name.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec4.\"Club_name\" = para_Club_name THEN\n                    UPDATE \"club\"\n                    SET \"Region\" = ''\n                    WHERE \"Club_ID\" = rec4.\"Club_ID\";\n                ELSE\n           "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Clear lower club names after many even inspected clubs",
+      "text": "When more than five of the inspected clubs have even identifiers, every club with an identifier smaller than the supplied club identifier has its club name cleared.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF flag = 4 AND temp_num > 5 THEN\n        UPDATE \"club\"\n        SET \"Club_name\" = ''\n        WHERE \"Club_ID\" < para_Club_ID;"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "riding_club",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable club , columns = [ Club_ID ( NUMBER | primary key | values : 1 , 2 ) , Club_name ( VARCHAR2 | values : AIK , BK Häcken ) , Region ( VARCHAR2 | values : USA , UK ) , Start_year ( NUMBER | values : 2009 , 1998 ) ]\ntable coach , columns = [ Coach_ID ( NUMBER | primary key | values : 1 , 2 ) , Coach_name ( VARCHAR2 | values : Jameson Tomas , Joe Fabbri ) , Gender ( VARCHAR2 | values : M , F ) , Club_ID ( NUMBER | values : 1 ) , Rank ( NUMBER | values : 1 , 2 ) ]\ntable match_result , columns = [ Rank ( NUMBER | primary key | values : 1 , 2 ) , Club_ID ( NUMBER | primary key | values : 1 , 2 ) , Gold ( NUMBER | values : 20 , 13 ) , Big_Silver ( NUMBER | values : 14 , 11 ) , Small_Silver ( NUMBER | values : 9 , 16 ) , Bronze ( NUMBER | values : 8 , 9 ) , Points ( NUMBER | values : 168 , 139 ) ]\ntable player , columns = [ Player_ID ( NUMBER | primary key | values : 1 , 2 ) , Sponsor_name ( VARCHAR2 | values : Brandon—Souris , Charleswood—St. James—Assiniboia ) , Player_name ( VARCHAR2 | values : Jean Luc Bouché , Fiona Shiells ) , Gender ( VARCHAR2 | values : M , F ) , Residence ( VARCHAR2 | values : Brandon , Winnipeg ) , Occupation ( VARCHAR2 | values : Locomotive Engineer , Ministerial Assistant ) , Votes ( NUMBER | values : 6055 , 7190 ) , Rank ( VARCHAR2 | values : 2nd , 3rd ) ]\ntable player_coach , columns = [ Player_ID ( NUMBER | primary key | values : 1 , 2 ) , Coach_ID ( NUMBER | primary key | values : 1 ) , Starting_year ( NUMBER | values : 2010 , 2011 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Club_ID   IN NUMBER,\n    para_Club_name IN VARCHAR2,\n    para_Votes     IN NUMBER,\n    para_Residence IN VARCHAR2,\n    para_Points    IN NUMBER\n) IS\n    CURSOR c2 IS\n        SELECT \"Votes\", \"Residence\"\n        FROM \"player\"\n        WHERE \"Votes\" > para_Votes\n          AND \"Residence\" LIKE para_Residence\n        FOR UPDATE;\n\n    CURSOR c3 IS\n        SELECT \"Points\"\n        FROM \"match_result\"\n        WHERE \"Points\" BETWEEN para_Points AND para_Points * 2;\n\n    CURSOR c4 IS\n        SELECT \"Club_ID\", \"Club_name\"\n        FROM \"club\"\n        WHERE \"Club_ID\" > TRUNC(para_Club_ID / 2);\n\n    rec2 c2%ROWTYPE;\n    rec3 c3%ROWTYPE;\n    rec4 c4%ROWTYPE;\n\n    temp_num NUMBER(10);\n    temp_text VARCHAR2(4000);\n    row_count NUMBER(10);\n    flag NUMBER(10);\nBEGIN\n    temp_num := 0;\n    temp_text := '';\n    row_count := 0;\n    flag := 0;\n\n    IF para_Club_ID < 10 THEN\n        UPDATE \"club\"\n        SET \"Club_name\" = 'INACTIVE'\n        WHERE \"Club_ID\" < para_Club_ID;\n\n        UPDATE \"coach\"\n        SET \"Rank\" = 0\n        WHERE \"Club_ID\" < para_Club_ID;\n\n        flag := 1;\n    ELSIF para_Club_ID < 25 THEN\n        OPEN c2;\n        flag := 2;\n    ELSIF para_Club_ID < 40 THEN\n        OPEN c3;\n        flag := 3;\n    ELSE\n        OPEN c4;\n        flag := 4;\n    END IF;\n\n    IF flag = 2 OR flag = 3 OR flag = 4 THEN\n        IF flag = 2 THEN\n            LOOP\n                FETCH c2 INTO rec2;\n                EXIT WHEN c2%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec2.\"Votes\" < 50 THEN\n                    IF rec2.\"Votes\" = 0 THEN\n                        UPDATE \"player\"\n                        SET \"Residence\" = 'COMPLETED'\n                        WHERE CURRENT OF c2;\n                    ELSE\n                        temp_num := ROUND(temp_num + rec2.\"Votes\");\n                    END IF;\n                ELSE\n                    temp_num := ROUND(temp_num + rec2.\"Votes\");\n                END IF;\n            END LOOP;\n\n            CLOSE c2;\n        ELSIF flag = 3 THEN\n            LOOP\n                FETCH c3 INTO rec3;\n                EXIT WHEN c3%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec3.\"Points\" > 100 THEN\n                    temp_text := 'OVER_LIMIT';\n                ELSIF rec3.\"Points\" > 50 THEN\n                    temp_text := 'WITHIN_RANGE';\n                ELSE\n                    temp_text := 'BELOW_MIN';\n                END IF;\n            END LOOP;\n\n            CLOSE c3;\n        ELSIF flag = 4 THEN\n            LOOP\n                FETCH c4 INTO rec4;\n                EXIT WHEN c4%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec4.\"Club_name\" = para_Club_name THEN\n                    UPDATE \"club\"\n                    SET \"Region\" = 'MATCHED'\n                    WHERE \"Club_ID\" = rec4.\"Club_ID\";\n                ELSE\n                    UPDATE \"club\"\n                    SET \"Region\" = 'UNMATCHED'\n                    WHERE \"Club_ID\" = rec4.\"Club_ID\";\n                END IF;\n\n                IF MOD(rec4.\"Club_ID\", 2) = 0 THEN\n                    temp_num := ROUND(temp_num + 1);\n                END IF;\n            END LOOP;\n\n            CLOSE c4;\n        END IF;\n    END IF;\n\n    IF flag = 1 THEN\n        DELETE FROM \"player\"\n        WHERE \"Votes\" < para_Votes;\n\n        DELETE FROM \"club\"\n        WHERE \"Club_ID\" < para_Club_ID\n          AND MOD(\"Club_ID\", 2) = 0;\n    ELSIF flag = 2 AND temp_num > 100 THEN\n        UPDATE \"match_result\"\n        SET \"Points\" = \"Points\" - 10\n        WHERE \"Points\" > 200;\n\n        UPDATE \"match_result\"\n        SET \"Small_Silver\" = 0\n        WHERE \"Gold\" > 15;\n    ELSIF flag = 3 AND temp_text = 'OVER_LIMIT' THEN\n        DELETE FROM \"match_result\"\n        WHERE \"Points\" > 150;\n    ELSIF flag = 4 AND temp_num > 5 THEN\n        UPDATE \"club\"\n        SET \"Club_name\" = 'PROCESSED'\n        WHERE \"Club_ID\" < para_Club_ID;\n    ELSE\n        UPDATE \"player\"\n        SET \"Residence\" = 'DEFAULT'\n        WHERE \"Votes\" IS NULL;\n\n        UPDATE \"player\"\n        SET \"Rank\" = 'INACTIVE'\n        WHERE \"Votes\" IS NULL;\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(2, NULL, NULL, NULL, NULL)",
+    "CALL sp(3, '', -1, '', 0)",
+    "CALL sp(10, '', 6000, '%', 0)",
+    "CALL sp(25, '', 0, '', 100)",
+    "CALL sp(2, 'AIK', 7000, '%', 0)",
+    "CALL sp(2, 'AIK', 7200, '%', 0)"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-ora-b1",
+    "single_task": "oracle_b1_002",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 2975,
+      "change_request.md": 1178
+    },
+    "prompt_chars": {
+      "singleturn": 642,
+      "multiturn": 642
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N7: the text names '15', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N9: the text names '15', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

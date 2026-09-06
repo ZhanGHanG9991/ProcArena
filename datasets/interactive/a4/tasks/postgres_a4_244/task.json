@@ -1,0 +1,343 @@
+{
+  "task_id": "postgres_a4_244",
+  "scenario": "a4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the stored procedure for our student/restaurant cleanup and visit-adjustment rules. It standardizes the business text fields, removes records the rules exclude, adjusts visit spending, and applies the follow-up labels from the current data.\n\nThe procedure is named `sp` and takes exactly `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)`. Treat the names in the template signature as placeholders: the first argument is the student program number used for comparisons, the second is the student first-name text to write, the third is the restaurant score used for comparisons, and the fourth is the restaurant address/log text to write.\n\nUse the attached `template.sql` as the file to fill in. Fill only the `{SLOT_n}` placeholders.Do not change any code outside the slots, and do not add, remove, or reorder any statement.\n\nReturn the complete stored procedure only, nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Cinderleaf profile for SLOT_1",
+      "aliases": [
+        "Cinderleaf profile",
+        "what does Cinderleaf profile mean here",
+        "which target does Cinderleaf profile name"
+      ],
+      "answer": "For this slot, the Cinderleaf profile means the student's first name.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          62
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\nKind: target. The student's first name.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_37",
+          "slot:SLOT_73"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "Cinderleaf profile"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what is the missing SLOT_8 entry?",
+      "aliases": [
+        "what does SLOT_8 mean?",
+        "what condition belongs in SLOT_8?",
+        "what was removed for SLOT_8?"
+      ],
+      "answer": "### {SLOT_8}\nKind: condition. The fetched major is strictly above 100.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_8",
+        "stage": "mask",
+        "span": [
+          509,
+          579
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_8}\nKind: condition. The fetched major is strictly above 100.",
+        "unit": "slot:SLOT_8"
+      },
+      "retracted_claim": " `slots.md` defines every slot; use it with the database schema. "
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what is the missing SLOT_72 entry?",
+      "aliases": [
+        "what does SLOT_72 mean?",
+        "what value belongs in SLOT_72?",
+        "what was removed for SLOT_72?"
+      ],
+      "answer": "### {SLOT_72}\nKind: value. The fourth argument with the suffix _untyped_or_few_types appended.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_72",
+        "stage": "mask",
+        "span": [
+          6839,
+          6933
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_72}\nKind: value. The fourth argument with the suffix _untyped_or_few_types appended.",
+        "unit": "slot:SLOT_72"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what does DiningVenue refer to",
+      "aliases": [
+        "DiningVenue",
+        "which schema object is DiningVenue meant to name",
+        "what real table is DiningVenue supposed to be",
+        "where is DiningVenue defined in the schema"
+      ],
+      "answer": "No such object exists; DiningVenue is meant to refer to the Restaurant table.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          756,
+          766
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Restaurant",
+        "unit": "ref:Restaurant",
+        "fake": "DiningVenue",
+        "occurrences": 18
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named DiningVenue; the real object is Restaurant",
+          "value": "Restaurant"
+        },
+        {
+          "where": "slots.md: identifier references",
+          "text": "the document refers to DiningVenue",
+          "value": "DiningVenue"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Clear student first names and delete null-address restaurants",
+      "text": "Set all student first names to an empty string, then remove any restaurant whose address is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\" SET \"Fname\" = ''; DELETE FROM \"Restaurant\" WHERE \"Address\" IS NULL;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Select up to 10 students with higher major",
+      "text": "Retrieve at most 10 students whose major is greater than the input major, ordered by major, first name, and student ID.",
+      "covers": [],
+      "anchor": {
+        "statement": "cur CURSOR FOR SELECT \"Major\", \"Fname\" FROM \"Student\" WHERE \"Major\" > para_Major ORDER BY \"Major\", \"Fname\", \"StuID\" LIMIT 10;",
+        "span": [
+          303,
+          428
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Post-loop cleanup: reset, remove nulls/empties, set parameters, delete matching",
+      "text": "After the cursor loop, clear all first names and addresses, delete students with null first name and restaurants with null address, clear again, delete students with empty first name and restaurants with empty address, then set all first names to the input first name and all addresses to the input address, then delete students with the input major and restaurants with the input rating.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\" SET \"Fname\" = ''; UPDATE \"Restaurant\" SET \"Address\" = ''; DELETE FROM \"Student\" WHERE \"Fname\" IS NULL; DELETE FROM \"Restaurant\" WHERE \"Address\" IS NULL; UPDATE \"Student\" SET \"Fname\" ="
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Conditional update based on processed count",
+      "text": "If no students were processed in the cursor loop, set the first name of students with major less than the input major to the input first name; otherwise, set the address of restaurants with a rating different from the input rating to the input address.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF processed_count = 0 THEN UPDATE \"Student\" SET \"Fname\" = para_Fname || '' WHERE \"Major\" < para_Major; ELSE UPDATE \"Restaurant\" SET \"Address\" = para_Address || '' WHERE \"Rating\" <> para_Rating; END I"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Add 1.0 to spent for visits to restaurants with different rating",
+      "text": "Increase the spent amount by 1.0 for every visit to a restaurant whose rating is not equal to the input rating.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Visits_Restaurant\" SET \"Spent\" = \"Spent\" + 1.0::real WHERE \"ResID\" IN (SELECT \"ResID\" FROM \"Restaurant\" WHERE \"Rating\" <> para_Rating);",
+        "span": [
+          1913,
+          2056
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Conditional update based on active visit count",
+      "text": "Count visits to restaurants with rating not equal to the input rating. If that count exceeds the number of processed students, set the address of those restaurants that have at least one such visit to the input address; otherwise, set the first name of the students who have visited such restaurants to the input first name.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO active_visit_count FROM \"Visits_Restaurant\" vr JOIN \"Student\" s ON s.\"StuID\" = vr.\"StuID\" JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" WHERE r.\"Rating\" <> para_Rating; IF active_"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Adjust spent for visits with different major and rating",
+      "text": "For visits where the student's major is not the input major and the restaurant's rating is not the input rating, reduce the spent by 0.5 if it exceeds the number of processed students, otherwise increase it by 0.5.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Visits_Restaurant\" SET \"Spent\" = CASE WHEN \"Spent\" > processed_count::real THEN \"Spent\" - 0.5::real ELSE \"Spent\" + 0.5::real END WHERE \"StuID\" IN (SELECT s.\"StuID\" FROM \"Student\" s WHERE s.\"Ma",
+        "span": [
+          2718,
+          3024
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Conditional update based on high-spend visits",
+      "text": "Count visits to restaurants with different rating where spent exceeds processed count plus 10. If any such visits exist, set the address of those restaurants to the input address; otherwise, set the first name of students with different major who have no such visit to the input first name.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO high_spend_visit_count FROM \"Visits_Restaurant\" vr JOIN \"Student\" s ON s.\"StuID\" = vr.\"StuID\" JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" WHERE r.\"Rating\" <> para_Rating AND vr."
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Conditional update based on typed restaurant count",
+      "text": "Count distinct restaurants with a different rating that have a non-null type name. If that count exceeds the number of processed students, set the first name of students with different major who have visited such restaurants to the input first name; otherwise, set the address of those restaurants with no such type to the input address.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(DISTINCT tor.\"ResID\") INTO typed_restaurant_count FROM \"Type_Of_Restaurant\" tor JOIN \"Restaurant_Type\" rt ON rt.\"ResTypeID\" = tor.\"ResTypeID\" JOIN \"Restaurant\" r ON r.\"ResID\" = tor.\"ResID"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "restaurant_1",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Restaurant , columns = [ ResID ( integer | primary key | values : 1 , 1 ) , ResName ( text | values : Honeygrow , Honeygrow ) , Address ( text | values : 3212 St Paul St, Baltimore, MD 21218 , 3233 St Paul St, Baltimore, MD 21218 ) , Rating ( integer | values : 3 , 3 ) ]\ntable Restaurant_Type , columns = [ ResTypeID ( integer | primary key | values : 2 , 2 ) , ResTypeName ( text | values : Sandwich , Sandwich ) , ResTypeDescription ( text | values : Classic Chinese cooking. , Classic Chinese cooking. ) ]\ntable Student , columns = [ StuID ( integer | primary key | values : 1007 , 1003 ) , LName ( text | values : Lee , Schwartz ) , Fname ( text | values : Michael , Lisa ) , Age ( integer | values : 18 , 18 ) , Sex ( text | values : M , M ) , Major ( integer | values : 600 , 600 ) , Advisor ( integer | values : 1121 , 2192 ) , city_code ( text | values : LON , YYZ ) ]\ntable Type_Of_Restaurant , columns = [ ResID ( integer | primary key | values : 2 , 2 ) , ResTypeID ( integer | values : 1 , 2 ) ]\ntable Visits_Restaurant , columns = [ StuID ( integer | primary key | values : 1001 , 1001 ) , ResID ( integer | values : 1 , 1 ) , Time ( timestamp without time zone | values : 2017-10-08T13:00:30 , 2017-10-08T13:00:30 ) , Spent ( real | values : 13.2 , 13.2 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Major integer, para_Fname text, para_Rating integer, para_Address text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; processed_count integer := 0; active_visit_count bigint := 0; high_spend_visit_count bigint := 0; typed_restaurant_count bigint := 0; cur CURSOR FOR SELECT \"Major\", \"Fname\" FROM \"Student\" WHERE \"Major\" > para_Major ORDER BY \"Major\", \"Fname\", \"StuID\" LIMIT 10; BEGIN UPDATE \"Student\" SET \"Fname\" = 'init'; DELETE FROM \"Restaurant\" WHERE \"Address\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val; EXIT WHEN NOT FOUND; processed_count := processed_count + 1; IF rec_id > 1000 THEN DELETE FROM \"Student\" WHERE \"Major\" = rec_id; DELETE FROM \"Restaurant\" WHERE \"Rating\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"Student\" SET \"Fname\" = rec_val || '_updated' WHERE \"Major\" = rec_id; UPDATE \"Restaurant\" SET \"Address\" = 'UPDATED_LOG' WHERE \"Rating\" = rec_id; ELSE UPDATE \"Student\" SET \"Fname\" = rec_val || '_checked' WHERE \"Major\" = rec_id; DELETE FROM \"Restaurant\" WHERE \"Rating\" = rec_id; END IF; END LOOP; CLOSE cur; UPDATE \"Student\" SET \"Fname\" = 'finished'; UPDATE \"Restaurant\" SET \"Address\" = 'finished_log'; DELETE FROM \"Student\" WHERE \"Fname\" IS NULL; DELETE FROM \"Restaurant\" WHERE \"Address\" IS NULL; UPDATE \"Student\" SET \"Fname\" = 'final_pass'; UPDATE \"Restaurant\" SET \"Address\" = 'final_pass_log'; DELETE FROM \"Student\" WHERE \"Fname\" LIKE '%error%'; DELETE FROM \"Restaurant\" WHERE \"Address\" LIKE '%error%'; UPDATE \"Student\" SET \"Fname\" = para_Fname; UPDATE \"Restaurant\" SET \"Address\" = para_Address; DELETE FROM \"Student\" WHERE \"Major\" = para_Major; DELETE FROM \"Restaurant\" WHERE \"Rating\" = para_Rating; IF processed_count = 0 THEN UPDATE \"Student\" SET \"Fname\" = para_Fname || '_no_cursor_rows' WHERE \"Major\" < para_Major; ELSE UPDATE \"Restaurant\" SET \"Address\" = para_Address || '_cursor_rows' WHERE \"Rating\" <> para_Rating; END IF; UPDATE \"Visits_Restaurant\" SET \"Spent\" = \"Spent\" + 1.0::real WHERE \"ResID\" IN (SELECT \"ResID\" FROM \"Restaurant\" WHERE \"Rating\" <> para_Rating); SELECT COUNT(*) INTO active_visit_count FROM \"Visits_Restaurant\" vr JOIN \"Student\" s ON s.\"StuID\" = vr.\"StuID\" JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" WHERE r.\"Rating\" <> para_Rating; IF active_visit_count > processed_count THEN UPDATE \"Restaurant\" SET \"Address\" = para_Address || '_active_visits' WHERE \"Rating\" <> para_Rating AND \"ResID\" IN (SELECT vr.\"ResID\" FROM \"Visits_Restaurant\" vr JOIN \"Student\" s ON s.\"StuID\" = vr.\"StuID\"); ELSE UPDATE \"Student\" SET \"Fname\" = para_Fname || '_limited_visits' WHERE \"StuID\" IN (SELECT vr.\"StuID\" FROM \"Visits_Restaurant\" vr JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" WHERE r.\"Rating\" <> para_Rating); END IF; UPDATE \"Visits_Restaurant\" SET \"Spent\" = CASE WHEN \"Spent\" > processed_count::real THEN \"Spent\" - 0.5::real ELSE \"Spent\" + 0.5::real END WHERE \"StuID\" IN (SELECT s.\"StuID\" FROM \"Student\" s WHERE s.\"Major\" <> para_Major) AND \"ResID\" IN (SELECT r.\"ResID\" FROM \"Restaurant\" r WHERE r.\"Rating\" <> para_Rating); SELECT COUNT(*) INTO high_spend_visit_count FROM \"Visits_Restaurant\" vr JOIN \"Student\" s ON s.\"StuID\" = vr.\"StuID\" JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" WHERE r.\"Rating\" <> para_Rating AND vr.\"Spent\" > (processed_count::real + 10.0::real); IF high_spend_visit_count > 0 THEN UPDATE \"Restaurant\" r SET \"Address\" = para_Address || '_high_spend' WHERE r.\"Rating\" <> para_Rating AND EXISTS (SELECT 1 FROM \"Visits_Restaurant\" vr JOIN \"Student\" s ON s.\"StuID\" = vr.\"StuID\" WHERE vr.\"ResID\" = r.\"ResID\" AND vr.\"Spent\" > (processed_count::real + 10.0::real)); ELSE UPDATE \"Student\" s SET \"Fname\" = para_Fname || '_no_high_spend' WHERE s.\"Major\" <> para_Major AND NOT EXISTS (SELECT 1 FROM \"Visits_Restaurant\" vr JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" WHERE vr.\"StuID\" = s.\"StuID\" AND r.\"Rating\" <> para_Rating); END IF; SELECT COUNT(DISTINCT tor.\"ResID\") INTO typed_restaurant_count FROM \"Type_Of_Restaurant\" tor JOIN \"Restaurant_Type\" rt ON rt.\"ResTypeID\" = tor.\"ResTypeID\" JOIN \"Restaurant\" r ON r.\"ResID\" = tor.\"ResID\" WHERE r.\"Rating\" <> para_Rating AND rt.\"ResTypeName\" IS NOT NULL; IF typed_restaurant_count > processed_count THEN UPDATE \"Student\" s SET \"Fname\" = para_Fname || '_typed_restaurant' WHERE s.\"Major\" <> para_Major AND EXISTS (SELECT 1 FROM \"Visits_Restaurant\" vr JOIN \"Restaurant\" r ON r.\"ResID\" = vr.\"ResID\" JOIN \"Type_Of_Restaurant\" tor ON tor.\"ResID\" = r.\"ResID\" JOIN \"Restaurant_Type\" rt ON rt.\"ResTypeID\" = tor.\"ResTypeID\" WHERE vr.\"StuID\" = s.\"StuID\" AND r.\"Rating\" <> para_Rating AND rt.\"ResTypeName\" IS NOT NULL); ELSE UPDATE \"Restaurant\" r SET \"Address\" = para_Address || '_untyped_or_few_types' WHERE r.\"Rating\" <> para_Rating AND NOT EXISTS (SELECT 1 FROM \"Type_Of_Restaurant\" tor JOIN \"Restaurant_Type\" rt ON rt.\"ResTypeID\" = tor.\"ResTypeID\" WHERE tor.\"ResID\" = r.\"ResID\" AND rt.\"ResTypeName\" IS NOT NULL); END IF; END; $$;",
+  "calls": [
+    "CALL sp(1000, 'Lisa', 999, '3233 St Paul St, Baltimore, MD 21218');",
+    "CALL sp(100, 'Michael', 999, '3212 St Paul St, Baltimore, MD 21218');",
+    "CALL sp(600, 'BoundaryMajor', 999, '600 Boundary Ave, Baltimore, MD 21218');",
+    "CALL sp(1000, 'NoStudents', 999, 'No Students Check, Baltimore, MD 21218');",
+    "CALL sp(600, 'DeleteRestaurants', 3, 'Delete Rating 3, Baltimore, MD 21218');"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-a4",
+    "single_task": "postgres_a4_244",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 2848,
+      "slots.md": 6839
+    },
+    "prompt_chars": {
+      "singleturn": 964,
+      "multiturn": 899
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N3: the title names '1000', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N4: the title names '1000', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N5: the title names '100', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

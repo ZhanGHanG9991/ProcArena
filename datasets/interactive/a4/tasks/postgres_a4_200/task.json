@@ -1,0 +1,329 @@
+{
+  "task_id": "postgres_a4_200",
+  "scenario": "a4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please build the PL/pgSQL procedure that keeps performance attendance work in step with piece-count corrections, attendance cleanup, and member role tagging. It should use the existing attendance entries, performance records, and member records according to the attached files.\n\nCreate or replace `sp(arg1 integer, arg2 integer, arg3 integer, arg4 text)`. The first argument is the piece-count input, the second is the performance number, the third is the attendance amount, and the fourth is the action text.\n\nFill in `template.sql` only by replacing its slots. Don’t alter the surrounding code: no statements added, removed, reordered, or moved, and leave all non-slot text exactly as supplied.Don’t add defensive alternatives beyond what those files call for; normal PostgreSQL errors should propagate.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Ashen Relay here",
+      "aliases": [
+        "Ashen Relay",
+        "what goes in the Ashen Relay assignment",
+        "how is the Ashen Relay seeded"
+      ],
+      "answer": "For this assignment slot, the Ashen Relay means twice the first argument.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          81
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\n- Kind: assignment\n- Goes there: twice the first argument.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_25",
+          "slot:SLOT_50"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "Ashen Relay"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what predicate belongs in SLOT_5",
+      "aliases": [
+        "what was the SLOT_5 entry",
+        "what does SLOT_5 say",
+        "what condition should fill SLOT_5"
+      ],
+      "answer": "### {SLOT_5}\n- Kind: predicate\n- Goes there: the fourth argument is exactly 'boost', and the attendance entry is for the performance named by the second argument.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_5",
+        "stage": "mask",
+        "span": [
+          349,
+          511
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_5}\n- Kind: predicate\n- Goes there: the fourth argument is exactly 'boost', and the attendance entry is for the performance named by the second argument.",
+        "unit": "slot:SLOT_5"
+      },
+      "retracted_claim": " `slots.md` defines every slot; use it as the source for the detailed rule in each one. "
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what value belongs in SLOT_49",
+      "aliases": [
+        "what was the SLOT_49 entry",
+        "what does SLOT_49 say",
+        "what literal text should fill SLOT_49"
+      ],
+      "answer": "### {SLOT_49}\n- Kind: value\n- Goes there: the literal text 'final_state'.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_49",
+        "stage": "mask",
+        "span": [
+          5822,
+          5895
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_49}\n- Kind: value\n- Goes there: the literal text 'final_state'.",
+        "unit": "slot:SLOT_49"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether {SLOT_26} adds the second argument's performance number or the first argument's performance number",
+      "aliases": [
+        "which argument's performance number {SLOT_26} adds",
+        "whether {SLOT_26} should use the second argument or the first argument",
+        "what value is added to the attendance entry's current piece count in {SLOT_26}"
+      ],
+      "answer": "The slot entry is right: {SLOT_26} adds the second argument's performance number.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          5720,
+          5720
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n### Note\n\n- {SLOT_26} goes there: the attendance entry's current piece count with the first argument's performance number added.",
+        "unit": "slot:SLOT_26",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "slots.md: SLOT_26",
+          "text": "### {SLOT_26}\n- Kind: value\n- Goes there: the attendance entry's current piece count with the second argument's performance number added.",
+          "value": "second argument's performance number"
+        },
+        {
+          "where": "slots.md: the closing note",
+          "text": "- {SLOT_26} goes there: the attendance entry's current piece count with the first argument's performance number added.",
+          "value": "first argument's performance number"
+        }
+      ],
+      "truthful_side": "slots.md: SLOT_26",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Increment pieces when action text is empty",
+      "text": "When the action text is empty, for all attendance records of the given performance, increase the number of pieces by 1.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + 1 WHERE para_integer = '' AND \"Performance_ID\" = para_Performance_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Cap pieces when action text is empty",
+      "text": "When the action text is empty, for attendance records of the given performance where the number of pieces exceeds twice the piece-count input, set it to that doubled value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = var1 WHERE para_integer = '' AND \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" > var1;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Add attendance to pieces when action text is empty",
+      "text": "When the action text is empty, for attendance records of the given performance with at least twice the piece-count input pieces, add the attendance amount to the number of pieces.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Attendance WHERE \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" >= var1;",
+        "span": [
+          712,
+          868
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Raise performance attendance when action text is empty",
+      "text": "When the action text is empty, for performances with attendance lower than the given attendance, set that attendance to the given value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"performance\" SET \"Attendance\" = para_Attendance WHERE \"Attendance\" < para_Attendance;",
+        "span": [
+          923,
+          1016
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Add performance ID to pieces when piece count is low",
+      "text": "When the piece-count input is less than 10, for attendance records with fewer pieces than twice that input, add the performance ID number to the number of pieces.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Performance_ID WHERE \"Num_of_Pieces\" < var1;",
+        "span": [
+          1533,
+          1649
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete matching performances when piece count is low",
+      "text": "When the piece-count input is less than 10, delete performances whose attendance equals the given attendance and whose integer column matches the string form of the performance ID.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"performance\" WHERE \"Attendance\" = para_Attendance AND \"integer\" LIKE var2;",
+        "span": [
+          1650,
+          1737
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Match attendance records to performances with higher attendance",
+      "text": "When the piece-count input is between 10 and 19, for each performance with attendance greater than the given attendance, update attendance records that have the same number of pieces as that performance's attendance, setting their performance ID to that performance's integer column.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Num_of_Pieces < 20 THEN\n  OPEN cur;\n  LOOP\n    FETCH cur INTO rec;\n    EXIT WHEN NOT FOUND;\n    UPDATE \"member_attendance\" SET \"Performance_ID\" = rec.\"integer\" WHERE \"Num_of_Pieces\" = rec.\"",
+        "span": [
+          1738,
+          1997
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "performance_attendance",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable member , columns = [ Member_ID ( text | primary key | values : 7 , 10 ) , Name ( text | values : Charlie Burke , Joshua Pittman ) , Nationality ( text | values : Argentina , United States ) , Role ( text | values : Bass , Cello ) ]\ntable member_attendance , columns = [ Member_ID ( integer | primary key | values : 7 , 7 ) , Performance_ID ( integer | values : 3 , 3 ) , Num_of_Pieces ( integer | values : 1 , 3 ) ]\ntable performance , columns = [ Performance_ID ( real | primary key | values : 6.0 , 4.0 ) , integer ( text | values : February 11 , February 11 ) , Host ( text | values : New York Rangers , Boston Bruins ) , Location ( text | values : Madison Square Garden , Bell Centre ) , Attendance ( integer | values : 1820 , 1878 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Num_of_Pieces integer, para_Performance_ID integer, para_Attendance integer, para_integer text) LANGUAGE plpgsql AS $$ DECLARE cur CURSOR FOR SELECT \"Attendance\", \"integer\" FROM \"performance\" WHERE \"Attendance\" > para_Attendance; rec RECORD; var1 integer; var2 text; BEGIN var1 := para_Num_of_Pieces * 2; var2 := para_Performance_ID::text; UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + 1 WHERE para_integer = 'boost' AND \"Performance_ID\" = para_Performance_ID; UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = var1 WHERE para_integer = 'cap' AND \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" > var1; IF para_integer = 'threshold_adjust' THEN UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Attendance WHERE \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" >= var1; END IF; IF para_integer = 'normalize_attendance' THEN UPDATE \"performance\" SET \"Attendance\" = para_Attendance WHERE \"Attendance\" < para_Attendance; END IF; IF para_integer = 'mark_low_attendance' THEN UPDATE \"performance\" SET \"Host\" = CONCAT(\"Host\", '_low_attendance') WHERE \"Attendance\" < para_Attendance AND \"integer\" IS NOT NULL; END IF; UPDATE \"member\" AS m SET \"Role\" = CONCAT(m.\"Role\", '_synced') WHERE para_integer = 'sync_member_roles' AND EXISTS (SELECT 1 FROM \"member_attendance\" AS ma WHERE ma.\"Member_ID\"::text = m.\"Member_ID\" AND ma.\"Performance_ID\" = para_Performance_ID AND ma.\"Num_of_Pieces\" >= para_Num_of_Pieces); IF para_Num_of_Pieces < 10 THEN UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Performance_ID WHERE \"Num_of_Pieces\" < var1; DELETE FROM \"performance\" WHERE \"Attendance\" = para_Attendance AND \"integer\" LIKE var2; ELSIF para_Num_of_Pieces < 20 THEN OPEN cur; LOOP FETCH cur INTO rec; EXIT WHEN NOT FOUND; UPDATE \"member_attendance\" SET \"Performance_ID\" = rec.\"integer\" WHERE \"Num_of_Pieces\" = rec.\"Attendance\"; var1 := var1 + 1; END LOOP; CLOSE cur; ELSIF para_Num_of_Pieces < 30 THEN UPDATE \"performance\" SET \"integer\" = var2 WHERE \"Attendance\" < para_Attendance; UPDATE \"member_attendance\" SET \"Performance_ID\" = CONCAT(\"Performance_ID\", '_updated'); DELETE FROM \"performance\" WHERE \"Attendance\" % 5 = 0; ELSIF para_Num_of_Pieces < 40 THEN IF para_Performance_ID > 50 THEN UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" / 2; ELSE UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" * 3; END IF; DELETE FROM \"performance\" WHERE \"integer\" IS NULL; INSERT INTO \"performance\" (\"Attendance\", \"integer\") VALUES (var1, 'fallback'); ELSE INSERT INTO \"performance\" (\"Attendance\", \"integer\") VALUES (para_Attendance, para_integer); UPDATE \"member_attendance\" SET \"Performance_ID\" = 'final_state' WHERE \"Num_of_Pieces\" > 100; END IF; END; $$;",
+  "calls": [
+    "CALL sp(2, 3, 1000, 'boost');",
+    "CALL sp(2, 3, 1000, 'cap');",
+    "CALL sp(3, 3, 5, 'threshold_adjust');",
+    "CALL sp(3, 3, 5, 'threshold_adjust');"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-a4",
+    "single_task": "postgres_a4_200",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 1783,
+      "slots.md": 5850
+    },
+    "prompt_chars": {
+      "singleturn": 949,
+      "multiturn": 861
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 5,
+      "dropped_why": [
+        "N8: the text names '20', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N9: the text names '20', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text names '30', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names '30', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

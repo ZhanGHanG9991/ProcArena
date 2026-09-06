@@ -1,0 +1,409 @@
+{
+  "task_id": "postgres_a5_026",
+  "scenario": "a5",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the complete PostgreSQL PL/pgSQL procedure with exactly this interface: `sp(arg1 integer, arg2 real, arg3 integer, arg4 text)`. The arguments use the Harbor handoff.\n\nUse both existing procedures from `components.sql`; they’re already in the DB, so call them rather than recreating or changing them. The maintenance needs to cover the supplied entry/catalog/name/price and the companion catalog. Use ordinary integer parity for catalog numbers. For even ProductGuides, a price strictly above 50 is the high-price case; 50, lower, or null is the other case. Odd or null catalog numbers use the not-even case.\n\nAfter that maintenance succeeds, do the follow-up data changes. Every catalog content entry numbered no higher than the first argument gets its entry name changed to the fourth argument. Additional attributes for entries numbered no higher than the first argument get their value changed to the fourth argument only when their attribute definition has the qualifying data type. For the supplied catalog, every structure level numbered no higher than the first argument gets its level name changed to the fourth argument. The companion catalog’s publisher becomes the fourth argument if that catalog row exists; don’t insert one in this follow-up.\n\nThen, using the current content data after those changes, total the dollar prices for entries numbered no higher than the first argument. The total must be the ordinary numeric sum of those qualifying dollar prices, with null prices contributing zero and an empty qualifying set yielding zero. Store that total, converted normally to text, as the companion catalog’s latest revision if that catalog row exists; again, don’t insert one here.\n\nUse the plainfall envelope. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "components.sql",
+      "kind": "existing component procedures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "When is a catalog number even under ordinary integer parity?",
+      "aliases": [
+        "ordinary integer parity",
+        "What does ordinary integer parity mean for catalog numbers?",
+        "How is evenness determined for a catalog number?",
+        "Under ordinary parity, which catalog numbers are even?"
+      ],
+      "answer": "A catalog number divisible by 2 is even.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Treat a catalog number divisible by 2 as even.",
+        "stage": "commonsense",
+        "span": [
+          537,
+          583
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Treat a catalog number divisible by 2 as even.",
+        "unit": "step:5",
+        "concept": "ordinary integer parity"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the total of qualifying dollar prices computed?",
+      "aliases": [
+        "What value is used for null dollar prices when totaling?",
+        "What is the total when no entries qualify?",
+        "How are dollar prices converted for the total?"
+      ],
+      "answer": "Start the total at 0. For each qualifying dollar price, convert the dollar price to numeric normally and add it to the total; if the dollar price is null, add 0 instead. If no entries qualify, the total remains 0.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Start at 0, convert each dollar price to numeric normally, and count n",
+        "stage": "reasoning",
+        "span": [
+          1532,
+          1651
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Start at 0, convert each dollar price to numeric normally, and count null prices as 0; if none qualify, the total is 0.",
+        "unit": "step:14",
+        "invariant": "The total must be the ordinary numeric sum of the qualifying dollar prices, with null prices contributing zero and an empty qualifying set yielding zero."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Harbor handoff?",
+      "aliases": [
+        "Harbor handoff",
+        "what does Harbor handoff mean?",
+        "how do the arguments map under the Harbor handoff?"
+      ],
+      "answer": "The first argument is the catalog entry number, the second the euro price, the third the catalog number, and the fourth the catalog name.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The first argument is the catalog entry number, the second the euro pr",
+        "stage": "jargon",
+        "span": [
+          141,
+          278
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The first argument is the catalog entry number, the second the euro price, the third the catalog number, and the fourth the catalog name.",
+        "unit": "step:2"
+      },
+      "retracted_claim": null,
+      "term": "Harbor handoff"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the plainfall envelope?",
+      "aliases": [
+        "plainfall envelope",
+        "what does plainfall envelope mean?",
+        "what behavior does the plainfall envelope require?"
+      ],
+      "answer": "No result set, no custom exception handling, and no explicit transaction control. Let errors stop the procedure normally.",
+      "anchor": {
+        "file": "prompt",
+        "section": "No result set, no custom exception handling, and no explicit transacti",
+        "stage": "jargon",
+        "span": [
+          1836,
+          1957
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "No result set, no custom exception handling, and no explicit transaction control. Let errors stop the procedure normally.",
+        "unit": "step:16"
+      },
+      "retracted_claim": null,
+      "term": "plainfall envelope"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "how the companion catalog is identified",
+      "aliases": [
+        "which catalog is the companion catalog",
+        "what makes a catalog the companion catalog",
+        "what catalog number is the companion catalog"
+      ],
+      "answer": "The companion catalog is the catalog whose number is 1000 higher than the supplied catalog number.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The maintenance needs to cover the supplied entry/catalog/name/price a",
+        "stage": "mask",
+        "span": [
+          313,
+          436
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The maintenance needs to cover the supplied entry/catalog/name/price and the companion catalog whose number is 1000 higher.",
+        "unit": "step:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "which attribute definition data type qualifies",
+      "aliases": [
+        "what data type the attribute definition must have",
+        "which data type permits the additional attribute value update",
+        "what exact attribute definition data type is required"
+      ],
+      "answer": "The attribute definition’s data type must be exactly `text`.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Additional attributes for entries numbered no higher than the first ar",
+        "stage": "mask",
+        "span": [
+          832,
+          1023
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Additional attributes for entries numbered no higher than the first argument get their value changed to the fourth argument only when their attribute definition’s data type is exactly `text`.",
+        "unit": "step:9"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what does ProductGuides refer to",
+      "aliases": [
+        "ProductGuides",
+        "which table is ProductGuides meant to name",
+        "what schema object should ProductGuides map to",
+        "is ProductGuides an old name for an existing table"
+      ],
+      "answer": "No such object exists in the schema; ProductGuides is meant to refer to the Catalogs table.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          467,
+          475
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Catalogs",
+        "unit": "ref:Catalogs",
+        "fake": "ProductGuides",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named ProductGuides; the real object is Catalogs",
+          "value": "Catalogs"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to ProductGuides",
+          "value": "ProductGuides"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Order of maintenance procedures based on catalog parity and price",
+      "text": "For an even catalog number, if the euro price is strictly above 50, call sp_part1 then sp_part2; if price is 50 or less (or null), call sp_part2 then sp_part1. For an odd catalog number (or null), always call sp_part1 then sp_part2.",
+      "covers": [
+        "S1"
+      ],
+      "anchor": {
+        "statement": "IF para_catalog_id % 2 = 0 THEN\n        IF para_price_in_euros > 50 THEN\n            CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n            CALL sp_",
+        "span": [
+          247,
+          892
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Update entry names for lower-numbered entries",
+      "text": "Set the entry name to the fourth argument for all catalog content entries whose entry number is less than or equal to the first argument.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Catalog_Contents\"\n    SET \"catalog_entry_name\" = para_catalog_name\n    WHERE \"catalog_entry_id\" <= para_catalog_entry_id;",
+        "span": [
+          898,
+          1027
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Update structure level names for the supplied catalog",
+      "text": "Change the level name to the fourth argument for all catalog structure levels that belong to the supplied catalog and have a level number ≤ first argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Catalog_Structure\"\n    SET \"catalog_level_name\" = para_catalog_name\n    WHERE \"catalog_id\" = para_catalog_id\n      AND \"catalog_level_number\" <= para_catalog_entry_id;",
+        "span": [
+          1397,
+          1572
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "No result set returned",
+      "text": "The procedure does not return any query result; it only performs updates and calls to other procedures.",
+      "covers": [],
+      "anchor": {
+        "statement": "END;",
+        "span": [
+          2165,
+          2169
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "No custom exception handling",
+      "text": "The procedure does not contain any EXCEPTION block; errors will propagate and stop the procedure normally.",
+      "covers": [],
+      "anchor": {
+        "statement": "BEGIN",
+        "span": [
+          237,
+          242
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "No explicit transaction control",
+      "text": "The procedure does not issue COMMIT or ROLLBACK; it relies on the caller's transaction context.",
+      "covers": [],
+      "anchor": {
+        "statement": "$$;",
+        "span": [
+          2170,
+          2173
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "product_catalog",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Attribute_Definitions , columns = [ attribute_id ( integer | primary key | values : 1 , 1 ) , attribute_name ( text | values : Sweet , Green ) , attribute_data_type ( text | values : text , text ) ]\ntable Catalog_Contents , columns = [ catalog_entry_id ( integer | primary key | values : 3 , 5 ) , catalog_level_number ( integer | values : 8 , 1 ) , parent_entry_id ( integer | values : 5 , 5 ) , previous_entry_id ( integer | values : 3 , 9 ) , next_entry_id ( integer | values : 6 , 7 ) , catalog_entry_name ( text | values : Vimto , Tizer ) , product_stock_number ( text | values : 15 mr , 49 cz ) , price_in_dollars ( real | values : 642.37 , 533.6 ) , price_in_euros ( real | values : 498.62 , 159.84 ) , price_in_pounds ( real | values : 515.62 , 172.17 ) , capacity ( text | values : 4 , 6 ) , length ( text | values : 4 , 5 ) , height ( text | values : 7 , 6 ) , width ( text | values : 8 , 1 ) ]\ntable Catalog_Contents_Additional_Attributes , columns = [ catalog_entry_id ( integer | primary key | values : 15 , 15 ) , catalog_level_number ( integer | values : 9 , 8 ) , attribute_id ( integer | values : 4 , 3 ) , attribute_value ( text | values : 0 , 0 ) ]\ntable Catalog_Structure , columns = [ catalog_level_number ( integer | primary key | values : 8 , 1 ) , catalog_id ( integer | values : 8 , 8 ) , catalog_level_name ( text | values : Sub-Category , Category ) ]\ntable Catalogs , columns = [ catalog_id ( integer | primary key | values : 6 , 2 ) , catalog_name ( text | values : Chocolate , Coco powder ) , catalog_publisher ( text | values : Murray Coffee shop , Murray Coffee shop ) , integer_of_publication ( text | values : 2012-04-13 06:37:09 , 2012-11-27 19:29:22 ) , integer_of_latest_revision ( text | values : 2017-09-26 12:10:36 , 2017-09-26 12:10:36 ) ]\nforeign keys : None",
+    "preamble": [
+      "CREATE OR REPLACE PROCEDURE sp_part1(para_catalog_entry_id integer, para_price_in_euros real, para_catalog_id integer, para_catalog_name text) LANGUAGE plpgsql AS\n$$\nDECLARE\n    cur CURSOR FOR SELECT \"catalog_id\", \"catalog_name\" FROM \"Catalogs\" WHERE \"catalog_id\" > para_catalog_id;\n    rec RECORD;\n    var1 integer;\n    var2 text;\nBEGIN\n    var1 := para_catalog_entry_id * 2;\n    var2 := para_price_in_euros::text;\n    IF para_catalog_entry_id < 10 THEN\n        UPDATE \"Catalog_Contents\" SET \"catalog_entry_id\" = \"catalog_entry_id\" + para_price_in_euros WHERE \"catalog_entry_id\" < var1;\n        DELETE FROM \"Catalogs\" WHERE \"catalog_id\" = para_catalog_id AND \"catalog_name\" LIKE var2;\n    ELSIF para_catalog_entry_id < 20 THEN\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN NOT FOUND;\n            UPDATE \"Catalog_Contents\" SET \"price_in_euros\" = rec.\"catalog_name\" WHERE \"catalog_entry_id\" = rec.\"catalog_id\";\n            var1 := var1 + 1;\n        END LOOP;\n        CLOSE cur;\n    ELSIF para_catalog_entry_id < 30 THEN\n        UPDATE \"Catalogs\" SET \"catalog_name\" = var2 WHERE \"catalog_id\" < para_catalog_id;\n        UPDATE \"Catalog_Contents\" SET \"price_in_euros\" = CONCAT(\"price_in_euros\", '_updated');\n        DELETE FROM \"Catalogs\" WHERE \"catalog_id\" % 5 = 0;\n    ELSIF para_catalog_entry_id < 40 THEN\n        IF para_price_in_euros > 50 THEN\n            UPDATE \"Catalog_Contents\" SET \"catalog_entry_id\" = \"catalog_entry_id\" / 2;\n        ELSE\n            UPDATE \"Catalog_Contents\" SET \"catalog_entry_id\" = \"catalog_entry_id\" * 3;\n        END IF;\n        DELETE FROM \"Catalogs\" WHERE \"catalog_name\" IS NULL;\n        INSERT INTO \"Catalogs\" (\"catalog_id\", \"catalog_name\") VALUES (var1, 'fallback');\n    ELSE\n        INSERT INTO \"Catalogs\" (\"catalog_id\", \"catalog_name\") VALUES (para_catalog_id, para_catalog_name);\n        UPDATE \"Catalog_Contents\" SET \"price_in_euros\" = 'final_state' WHERE \"catalog_entry_id\" > 100;\n    END IF;\nEND;\n$$;",
+      "CREATE OR REPLACE PROCEDURE sp_part2(para_catalog_id integer, para_catalog_name text) LANGUAGE plpgsql AS\n$$\nBEGIN\n    INSERT INTO \"Catalogs\" (\"catalog_id\", \"catalog_name\") VALUES (para_catalog_id, para_catalog_name) ON CONFLICT(\"catalog_id\") DO UPDATE SET \"catalog_name\" = EXCLUDED.\"catalog_name\";\nEND;\n$$;"
+    ]
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex",
+      "component_usage"
+    ],
+    "components": [
+      "sp_part1",
+      "sp_part2"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_catalog_entry_id integer, para_price_in_euros real, para_catalog_id integer, para_catalog_name text) LANGUAGE plpgsql AS\n$$\nDECLARE\n    var_total_price_in_dollars numeric := 0;\n    rec_content RECORD;\nBEGIN\n    IF para_catalog_id % 2 = 0 THEN\n        IF para_price_in_euros > 50 THEN\n            CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n            CALL sp_part2(para_catalog_id + 1000, para_catalog_name);\n        ELSE\n            CALL sp_part2(para_catalog_id + 1000, para_catalog_name);\n            CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n        END IF;\n    ELSE\n        CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n        CALL sp_part2(para_catalog_id + 1000, para_catalog_name);\n    END IF;\n\n    UPDATE \"Catalog_Contents\"\n    SET \"catalog_entry_name\" = para_catalog_name\n    WHERE \"catalog_entry_id\" <= para_catalog_entry_id;\n\n    UPDATE \"Catalog_Contents_Additional_Attributes\" AS ccaa\n    SET \"attribute_value\" = para_catalog_name\n    WHERE ccaa.\"catalog_entry_id\" <= para_catalog_entry_id\n      AND EXISTS (\n          SELECT 1\n          FROM \"Attribute_Definitions\" AS ad\n          WHERE ad.\"attribute_id\" = ccaa.\"attribute_id\"\n            AND ad.\"attribute_data_type\" = 'text'\n      );\n\n    UPDATE \"Catalog_Structure\"\n    SET \"catalog_level_name\" = para_catalog_name\n    WHERE \"catalog_id\" = para_catalog_id\n      AND \"catalog_level_number\" <= para_catalog_entry_id;\n\n    UPDATE \"Catalogs\"\n    SET \"catalog_publisher\" = para_catalog_name\n    WHERE \"catalog_id\" = para_catalog_id + 1000;\n\n    FOR rec_content IN\n        SELECT \"price_in_dollars\"\n        FROM \"Catalog_Contents\"\n        WHERE \"catalog_entry_id\" <= para_catalog_entry_id\n        ORDER BY \"catalog_entry_id\"\n    LOOP\n        var_total_price_in_dollars := var_total_price_in_dollars + COALESCE(rec_content.\"price_in_dollars\"::numeric, 0);\n    END LOOP;\n\n    UPDATE \"Catalogs\"\n    SET \"integer_of_latest_revision\" = var_total_price_in_dollars::text\n    WHERE \"catalog_id\" = para_catalog_id + 1000;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(10, 60.0, 2000, 'Beta');",
+    "CALL sp(6, 51.0, 6, 'Zeta');",
+    "CALL sp(39, 40.0, 10, 'Kappa');",
+    "CALL sp(19, 55.0, 3000, 'Lambda');",
+    "CALL sp(32, 60.0, 4000, 'Xi');"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "compose",
+    "single_run": "filtered-a5",
+    "single_task": "postgres_a5_026",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "components.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "components.sql": 2399
+    },
+    "prompt_chars": {
+      "singleturn": 1974,
+      "multiturn": 1794
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 6,
+      "excluded": 2,
+      "wanted": 10,
+      "dropped": 4,
+      "dropped_why": [
+        "N3: the title names 'text', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N5: the text names '1000', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the text names 'text', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N7: the title names '1000', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

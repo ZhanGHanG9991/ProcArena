@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 279,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(225, '7', 'Duplex', 3);\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 66,
+          "original": "[42601] unterminated quoted identifier at or near \"\"\n    ;\nEND,\n\"\n",
+          "replacement": "[42601]",
+          "result_start": 0,
+          "result_end": 7
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 208,
+          "end": 218,
+          "original": "Apartments",
+          "replacement": "ResidentialUnits",
+          "result_start": 208,
+          "result_end": 224
+        }
+      ]
+    }
+  ]
+}

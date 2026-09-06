@@ -1,0 +1,66 @@
+{
+ "task_id": "postgres_b4_199",
+ "scenario": "b4",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please complete only the TODO in the attached procedure; leave everything else unchanged.\n\nsp(arg1 integer, arg2 integer, arg3 integer, arg4 integer)\n\nHere arg1 is the rank value, arg2 is the age value, arg3 is the pilot number, and arg4 is the record number. In the TODO, use the existing running value and local count, and work only with current pilots, their records, and the aircraft fuel lookup. Keep the order meaningful, since later checks should see earlier changes.\n\nApply the conditional adjustments from the current data: record arg4 matching pilot arg3 changes that pilot’s age; a United States pilot of age arg2 changes record arg4’s aircraft assignment; Diesel fuel on record arg4’s aircraft changes pilot arg3’s rank; and pilot arg3 being on Virginia Union changes that pilot’s records by the local count. Then advance the local count and finish the cleanup so the attached age-based deletion sees the intended state: update ranks for age arg2, remove records above the running pilot threshold, raise the running value, renumber pilot arg3’s records, remove pilots below the new running rank threshold, double the local count, update ages for rank arg1, and point record arg4 at pilot arg3 minus the local count.\n\nUse exact integer and text comparisons. Don’t add exception handling, transaction control, retries, custom errors, or extra output. Return the complete stored procedure and nothing else.",
+ "materials": [
+  {
+   "file": "incomplete_procedure.sql",
+   "kind": "incomplete procedure"
+  }
+ ],
+ "db_context": {
+  "database": "pilot_record",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable aircraft , columns = [ Aircraft_ID ( integer | primary key | values : 4 , 4 ) , Order_Year ( integer | values : 1992 , 1998 ) , Manufacturer ( text | values : Gillig , Gillig ) , Model ( text | values : Phantom (High Floor) , Phantom (High Floor) ) , Fleet_Series ( text | values : 468-473 (6) , 468-473 (6) ) , Powertrain ( text | values : DD S50 Allison WB-400R , Cummins Westport ISL-G Allison WB-400R ) , Fuel_Propulsion ( text | values : Diesel , Diesel ) ]\ntable pilot , columns = [ Pilot_ID ( integer | primary key | values : 4 , 2 ) , Pilot_name ( text | values : Hakeem Olajuwon , Hakeem Olajuwon ) , Rank ( integer | values : 13 , 13 ) , Age ( integer | values : 33 , 22 ) , Nationality ( text | values : United States , United States ) , Position ( text | values : Forward-Center Team , Forward-Center Team ) , Join_Year ( integer | values : 1999 , 2010 ) , Team ( text | values : Virginia Union , Fordham ) ]\ntable pilot_record , columns = [ Record_ID ( integer | primary key | values : 6 , 4 ) , Pilot_ID ( integer | values : 1 , 1 ) , Aircraft_ID ( integer | values : 2 , 2 ) , integer ( text | values : 2003/01/04 , 2004/01/04 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Rank integer, para_Age integer, para_Pilot_ID integer, para_Record_ID integer) LANGUAGE plpgsql AS $$ DECLARE result_val integer := 0; counter integer := 1; BEGIN IF para_Rank < 0 THEN result_val := para_Rank + 10; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Age\" = para_Age; ELSIF para_Rank < 10 THEN result_val := para_Rank * 2; DELETE FROM \"pilot\" WHERE \"Rank\" = para_Rank; ELSIF para_Rank < 20 THEN result_val := para_Rank - 3; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID + result_val WHERE \"Record_ID\" = para_Record_ID; ELSE result_val := para_Rank / 2; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot_record\" WHERE \"Record_ID\" = para_Record_ID AND \"Pilot_ID\" = para_Pilot_ID) THEN UPDATE \"pilot\" SET \"Age\" = \"Age\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot\" SET \"Age\" = \"Age\" - 1 WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot\" WHERE \"Age\" = para_Age AND \"Nationality\" = 'United States') THEN UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" + 1 WHERE \"Record_ID\" = para_Record_ID; ELSE UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" - 1 WHERE \"Record_ID\" = para_Record_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot_record\" JOIN \"aircraft\" ON \"aircraft\".\"Aircraft_ID\" = \"pilot_record\".\"Aircraft_ID\" WHERE \"pilot_record\".\"Record_ID\" = para_Record_ID AND \"aircraft\".\"Fuel_Propulsion\" = 'Diesel') THEN UPDATE \"pilot\" SET \"Rank\" = \"Rank\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot\" SET \"Rank\" = \"Rank\" - 1 WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot\" WHERE \"Pilot_ID\" = para_Pilot_ID AND \"Team\" = 'Virginia Union') THEN UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" + counter WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" - counter WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; counter := counter + 1; UPDATE \"pilot\" SET \"Rank\" = result_val + counter WHERE \"Age\" = para_Age; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" > result_val; result_val := result_val + 5; UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID + counter WHERE \"Pilot_ID\" = para_Pilot_ID; DELETE FROM \"pilot\" WHERE \"Rank\" < result_val; counter := counter * 2; UPDATE \"pilot\" SET \"Age\" = para_Age + result_val WHERE \"Rank\" = para_Rank; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID - counter WHERE \"Record_ID\" = para_Record_ID; DELETE FROM \"pilot\" WHERE \"Age\" = para_Age; result_val := result_val - 4; UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID * 2 WHERE \"Pilot_ID\" = para_Pilot_ID; END; $$;",
+ "calls": [
+  "CALL sp(9, 22, 2, 4);",
+  "CALL sp(10, 33, 1, 4);",
+  "CALL sp(-1, 33, 1, 8);",
+  "CALL sp(20, 33, 1, 16);"
+ ],
+ "single_turn": {
+  "recipe": "b4",
+  "base_run": "x1-base-b4",
+  "base_task": "postgres_b4_199",
+  "identity": {
+   "check": "splice",
+   "passed": true,
+   "mode": "hole",
+   "statements": 13,
+   "hole_share": 0.678
+  },
+  "hidden": {
+   "removed_code": " IF EXISTS (SELECT 1 FROM \"pilot_record\" WHERE \"Record_ID\" = para_Record_ID AND \"Pilot_ID\" = para_Pilot_ID) THEN UPDATE \"pilot\" SET \"Age\" = \"Age\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot\" SET \"Age\" = \"Age\" - 1 WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot\" WHERE \"Age\" = para_Age AND \"Nationality\" = 'United States') THEN UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" + 1 WHERE \"Record_ID\" = para_Record_ID; ELSE UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" - 1 WHERE \"Record_ID\" = para_Record_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot_record\" JOIN \"aircraft\" ON \"aircraft\".\"Aircraft_ID\" = \"pilot_record\".\"Aircraft_ID\" WHERE \"pilot_record\".\"Record_ID\" = para_Record_ID AND \"aircraft\".\"Fuel_Propulsion\" = 'Diesel') THEN UPDATE \"pilot\" SET \"Rank\" = \"Rank\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot\" SET \"Rank\" = \"Rank\" - 1 WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot\" WHERE \"Pilot_ID\" = para_Pilot_ID AND \"Team\" = 'Virginia Union') THEN UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" + counter WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" - counter WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; counter := counter + 1; UPDATE \"pilot\" SET \"Rank\" = result_val + counter WHERE \"Age\" = para_Age; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" > result_val; result_val := result_val + 5; UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID + counter WHERE \"Pilot_ID\" = para_Pilot_ID; DELETE FROM \"pilot\" WHERE \"Rank\" < result_val; counter := counter * 2; UPDATE \"pilot\" SET \"Age\" = para_Age + result_val WHERE \"Rank\" = para_Rank; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID - counter WHERE \"Record_ID\" = para_Record_ID;",
+   "marker": "-- TODO: TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the current pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete.\n",
+   "todo": "TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the current pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete."
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 5014,
+   "singleturn": 2449
+  },
+  "material_chars": {
+   "incomplete_procedure.sql": 1221
+  },
+  "leakage": {
+   "gated": 9,
+   "enforced": false,
+   "prompt": [],
+   "materials": {}
+  }
+ }
+}

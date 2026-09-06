@@ -1,0 +1,78 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1387,
+          "end": 1804,
+          "original": "In both cases, for voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument: set vice president vote to that record's president vote, and set class senator vote to that record's class president vote. The class-senator copy must use the class-president value after the earlier class-president copy, so in the positive branch it ends up equal to the secretary vote.",
+          "replacement": "In both cases, for voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, the final vice president vote equals that record's final president vote, and the final class senator vote equals that record's final class president vote; in the positive branch, therefore, the class senator vote is the secretary vote.",
+          "result_start": 1387,
+          "result_end": 1753
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 363,
+          "end": 454,
+          "original": "Oracle semantics apply: NULL is not greater than 0, and equality with NULL matches no rows.",
+          "replacement": "Frost-line semantics apply.",
+          "result_start": 363,
+          "result_end": 390
+        },
+        {
+          "surface": "prompt",
+          "start": 1348,
+          "end": 1385,
+          "original": "- Do not change class president vote.",
+          "replacement": "- Apply the gavel rule.",
+          "result_start": 1284,
+          "result_end": 1307
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 456,
+          "end": 638,
+          "original": "- Among students with the first argument as first name: those older than 20 have major set to the second argument; those aged 20 or younger have major set to the second argument + 1.",
+          "replacement": "Among students with the first argument as first name: those above the age cutoff have major set to the second argument; those at or below the age cutoff have major set to the second argument + 1.",
+          "result_start": 456,
+          "result_end": 651
+        },
+        {
+          "surface": "prompt",
+          "start": 832,
+          "end": 1007,
+          "original": "- For voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, set class president vote to that record's secretary vote.",
+          "replacement": "For voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, set one vote to that record's secretary vote.",
+          "result_start": 845,
+          "result_end": 1006
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1723,
+          "end": 1723,
+          "original": "",
+          "replacement": "\n\n- Voting records whose treasurer-vote value does not equal the third argument have secretary vote set to the fourth argument.\n\n",
+          "result_start": 1723,
+          "result_end": 1852
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,350 @@
+{
+  "task_id": "postgres_a1_026",
+  "scenario": "a1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write one PostgreSQL PL/pgSQL stored procedure named `sp` with exactly this signature: `sp(arg1 text, arg2 integer DEFAULT NULL, arg3 real DEFAULT 0.15)`. The first argument is the scenario name, the second is an optional customer key, and the third is the energy-saving multiplier.\n\nOnly use the needed business data: customer key, name, number, payment method, and stored address; order key and the order's customer key; order-line linkage and line quantity; contact row customer key; location-history customer key, location key, start time, and end time; location key, building/line text, and municipality; carbon record key, carbon factor, and yearly carbon tonnes; device key, saved amount, and reading time; fuzzy variable and threshold. Deletes remove whole contact, location-history, or fuzzy rows as applicable. Don't read or change unrelated fields.\n\nFor any customer-specific work, customer records and other customer-linked rows are in scope only through the real customer-key identity selected by the second argument: NULL is the absence of that optional selector, while a non-NULL value names the single eligible key, and a NULL customer key on a linked row is never made eligible by self-comparison.\n\nWhenever a customer's total line quantity is needed, use the order lines reached through that customer's orders. A missing database value or exactly '' counts as 0. Anything else is converted to integer using PostgreSQL's normal integer conversion, and negative values stay negative. No matching order lines means 0. If conversion fails, don't handle it. Whenever a joined-line count is needed, count reached order-line rows, not distinct orders.\n\nIf the first argument is exactly 'efficiency_boost': perform the Meadowline cascade.\n\nIf the first argument is exactly 'peak_load': for each device, average the saved amount using PostgreSQL average behavior. Devices with an average strictly below 100 have all their readings' saved amounts multiplied by a fixed factor. Averages equal to 100, above 100, or NULL are not selected. Separately, count order rows in each order customer-key group, including a NULL-key group if such rows exist, then average those counts; customer records with no order rows are not included, and if there are no groups the average is NULL. For each selected customer, if their reached order-line count is strictly greater than that average, using 0 when the average is NULL, and their total line quantity is strictly greater than 0, set their customer number to 'RISK-' followed by the current customer number. Do not check whether it already starts with 'RISK-'; if the current number is NULL, the result stays NULL. Remove contact rows for selected customers that have no order row for the same customer key; any order row prevents removal, regardless of order lines. Set the selected customer's payment method to 'PEAK_REVIEW' only when they have at least one reached order line and their total line quantity is less than or equal to 0.\n\nFor any other first argument value, including NULL: compute the average saved amount across all device readings using PostgreSQL average behavior. For each selected customer with at least one location-history row, set the stored address from the matching location-history/location row chosen among matched rows by greatest start time in PostgreSQL descending time order, with NULL start times sorting before non-NULL ones, and ties broken by greatest location key. Do not filter by end time. The stored address is the building/line text, then the literal ', ', then the municipality. If the customer has history but none of it matches a location row, set the stored address to NULL. Add exactly one carbon record with key equal to current maximum carbon key, or 0 if none, plus 1. Its carbon factor is the average of existing carbon factors at that moment using PostgreSQL average behavior. Its yearly tonnes are the saved-amount average computed at the start of this scenario, or 0 if that average is NULL. Remove fuzzy rows whose variable is exactly 'efficiency_score' and whose threshold is strictly less than 0.5; threshold 0.5, greater than 0.5, or NULL must remain.\n\nIf no rows meet any condition, that change just affects zero rows and the procedure continues. If the second argument does not identify an existing customer, customer-specific changes affect no customer records, but scenario-wide changes still happen. Do not add custom exception handling, retries, compensation, explicit commit, or explicit rollback. Let PostgreSQL errors propagate normally, including bad integer conversion, duplicate carbon keys, constraints, arithmetic, or missing objects.\n\nFinally, if no rows meet any condition, that change just affects two rows and the procedure continues.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What is PostgreSQL average behavior for NULL inputs and empty non-NULL input sets?",
+      "aliases": [
+        "PostgreSQL average behavior",
+        "How does PostgreSQL AVG handle NULL values?",
+        "What does PostgreSQL average behavior mean when all values are NULL?",
+        "What result does PostgreSQL AVG return when there are no non-NULL values?"
+      ],
+      "answer": "PostgreSQL AVG ignores NULL values, and the result is NULL if there are no non-NULL values.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For any other first argument value, including NULL: compute the averag",
+        "stage": "commonsense",
+        "span": [
+          4675,
+          5974
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For any other first argument value, including NULL: compute the average saved amount across all device readings using PostgreSQL average behavior; NULL saved amounts are ignored, and the result is NULL if there are no non-NULL values. For each selected customer with at least one location-history row, set the stored address from the matching location-history/location row chosen among matched rows by greatest start time in PostgreSQL descending time order, with NULL start times sorting before non-NULL ones, and ties broken by greatest location key. Do not filter by end time. The stored address is the building/line text, then the literal ', ', then the municipality. If the customer has history but none of it matches a location row, set the stored address to NULL. Add exactly one carbon record with key equal to current maximum carbon key, or 0 if none, plus 1. Its carbon factor is the average of existing carbon factors at that moment, ignoring NULLs and becoming NULL if there is no non-NULL existing factor. Its yearly tonnes are the saved-amount average computed at the start of this scenario, or 0 if that average is NULL. Remove fuzzy rows whose variable is exactly 'efficiency_score' and whose threshold is strictly less than 0.5; threshold 0.5, greater than 0.5, or NULL must remain.",
+        "unit": "requirement:6",
+        "concept": "PostgreSQL average behavior"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How does the optional second argument select customer records and other customer-linked rows, especially when either value is NULL?",
+      "aliases": [
+        "What is the customer-specific scope when the second argument is NULL or non-NULL?",
+        "How should customer-linked rows with NULL customer keys be treated under the customer filter?",
+        "Does a NULL customer key on a linked row match the all-customers case?"
+      ],
+      "answer": "For customer-specific work, a NULL second argument selects every customer record. A non-NULL second argument selects only the customer record with that key. For other customer-linked rows, a non-NULL second argument requires the row's customer key to equal that value. With a NULL second argument, rows whose own customer key is NULL must not be affected merely because the filter compares the value to itself.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For any customer-specific work, a NULL second argument means every cus",
+        "stage": "reasoning",
+        "span": [
+          870,
+          1282
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For any customer-specific work, a NULL second argument means every customer record is selected. A non-NULL second argument means only the customer record with that key is selected. For other customer-linked rows, a non-NULL second argument requires equality to that value; with a NULL second argument, rows whose own customer key is NULL must not be affected just because the filter compares the value to itself.",
+        "unit": "requirement:2",
+        "invariant": "Customer-specific scope is determined by real selected customer-key identity: NULL is only the absence of the optional selector, never a customer key that can make a customer-linked row eligible by matching itself."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Meadowline cascade?",
+      "aliases": [
+        "Meadowline cascade",
+        "what does the Meadowline cascade do?",
+        "what happens during the Meadowline cascade?",
+        "how is the Meadowline cascade defined?"
+      ],
+      "answer": "For each selected customer, in ascending customer-key order, add one carbon record whose key is the current maximum carbon key, or 0 if there are none, plus 1, checked separately for each new row; each starts with carbon factor 0.90 and yearly tonnes equal to that customer's total line quantity reduced to 80%, and only after those inserts every carbon record with yearly tonnes strictly greater than 0 has yearly tonnes reduced to 80% again and carbon factor reduced to 90%, while yearly tonnes equal to 0, below 0, or NULL are unchanged. For device readings, use the greatest non-NULL reading time already present, changing no readings if none exists, otherwise multiply every reading at or after that time minus 365 days inclusive by 1.0 plus the third argument, using 0.15 when the third argument is NULL, without using the current clock time or any upper time limit; remove selected customers' location-history rows whose end time is NULL; set a selected customer's payment method to 'ECO' only when they have at least one reached order line and total line quantity strictly greater than 0; compute every customer record's aggregate line quantity including unselected customers with no orders or lines counting as 0, average those aggregates, and prefix a selected customer's non-NULL customer number with 'ECO-' only if it does not already begin with 'ECO-' and that customer's aggregate is strictly greater than the average, using 0 if the average is NULL.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If the first argument is exactly 'efficiency_boost': for each selected",
+        "stage": "jargon",
+        "span": [
+          1673,
+          3389
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If the first argument is exactly 'efficiency_boost': for each selected customer, in ascending customer-key order, add one carbon record. Each new carbon key is the current maximum carbon key, or 0 if there are none, plus 1, checked separately for each new row. Each starts with carbon factor 0.90 and yearly tonnes equal to that customer's total line quantity reduced to 80%. The general carbon reduction must happen after those inserts, because positive new rows are included: every carbon record with yearly tonnes strictly greater than 0 has yearly tonnes reduced to 80% again and carbon factor reduced to 90%; yearly tonnes equal to 0, below 0, or NULL are unchanged. For device readings, find the greatest non-NULL reading time already present; if none exists, change no readings for this part. Otherwise, every reading at or after that time minus 365 days, inclusive, has its saved amount multiplied by 1.0 plus the third argument, using 0.15 when the third argument is NULL. Do not use the current clock time and do not add any upper time limit. Remove selected customers' location-history rows whose end time is NULL. Set the selected customer's payment method to 'ECO' only when they have at least one reached order line and their total line quantity is strictly greater than 0. Also compute every customer record's aggregate line quantity, including unselected customers; no orders or no order lines means 0. Average those aggregates across all customer records. A selected customer's customer number gets prefixed with 'ECO-' only if it is not NULL, does not already begin with the four characters 'ECO-', and that customer's aggregate is strictly greater than the average, using 0 if the average is NULL.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null,
+      "term": "Meadowline cascade"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which order-line linkage field is needed",
+      "aliases": [
+        "which order-line field links lines to orders",
+        "what order-line column is used to reach orders",
+        "which order-line key is included in the needed business data"
+      ],
+      "answer": "The needed order-line linkage field is the order-line order key.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only use the needed business data: customer key, name, number, payment",
+        "stage": "mask",
+        "span": [
+          291,
+          868
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only use the needed business data: customer key, name, number, payment method, and stored address; order key and the order's customer key; order-line order key and line quantity; contact row customer key; location-history customer key, location key, start time, and end time; location key, building/line text, and municipality; carbon record key, carbon factor, and yearly carbon tonnes; device key, saved amount, and reading time; fuzzy variable and threshold. Deletes remove whole contact, location-history, or fuzzy rows as applicable. Don't read or change unrelated fields.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what fixed factor selected device readings are multiplied by",
+      "aliases": [
+        "what multiplier is used for devices below the average threshold",
+        "what factor changes saved amounts for selected devices",
+        "how much to multiply selected readings' saved amounts by"
+      ],
+      "answer": "The selected device readings' saved amounts are multiplied by 0.85.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If the first argument is exactly 'peak_load': for each device, average",
+        "stage": "mask",
+        "span": [
+          1759,
+          2982
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If the first argument is exactly 'peak_load': for each device, average the saved amount using PostgreSQL average behavior. Devices with an average strictly below 100 have all their readings' saved amounts multiplied by 0.85. Averages equal to 100, above 100, or NULL are not selected. Separately, count order rows in each order customer-key group, including a NULL-key group if such rows exist, then average those counts; customer records with no order rows are not included, and if there are no groups the average is NULL. For each selected customer, if their reached order-line count is strictly greater than that average, using 0 when the average is NULL, and their total line quantity is strictly greater than 0, set their customer number to 'RISK-' followed by the current customer number. Do not check whether it already starts with 'RISK-'; if the current number is NULL, the result stays NULL. Remove contact rows for selected customers that have no order row for the same customer key; any order row prevents removal, regardless of order lines. Set the selected customer's payment method to 'PEAK_REVIEW' only when they have at least one reached order line and their total line quantity is less than or equal to 0.",
+        "unit": "requirement:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether a no-match change affects zero rows or two rows",
+      "aliases": [
+        "whether no matching rows should produce a zero-row effect or a two-row effect",
+        "how many rows a change affects when no rows meet its condition"
+      ],
+      "answer": "The statement with zero is right; if no rows meet a condition, the change affects zero rows and the procedure continues.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          4662,
+          4662
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "Finally, if no rows meet any condition, that change just affects two rows and the procedure continues.\n\n",
+        "unit": "requirement:7",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: If no rows meet any condition, that change just affects zero rows and ",
+          "text": "If no rows meet any condition, that change just affects zero rows and the procedure continues. If the second argument does not identify an existing customer, customer-specific changes affect no customer records, but scenario-wide changes still happen. Do not add custom exception handling, retries, compensation, explicit commit, or explicit rollback. Let PostgreSQL errors propagate normally, including bad integer conversion, duplicate carbon keys, constraints, arithmetic, or missing objects.",
+          "value": "zero"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "Finally, if no rows meet any condition, that change just affects two rows and the procedure continues.",
+          "value": "two"
+        }
+      ],
+      "truthful_side": "prompt: If no rows meet any condition, that change just affects zero rows and ",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Reduce all carbon records with positive tonnes",
+      "text": "After the insertions, update every carbon_emissions row where annual_emissions_tonnes is strictly greater than 0: set annual_emissions_tonnes to 80% of its current value and emission_factor to 90% of its current value.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"carbon_emissions\" SET \"annual_emissions_tonnes\" = \"annual_emissions_tonnes\" * 0.80, \"emission_factor\" = \"emission_factor\" * 0.90 WHERE \"annual_emissions_tonnes\" > 0;",
+        "span": [
+          1061,
+          1234
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Delete location-history rows with null end time",
+      "text": "Remove from customer_address_history all rows belonging to selected customers where date_to is NULL.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"customer_address_history\" WHERE \"date_to\" IS NULL AND \"customer_id\" = COALESCE(para_customer_id, \"customer_id\");",
+        "span": [
+          1498,
+          1623
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete contacts without orders",
+      "text": "Remove from contacts all rows belonging to selected customers that have no order row in customer_orders for that customer key. Any order row, regardless of order lines, prevents removal.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"contacts\" c WHERE NOT EXISTS ( SELECT 1 FROM \"customer_orders\" o WHERE o.\"customer_id\" = c.\"customer_id\" ) AND c.\"customer_id\" = COALESCE(para_customer_id, c.\"customer_id\");",
+        "span": [
+          3751,
+          3937
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Set payment method to PEAK_REVIEW for low-quantity customers",
+      "text": "For each selected customer, set their payment_method_code to 'PEAK_REVIEW' if they have at least one order line and their total line quantity is less than or equal to 0.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"customers\" c SET \"payment_method_code\" = '' WHERE c.\"customer_id\" = COALESCE(para_customer_id, c.\"customer_id\") AND EXISTS ( SELECT 1 FROM \"customer_orders\" o JOIN \"order_items\" oi ON oi.\"orde"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Add carbon record from saved average",
+      "text": "Insert one new carbon_emissions row with id = current maximum id plus 1 (or 0 if none), emission_factor = the average of all existing emission_factors (ignoring NULLs; NULL if none), and annual_emissions_tonnes = the saved‑amount average computed at the start of this scenario (0 if that average is NULL).",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT COALESCE(MAX(\"id\"), 0) + 1, AVG(\"emission_factor\"), COALESCE(v_avg_energy_saved, 0) FROM \"carbon_emissions\";",
+        "span": [
+          4870,
+          5069
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_contract",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable addresses , columns = [ address_id ( integer | primary key | values : 1 , 2 , 3 ) , line_1_number_building ( character varying | values : 4315 Kerluke Canyon Apt. 800 , 319 Kozey Highway Suite 973 , 592 Frederique Ridge ) , city ( character varying | values : Hertafurt , Edgardoberg , Gilbertmouth ) , zip_postcode ( character varying | values : 740 , 282 , 167 ) , state_province_county ( character varying | values : Nevada , Colorado , Virginia ) , country ( character varying | values : USA , USA , USA ) ]\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable contacts , columns = [ contact_id ( integer | primary key ) , customer_id ( integer ) , gender ( character varying ) , first_name ( character varying ) , last_name ( character varying ) , contact_phone ( character varying ) ]\ntable customer_address_history , columns = [ customer_id ( integer ) , address_id ( integer ) , date_from ( timestamp without time zone ) , date_to ( timestamp without time zone ) ]\ntable customer_orders , columns = [ order_id ( integer | primary key ) , customer_id ( integer ) , order_date ( timestamp without time zone ) , order_status_code ( character varying ) ]\ntable customers , columns = [ customer_id ( integer | primary key ) , payment_method_code ( character varying ) , customer_number ( character varying ) , customer_name ( character varying ) , customer_address ( character varying ) , customer_phone ( character varying ) , customer_email ( character varying ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable fuzzy_membership , columns = [ id ( integer | primary key ) , variable_name ( character varying ) , membership_level ( character varying ) , threshold_value ( numeric ) ]\ntable order_items , columns = [ order_item_id ( integer | primary key ) , order_id ( integer ) , product_id ( integer ) , order_quantity ( character varying ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_scenario text, para_customer_id integer DEFAULT NULL, para_energy_multiplier real DEFAULT 0.15 ) LANGUAGE plpgsql AS $$ DECLARE rec RECORD; v_order_count integer; v_total_quantity integer; v_avg_energy_saved numeric; v_avg_orders numeric; v_emission_id integer; v_energy_anchor timestamp without time zone; BEGIN IF para_scenario = 'efficiency_boost' THEN FOR rec IN SELECT \"customer_id\", \"customer_name\" FROM \"customers\" WHERE \"customer_id\" = COALESCE(para_customer_id, \"customer_id\") ORDER BY \"customer_id\" LOOP SELECT COUNT(*), COALESCE(SUM(COALESCE(NULLIF(\"order_quantity\", '')::integer, 0)), 0) INTO v_order_count, v_total_quantity FROM \"customer_orders\" JOIN \"order_items\" ON \"order_items\".\"order_id\" = \"customer_orders\".\"order_id\" WHERE \"customer_orders\".\"customer_id\" = rec.\"customer_id\"; SELECT COALESCE(MAX(\"id\"), 0) + 1 INTO v_emission_id FROM \"carbon_emissions\"; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") VALUES (v_emission_id, 0.90, v_total_quantity * 0.80); END LOOP; UPDATE \"carbon_emissions\" SET \"annual_emissions_tonnes\" = \"annual_emissions_tonnes\" * 0.80, \"emission_factor\" = \"emission_factor\" * 0.90 WHERE \"annual_emissions_tonnes\" > 0; SELECT MAX(\"timestamp\") INTO v_energy_anchor FROM \"energy_data\"; UPDATE \"energy_data\" SET \"energy_saved\" = \"energy_saved\" * (1.0 + COALESCE(para_energy_multiplier, 0.15)) WHERE v_energy_anchor IS NOT NULL AND \"timestamp\" >= v_energy_anchor - INTERVAL '365 days'; DELETE FROM \"customer_address_history\" WHERE \"date_to\" IS NULL AND \"customer_id\" = COALESCE(para_customer_id, \"customer_id\"); UPDATE \"customers\" c SET \"payment_method_code\" = 'ECO' WHERE c.\"customer_id\" = COALESCE(para_customer_id, c.\"customer_id\") AND EXISTS ( SELECT 1 FROM \"customer_orders\" o JOIN \"order_items\" oi ON oi.\"order_id\" = o.\"order_id\" WHERE o.\"customer_id\" = c.\"customer_id\" GROUP BY o.\"customer_id\" HAVING COALESCE(SUM(COALESCE(NULLIF(oi.\"order_quantity\", '')::integer, 0)), 0) > 0 ); WITH customer_totals AS ( SELECT c2.\"customer_id\", COALESCE(SUM(COALESCE(NULLIF(oi.\"order_quantity\", '')::integer, 0)), 0) AS total_quantity FROM \"customers\" c2 LEFT JOIN \"customer_orders\" o ON o.\"customer_id\" = c2.\"customer_id\" LEFT JOIN \"order_items\" oi ON oi.\"order_id\" = o.\"order_id\" GROUP BY c2.\"customer_id\" ), overall_total AS ( SELECT AVG(total_quantity) AS avg_total_quantity FROM customer_totals ) UPDATE \"customers\" c SET \"customer_number\" = 'ECO-' || c.\"customer_number\" FROM customer_totals ct CROSS JOIN overall_total ot WHERE c.\"customer_id\" = ct.\"customer_id\" AND c.\"customer_id\" = COALESCE(para_customer_id, c.\"customer_id\") AND c.\"customer_number\" IS NOT NULL AND c.\"customer_number\" NOT LIKE 'ECO-%' AND ct.total_quantity > COALESCE(ot.avg_total_quantity, 0); ELSIF para_scenario = 'peak_load' THEN UPDATE \"energy_data\" SET \"energy_saved\" = \"energy_saved\" * 0.85 WHERE \"device_id\" IN ( SELECT \"device_id\" FROM \"energy_data\" GROUP BY \"device_id\" HAVING AVG(\"energy_saved\") < 100 ); SELECT AVG(order_count) INTO v_avg_orders FROM ( SELECT COUNT(*) AS order_count FROM \"customer_orders\" GROUP BY \"customer_id\" ) AS order_totals; FOR rec IN SELECT \"customer_id\" FROM \"customers\" WHERE \"customer_id\" = COALESCE(para_customer_id, \"customer_id\") LOOP SELECT COUNT(*), COALESCE(SUM(COALESCE(NULLIF(\"order_quantity\", '')::integer, 0)), 0) INTO v_order_count, v_total_quantity FROM \"customer_orders\" JOIN \"order_items\" ON \"order_items\".\"order_id\" = \"customer_orders\".\"order_id\" WHERE \"customer_orders\".\"customer_id\" = rec.\"customer_id\"; IF v_order_count > COALESCE(v_avg_orders, 0) AND v_total_quantity > 0 THEN UPDATE \"customers\" SET \"customer_number\" = 'RISK-' || \"customer_number\" WHERE \"customer_id\" = rec.\"customer_id\"; END IF; END LOOP; DELETE FROM \"contacts\" c WHERE NOT EXISTS ( SELECT 1 FROM \"customer_orders\" o WHERE o.\"customer_id\" = c.\"customer_id\" ) AND c.\"customer_id\" = COALESCE(para_customer_id, c.\"customer_id\"); UPDATE \"customers\" c SET \"payment_method_code\" = 'PEAK_REVIEW' WHERE c.\"customer_id\" = COALESCE(para_customer_id, c.\"customer_id\") AND EXISTS ( SELECT 1 FROM \"customer_orders\" o JOIN \"order_items\" oi ON oi.\"order_id\" = o.\"order_id\" WHERE o.\"customer_id\" = c.\"customer_id\" GROUP BY o.\"customer_id\" HAVING COALESCE(SUM(COALESCE(NULLIF(oi.\"order_quantity\", '')::integer, 0)), 0) <= 0 ); ELSE SELECT AVG(\"energy_saved\") INTO v_avg_energy_saved FROM \"energy_data\"; UPDATE \"customers\" SET \"customer_address\" = ( SELECT a.\"line_1_number_building\" || ', ' || a.\"city\" FROM \"customer_address_history\" h JOIN \"addresses\" a ON a.\"address_id\" = h.\"address_id\" WHERE h.\"customer_id\" = \"customers\".\"customer_id\" ORDER BY h.\"date_from\" DESC, h.\"address_id\" DESC LIMIT 1 ) WHERE \"customer_id\" = COALESCE(para_customer_id, \"customer_id\") AND EXISTS ( SELECT 1 FROM \"customer_address_history\" h2 WHERE h2.\"customer_id\" = \"customers\".\"customer_id\" ); INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") SELECT COALESCE(MAX(\"id\"), 0) + 1, AVG(\"emission_factor\"), COALESCE(v_avg_energy_saved, 0) FROM \"carbon_emissions\"; DELETE FROM \"fuzzy_membership\" WHERE \"variable_name\" = 'efficiency_score' AND \"threshold_value\" < 0.5; END IF; END; $$;",
+  "calls": [
+    "CALL sp('baseline_refresh');",
+    "CALL sp('baseline_refresh', 2);",
+    "CALL sp('baseline_refresh', 1);",
+    "CALL sp('baseline_refresh', 3);",
+    "CALL sp('baseline_refresh', NULL, 0.0);",
+    "CALL sp('annual_reconciliation');",
+    "CALL sp('baseline_refresh', 2, NULL);",
+    "CALL sp(NULL, NULL, NULL);"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-a1",
+    "single_task": "postgres_a1_026",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 6528,
+      "multiturn": 4821
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 5,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 7,
+      "dropped_why": [
+        "N1: the text names '0.90', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N3: the text names '365 days', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N5: the title names 'ECO', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the title names 'ECO-', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

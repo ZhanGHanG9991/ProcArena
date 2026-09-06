@@ -1,0 +1,399 @@
+{
+  "task_id": "postgres_b4_026",
+  "scenario": "b4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please finish the attached incomplete_procedure.sql. Keep the interface fixed as sp(arg1 real, arg2 real, arg3 real, arg4 integer, arg5 text, arg6 text): the first argument is the vote cutoff and replacement vote count, the second is the placement cutoff, the third is the replacement seat count, the fourth is the representative number to target, the fifth is the replacement lifespan, and the sixth is the replacement party.\n\nOnly fill the missing block; don’t change anything outside it. After the already-present removal, every remaining race entry should have its seat count set to the third argument. Representatives should have their party set to the sixth argument, and the representative whose number exactly matches the fourth argument should have their lifespan set to the fifth argument. If the fourth argument is null or has no match, those targeted lifespan and vote-count changes just don’t affect anything.\n\nApply the harbor latch before percentages and placings are worked out.\n\nThen refresh every surviving race entry’s vote percentage from the current vote counts, using the standard percentage convention. The total ignores null vote counts. If that total is not null and is not 0, each entry’s current share of the total is stored as a real-valued percentage; a null vote count gives that entry a null percentage. If the total is null or 0, leave existing percentages alone. A negative nonzero total still counts as usable.\n\nFinally, placing is the real-valued order isomorphism from the surviving race entries to the consecutive one-based ordinals under the final survivor order: higher percentage, then higher vote count, then lower race entry number, with PostgreSQL’s normal null ordering, regardless of whether the percentage refresh changed any percentages.\n\nDon’t touch anything outside the two subject areas used by the attached procedure. Don’t add commits, rollbacks, result output, notices, custom exceptions, or exception handling. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What is the standard percentage convention?",
+      "aliases": [
+        "standard percentage convention",
+        "How is a share converted to a percentage?",
+        "What does standard percentage convention mean here?",
+        "What multiplier does a percentage use?"
+      ],
+      "answer": "A percentage is a share expressed per hundred, so each entry’s current share of the total is multiplied by 100.0.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Then refresh every surviving race entry’s vote percentage from the cur",
+        "stage": "commonsense",
+        "span": [
+          1167,
+          1589
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then refresh every surviving race entry’s vote percentage from the current vote counts. The total ignores null vote counts. If that total is not null and is not 0, each entry gets its current share of the total multiplied by 100.0 and stored as a real value; a null vote count gives that entry a null percentage. If the total is null or 0, leave existing percentages alone. A negative nonzero total still counts as usable.",
+        "unit": "requirement:4",
+        "concept": "standard percentage convention"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How are the new placings assigned to surviving race entries?",
+      "aliases": [
+        "What concrete placing values are written after the percentage step?",
+        "How are surviving race entries ordered when recomputing placing?",
+        "Are placings recomputed when percentages were left unchanged because the total could not be used?"
+      ],
+      "answer": "After the percentage refresh step, recompute the placing for every surviving race entry. Sort all surviving race entries by percentage descending, then vote count descending, then race entry number ascending, using PostgreSQL’s default null ordering for those directions: nulls first for the descending percentage and vote count keys, and nulls last for the ascending race entry number key. In that sorted order, write real-valued placings 1, 2, 3, and so on, with no gaps and no ties. Perform this placing refresh even when the percentage step left existing percentages unchanged because the total was null or 0.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Finally, every surviving race entry needs a new real-valued placing: 1",
+        "stage": "reasoning",
+        "span": [
+          1617,
+          1947
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, every surviving race entry needs a new real-valued placing: 1, 2, 3, and so on, no gaps and no ties. Order them by highest percentage, then highest vote count, then lowest race entry number, using PostgreSQL’s normal null ordering. Do this even when the percentages were left unchanged because the total couldn’t be used.",
+        "unit": "requirement:5",
+        "invariant": "Placing is the real-valued order isomorphism from the surviving race entries to the consecutive one-based ordinals under the final survivor order: higher percentage, then higher vote count, then lower race entry number, with PostgreSQL’s normal null ordering, regardless of whether the percentage refresh changed any percentages."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the harbor latch",
+      "aliases": [
+        "harbor latch",
+        "what does harbor latch mean",
+        "what does applying the harbor latch do",
+        "what is the harbor-latch rule"
+      ],
+      "answer": "The harbor latch means only entries that survived the removal can be changed. For the representative numbered by the fourth argument, surviving race entries have their vote count set to the first argument before percentages and placings are worked out.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only entries that survived the removal can be changed. For the represe",
+        "stage": "jargon",
+        "span": [
+          929,
+          1165
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only entries that survived the removal can be changed. For the representative numbered by the fourth argument, surviving race entries should have their vote count set to the first argument before percentages and placings are worked out.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null,
+      "term": "harbor latch"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which representatives should have their party set to the sixth argument",
+      "aliases": [
+        "which representatives get the replacement party",
+        "what is the scope of the party update",
+        "who should have their party changed to arg6"
+      ],
+      "answer": "Every representative should have their party set to the sixth argument.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only fill the missing block; don’t change anything outside it. After t",
+        "stage": "mask",
+        "span": [
+          428,
+          927
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only fill the missing block; don’t change anything outside it. After the already-present removal, every remaining race entry should have its seat count set to the third argument. Every representative should have their party set to the sixth argument, and the representative whose number exactly matches the fourth argument should have their lifespan set to the fifth argument. If the fourth argument is null or has no match, those targeted lifespan and vote-count changes just don’t affect anything.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the harbor latch runs before or after percentages and placings are worked out",
+      "aliases": [
+        "whether to apply the harbor latch before recalculating percentages and ordering",
+        "whether the harbor latch comes before or after the percentage and placing work",
+        "whether placings are worked out before or after the harbor latch"
+      ],
+      "answer": "The correct statement is PASSAGE U1: apply the harbor latch before percentages and placings are worked out.",
+      "anchor": {
+        "file": "incomplete_procedure.sql",
+        "section": "the TODO comment",
+        "stage": "contradiction",
+        "span": [
+          407,
+          660
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "-- TODO: finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering",
+        "inserted": "-- TODO: finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering before running the harbor latch",
+        "unit": "requirement:3",
+        "mode": "replace"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: Apply the harbor latch before percentages and placings are worked out.",
+          "text": "Apply the harbor latch before percentages and placings are worked out.",
+          "value": "before percentages and placings are worked out"
+        },
+        {
+          "where": "incomplete_procedure.sql: the TODO comment",
+          "text": "-- TODO: finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering before running the harbor latch",
+          "value": "after percentages and placings are worked out"
+        }
+      ],
+      "truthful_side": "prompt: Apply the harbor latch before percentages and placings are worked out.",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Remove election rows below cutoffs",
+      "text": "Delete any election row where the vote count is less than the first argument or the placement is less than the second argument. Only the surviving rows remain for later steps.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"election\" WHERE \"Votes\" < para_Votes OR \"Place\" < para_Place;",
+        "span": [
+          316,
+          390
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Set all surviving election seats to third argument",
+      "text": "Every election row that survived the deletion gets its seat count set to the third argument (para_Seats).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"election\" SET \"Seats\" = para_Seats WHERE CURRENT OF ref_cursor;",
+        "span": [
+          461,
+          532
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set all representatives party to sixth argument",
+      "text": "Every representative row gets its party set to the sixth argument (para_Party).",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"representative\" SET \"Party\" = para_Party WHERE CURRENT OF ref_cursor2;",
+        "span": [
+          634,
+          712
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Set lifespan for matching representative",
+      "text": "If a representative exists with an ID exactly equal to the fourth argument, set that representative's lifespan to the fifth argument. If no match exists, nothing changes.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"representative\" SET \"Lifespan\" = para_Lifespan WHERE \"Representative_ID\" = para_Representative_ID;",
+        "span": [
+          742,
+          848
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set votes for surviving election rows of that representative",
+      "text": "For surviving election rows whose representative ID equals the fourth argument, set their vote count to the first argument. If no such rows exist, nothing changes.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"election\" SET \"Votes\" = para_Votes WHERE \"Representative_ID\" = para_Representative_ID;",
+        "span": [
+          849,
+          943
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Compute total votes from surviving rows",
+      "text": "Sum the vote counts of all surviving election rows, ignoring any null vote counts. This total is used to decide whether to update percentages.",
+      "covers": [],
+      "anchor": {
+        "statement": "WITH total_votes AS (SELECT SUM(\"Votes\") AS total FROM \"election\")",
+        "span": [
+          944,
+          1010
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Null vote count yields null percentage",
+      "text": "When the total is usable, any surviving election row with a null vote count gets a null vote percentage because the division produces null.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"election\" AS e SET \"Vote_Percent\" = ((e.\"Votes\" / total_votes.total) * 100.0::real)::real FROM total_votes WHERE total_votes.total IS NOT NULL AND total_votes.total <> 0;",
+        "span": [
+          1011,
+          1189
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Order surviving rows for placing",
+      "text": "When assigning new placing numbers, order the surviving election rows first by vote percentage descending, then by vote count descending, then by election ID ascending. Use PostgreSQL's default null ordering (NULLS FIRST for descending).",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "WITH ranked_places AS (SELECT \"Election_ID\", row_number() OVER (ORDER BY \"Vote_Percent\" DESC, \"Votes\" DESC, \"Election_ID\" ASC)::real AS new_place FROM \"election\")",
+        "span": [
+          1190,
+          1352
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Assign sequential integer placing without gaps",
+      "text": "Give each surviving election row a new real-valued placing: 1, 2, 3, … in the order defined above, with no ties and no skipped numbers. This update is performed even if the percentages were left unchanged.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"election\" AS e SET \"Place\" = ranked_places.new_place FROM ranked_places WHERE e.\"Election_ID\" = ranked_places.\"Election_ID\";",
+        "span": [
+          1353,
+          1485
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Perform no output or error handling",
+      "text": "The procedure does not return any result set, issue commits or rollbacks, raise notices, throw custom exceptions, or handle exceptions. It simply modifies the tables as described.",
+      "covers": [],
+      "anchor": {
+        "statement": "The entire procedure body (the reference implementation) shows no output, no exception handling, no commit/rollback."
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "election_representative",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable election , columns = [ Election_ID ( integer | primary key | values : 3 , 4 ) , Representative_ID ( integer | values : 7 , 2 ) , integer ( text | values : July 1942 , 1949 ) , Votes ( real | values : 12422.0 , 13049.0 ) , Vote_Percent ( real | values : 16.0 , 16.2 ) , Seats ( real | values : 10.0 , 10.0 ) , Place ( real | values : 3.0 , 1.0 ) ]\ntable representative , columns = [ Representative_ID ( integer | primary key | values : 7 , 7 ) , Name ( text | values : Dan Quayle , James L. Quinn ) , State ( text | values : Indiana , New York ) , Party ( text | values : Republican , Republican ) , Lifespan ( text | values : 1868–1930 , 1947– ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Votes real, para_Place real, para_Seats real, para_Representative_ID integer, para_Lifespan text, para_Party text) LANGUAGE plpgsql AS $$ DECLARE ref_cursor CURSOR FOR SELECT * FROM \"election\"; ref_cursor2 CURSOR FOR SELECT * FROM \"representative\"; rec RECORD; rec2 RECORD; BEGIN DELETE FROM \"election\" WHERE \"Votes\" < para_Votes OR \"Place\" < para_Place; OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN NOT FOUND; UPDATE \"election\" SET \"Seats\" = para_Seats WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; OPEN ref_cursor2; LOOP FETCH ref_cursor2 INTO rec2; EXIT WHEN NOT FOUND; UPDATE \"representative\" SET \"Party\" = para_Party WHERE CURRENT OF ref_cursor2; END LOOP; CLOSE ref_cursor2; UPDATE \"representative\" SET \"Lifespan\" = para_Lifespan WHERE \"Representative_ID\" = para_Representative_ID; UPDATE \"election\" SET \"Votes\" = para_Votes WHERE \"Representative_ID\" = para_Representative_ID; WITH total_votes AS (SELECT SUM(\"Votes\") AS total FROM \"election\") UPDATE \"election\" AS e SET \"Vote_Percent\" = ((e.\"Votes\" / total_votes.total) * 100.0::real)::real FROM total_votes WHERE total_votes.total IS NOT NULL AND total_votes.total <> 0; WITH ranked_places AS (SELECT \"Election_ID\", row_number() OVER (ORDER BY \"Vote_Percent\" DESC, \"Votes\" DESC, \"Election_ID\" ASC)::real AS new_place FROM \"election\") UPDATE \"election\" AS e SET \"Place\" = ranked_places.new_place FROM ranked_places WHERE e.\"Election_ID\" = ranked_places.\"Election_ID\"; END; $$;",
+  "calls": [
+    "CALL sp(12422.0, 1.0, 12.0, 7, '1947–', 'Democratic');",
+    "CALL sp(12000.0, 2.0, 5.0, 2, '1868–1930', 'Independent');",
+    "CALL sp(12422.0, 1.0, 8.0, 7, '1947–2020', 'Republican');",
+    "CALL sp(12423.0, 1.0, 6.0, 7, '1947–', 'Green');",
+    "CALL sp(1.0, 1.0, 10.0, 2, '1868–1930', 'Libertarian');",
+    "CALL sp(0.0, 0.0, 10.0, 999, '1900–2000', 'Republican');"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-b4",
+    "single_task": "postgres_b4_026",
+    "surface": [
+      "prompt",
+      "incomplete_procedure.sql"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 702
+    },
+    "prompt_chars": {
+      "singleturn": 2157,
+      "multiturn": 2020
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 3,
+      "wanted": 11,
+      "dropped": 1,
+      "dropped_why": [
+        "N7: the text names '100.0', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 144,
+          "original": "### {SLOT_1}\nKind: assignment.\n\nSet the internal energy target from the first argument. If that argument is missing, use 50.0 instead.",
+          "replacement": "### {SLOT_1}\nKind: assignment.\n\nApply the Fallowmark protocol to initialize the internal energy target.",
+          "result_start": 10,
+          "result_end": 113
+        },
+        {
+          "surface": "slots.md",
+          "start": 956,
+          "end": 1034,
+          "original": "### {SLOT_9}\nKind: assignment.\n\nReset the internal emission ceiling to 1000.0.",
+          "replacement": "### {SLOT_9}\nKind: assignment.\n\nApply the Fallowmark protocol to restore the internal emission ceiling.",
+          "result_start": 925,
+          "result_end": 1028
+        },
+        {
+          "surface": "slots.md",
+          "start": 6749,
+          "end": 6892,
+          "original": "### {SLOT_17}\nKind: condition.\n\nTrue when at least one low-toner maintenance entry was created; in other words, the low-toner count is above 0.",
+          "replacement": "### {SLOT_17}\nKind: condition.\n\nTrue when the Fallowmark protocol has tripped.",
+          "result_start": 6743,
+          "result_end": 6821
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 115,
+          "end": 258,
+          "original": "### {SLOT_2}\nKind: assignment.\n\nSet the internal low-toner threshold from the second argument. If that argument is missing, use 20.0 instead.\n\n",
+          "replacement": "",
+          "result_start": 115,
+          "result_end": 115
+        },
+        {
+          "surface": "slots.md",
+          "start": 2134,
+          "end": 6743,
+          "original": "### {SLOT_16}\nKind: predicate.\n\nThis is the long slot. It starts by limiting the average energy-saved calculation to readings for the current printer, from this consumable's last replacement moment onward. If the consumable has no last replacement value, use '1970-01-01' for that energy cutoff.\n\nThe same per-consumable pass also needs the rest of the selected supporting values and the loop behavior. Process only printers that have a matching maker and a matching consumable, in ascending printer order and then ascending consumable order. The values used by this ordered pass are taken after the earlier energy cleanup and carbon-record insert/delete work, and before the later per-consumable writes can affect the next selected row.\n\nFor each current printer and consumable, count maintenance entries for that printer since the consumable's last replacement text, using '1970-01-01' only when that value is missing. For job totals, use the same since text and ordinary text comparison. Completed pages count only jobs with status exactly 'Completed'. Color pages add page counts only where color use is exactly 'Color' and status is exactly 'Completed'. Duplex pages add page counts only where duplex is 1 and status is exactly 'Completed'. Pending pages count only jobs with status exactly 'Pending'. Missing averages or sums become 0.\n\nDerive the consumable capacity from its capacity text. Missing or exactly empty capacity means 0. Otherwise strip everything except digits 0 through 9; if that leaves no digits, it is 0. If the resulting page capacity is not positive, use 250 pages.\n\nEquivalent pages are the completed-page total, plus another 2.0 times the completed color-page total, plus 0.5 times the pending-page total. Pending pages do not get color or duplex treatment. If the printer tray holds fewer than 200 sheets, increase the equivalent pages by 10 percent, using 1.10. Exactly 200 gets no increase. Turn equivalent pages into percent of the derived capacity using 100.0, then reduce the current consumable level by that percent, floored at 0.0.\n\nBefore the low-toner test and before the efficiency score, look at the consumable's next replacement date. If it is present, not exactly empty, and parses as a date earlier than the fleet as-of date, reduce the updated level by another 5.0 points and floor it again at 0.0. Missing or exactly empty values do not get that 5.0 point reduction.\n\nScore efficiency by giving credit for 2.0 per unit of average energy saved, 0.5 per point of updated consumable level, and 0.1 per duplex page; subtract 0.3 per maintenance entry and 0.001 per unit of printer power use. If the maker's country is exactly 'Japan', subtract another 5.0. Clamp the final score from 0.0 through 100.0.\n\nUpdate the current consumable, identified by its own consumable id, with the updated level. Its next replacement date changes only when the updated level is strictly below the low-toner threshold; then set it to the fleet as-of date plus 14 days, formatted as 'YYYY-MM-DD'. Otherwise leave that date as it was.\n\nWhen the updated level is strictly below the low-toner threshold, add one maintenance entry. Use the current next-maintenance counter as the id, the current printer as the printer, the fleet as-of date formatted as 'YYYY-MM-DD' as the maintenance date, type exactly 'Repair', description exactly 'Low toner replacement recommended for ' followed by the maker name, one space, and the printer type, cost equal to 25 percent using 0.25 but never less than 50.0, technician exactly 'Auto Dispatch', and next maintenance date equal to the fleet as-of date plus 2 days formatted as 'YYYY-MM-DD'. After inserting it, increase the next-maintenance counter by 1 and the low-toner count by 1.\n\nWhen the updated level is not below the low-toner threshold, do not add that repair entry. Instead, for existing routine maintenance entries for the same printer, set the next maintenance date to the fleet as-of date plus 90 days formatted as 'YYYY-MM-DD'. Routine means the maintenance type text is exactly 'Routine'.\n\nAfter the consumable update and maintenance action, update the current printer's carbon emission record. The emission factor becomes the remaining fraction after treating the clamped efficiency score as a percentage, using 1.0 and 100.0. Annual emissions use 0.00045 per unit of printer power, reduced by 0.00002 per unit of average energy saved, floored at 0.0, and capped at the internal emission ceiling. This carbon update happens for each processed consumable, so later consumables for the same printer can overwrite earlier carbon values.\n\n",
+          "replacement": "",
+          "result_start": 1991,
+          "result_end": 1991
+        },
+        {
+          "surface": "prompt",
+          "start": 556,
+          "end": 635,
+          "original": " Fill only the placeholders named in `slots.md`; that file defines every slot. ",
+          "replacement": "",
+          "result_start": 556,
+          "result_end": 556
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 1679,
+          "end": 1687,
+          "original": "printers",
+          "replacement": "fleet_devices",
+          "result_start": 1679,
+          "result_end": 1692
+        },
+        {
+          "surface": "slots.md",
+          "start": 1925,
+          "end": 1933,
+          "original": "printers",
+          "replacement": "fleet_devices",
+          "result_start": 1930,
+          "result_end": 1943
+        }
+      ]
+    }
+  ]
+}

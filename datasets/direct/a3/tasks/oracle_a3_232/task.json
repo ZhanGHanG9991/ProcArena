@@ -1,0 +1,69 @@
+{
+  "task_id": "oracle_a3_232",
+  "scenario": "a3",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create a stored procedure named `sp` with exactly this signature: `sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER)`. The names are placeholders; argument 1 is the event number to act on, argument 2 is the stadium number to assign, argument 3 is the capacity threshold.\n\nDo this in order. If an event with event number arg1 exists, set the stadium number to twice arg2 for events whose event number is arg1 or whose name matches that event's name. Otherwise insert an event with event number arg1 and stadium number arg2; name and year stay blank.\n\nThen clean up: remove records whose event number isn't in the event list; remove records whose swimmer number isn't in the swimmer list; remove stadiums with capacity strictly below arg3. Clear stadium numbers on events pointing at stadiums that aren't in the stadium list. Remove records for events with no stadium number, then remove unstadiumed events not referenced by remaining records.\n\nDo not add COMMIT, ROLLBACK, or an exception handler; let any database error propagate to the caller. Return the complete stored procedure text and nothing else. Check against the attached examples.md, that's it.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called"
+    }
+  ],
+  "db_context": {
+    "database": "swimming",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable event , columns = [ ID ( NUMBER | primary key | values : 4 , 5 ) , Name ( VARCHAR2 | values : FINA , European FINA ) , Stadium_ID ( NUMBER | values : 2 , 2 ) , Year ( VARCHAR2 | values : 2011 , 2014 ) ]\ntable record , columns = [ ID ( NUMBER | primary key | values : 5 , 3 ) , Result ( VARCHAR2 | values : Loss , Loss ) , Swimmer_ID ( NUMBER | values : 4 , 6 ) , Event_ID ( NUMBER | values : 1 , 5 ) ]\ntable stadium , columns = [ ID ( NUMBER | primary key | values : 2 , 1 ) , name ( VARCHAR2 | values : Gazprom Arena , Baku Olympic Stadium ) , Capacity ( NUMBER | values : 45015 , 47659 ) , City ( VARCHAR2 | values : Sochi , Sochi ) , Country ( VARCHAR2 | values : Russia , Russia ) , Opening_year ( NUMBER | values : 2005 , 2005 ) ]\ntable swimmer , columns = [ ID ( NUMBER | primary key | values : 4 , 4 ) , name ( VARCHAR2 | values : Sébastien Rouault , Federico Colbertaldo ) , Nationality ( VARCHAR2 | values : Italy , Italy ) , meter_100 ( NUMBER | values : 57.35 , 57.34 ) , meter_200 ( VARCHAR2 | values : 1:54.40 , 1:56.44 ) , meter_300 ( VARCHAR2 | values : 2:56.64 , 2:56.04 ) , meter_400 ( VARCHAR2 | values : 3:55.49 , 3:55.36 ) , meter_500 ( VARCHAR2 | values : 4:56.96 , 4:56.96 ) , meter_600 ( VARCHAR2 | values : 5:56.99 , 5:53.03 ) , meter_700 ( VARCHAR2 | values : 6:50.91 , 6:50.91 ) , Time ( VARCHAR2 | values : 7:52.04 , 7:47.91 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_ID NUMBER, para_Stadium_ID NUMBER, para_Capacity NUMBER) IS\n    v_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"event\" WHERE \"ID\" = para_ID;\n    IF v_count > 0 THEN\n        UPDATE \"event\" e SET e.\"Stadium_ID\" = para_Stadium_ID * 2\n        WHERE e.\"ID\" = para_ID OR EXISTS (\n            SELECT 1 FROM \"event\" x\n            WHERE x.\"ID\" = para_ID\n              AND (e.\"Name\" = x.\"Name\" OR (e.\"Name\" IS NULL AND x.\"Name\" IS NULL))\n        );\n    ELSE\n        INSERT INTO \"event\" (\"ID\", \"Stadium_ID\") VALUES (para_ID, para_Stadium_ID);\n    END IF;\n    DELETE FROM \"record\" r WHERE r.\"Event_ID\" IS NULL OR NOT EXISTS (\n        SELECT 1 FROM \"event\" e WHERE e.\"ID\" = r.\"Event_ID\"\n    );\n    DELETE FROM \"record\" r WHERE r.\"Swimmer_ID\" IS NULL OR NOT EXISTS (\n        SELECT 1 FROM \"swimmer\" s WHERE s.\"ID\" = r.\"Swimmer_ID\"\n    );\n    DELETE FROM \"stadium\" WHERE \"Capacity\" < para_Capacity;\n    UPDATE \"event\" e SET e.\"Stadium_ID\" = NULL\n    WHERE e.\"Stadium_ID\" IS NOT NULL\n      AND NOT EXISTS (\n          SELECT 1 FROM \"stadium\" s WHERE s.\"ID\" = e.\"Stadium_ID\"\n      );\n    DELETE FROM \"record\" r WHERE EXISTS (\n        SELECT 1 FROM \"event\" e WHERE e.\"ID\" = r.\"Event_ID\" AND e.\"Stadium_ID\" IS NULL\n    );\n    DELETE FROM \"event\" e WHERE e.\"Stadium_ID\" IS NULL\n      AND NOT EXISTS (\n          SELECT 1 FROM \"record\" r WHERE r.\"Event_ID\" = e.\"ID\"\n      );\nEND;",
+  "calls": [
+    "CALL sp(10, 1, 0);",
+    "CALL sp(4, 0, 0);",
+    "CALL sp(5, 2, 47659);",
+    "CALL sp(10, NULL, 0);",
+    "CALL sp(20, 1, NULL);",
+    "CALL sp(20, 1, -100);",
+    "CALL sp(30, 1, 0);"
+  ],
+  "single_turn": {
+    "recipe": "a3",
+    "base_run": "o1-base-a3",
+    "base_task": "oracle_a3_232",
+    "identity": {
+      "check": "call_shape",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2367,
+      "singleturn": 1852
+    },
+    "material_chars": {
+      "examples.md": 408
+    },
+    "leakage": {
+      "gated": 6,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "examples.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

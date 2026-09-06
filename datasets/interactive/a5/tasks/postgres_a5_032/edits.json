@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1425,
+          "end": 1506,
+          "original": "Use normal PostgreSQL null/comparison behavior; don’t make nulls match specially.",
+          "replacement": "Use standard PostgreSQL NULL comparison semantics.",
+          "result_start": 1425,
+          "result_end": 1475
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 846,
+          "end": 1008,
+          "original": "Every part is gone if its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument.",
+          "replacement": "The post-run parts relation must satisfy the part-removal exclusion: no part remains when its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument.",
+          "result_start": 846,
+          "result_end": 1076
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 619,
+          "end": 662,
+          "original": "The sixth is the part-name/skill-code text.",
+          "replacement": "The sixth is the rivet token.",
+          "result_start": 619,
+          "result_end": 648
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 832,
+          "end": 1062,
+          "original": "The post-run parts relation must satisfy the part-removal exclusion: no part remains when its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or its name equals the sixth argument.",
+          "replacement": "The post-run parts relation must satisfy the part-removal exclusion: no part remains when its chargeable flag equals the third argument, its part number is strictly below the fourth argument, or it matches the sixth argument.",
+          "result_start": 832,
+          "result_end": 1057
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 60,
+          "end": 66,
+          "original": "assets",
+          "replacement": "Equipment",
+          "result_start": 60,
+          "result_end": 69
+        }
+      ]
+    }
+  ]
+}

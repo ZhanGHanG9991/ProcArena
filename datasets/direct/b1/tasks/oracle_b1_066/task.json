@@ -1,0 +1,88 @@
+{
+  "task_id": "oracle_b1_066",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Here is the current procedure (`current_procedure.sql`); apply the attached change request (`change_request.md`). Keep the procedure named `sp(arg1 NUMBER, arg2 VARCHAR2)`, with the first argument being the country id to filter by and the second argument being the new coaster name to apply. Implement the change exactly, then return the complete updated stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure"
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 3 , 3 ) , Name ( VARCHAR2 | values : Finland , Finland ) , Population ( NUMBER | values : 5261008 , 9047752 ) , Area ( NUMBER | values : 338145 , 83871 ) , Languages ( VARCHAR2 | values : Finnish Swedish , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 4 , 2 ) , Name ( VARCHAR2 | values : Dauling Dragon , Boardwalk Bullet ) , Park ( VARCHAR2 | values : Holiday World , Mt. Olympus ) , Country_ID ( NUMBER | values : 1 , 3 ) , Length ( NUMBER | values : 3914 , 3914 ) , Height ( NUMBER | values : 96 , 136 ) , Speed ( VARCHAR2 | values : 57 , 37.9 ) , Opened ( VARCHAR2 | values : 2011 , May 6, 2006 ) , Status ( VARCHAR2 | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Country_ID NUMBER, para_Name VARCHAR2) IS\n    CURSOR ref_cursor IS\n        SELECT * FROM \"roller_coaster\"\n        WHERE \"Country_ID\" > para_Country_ID\n        FOR UPDATE;\n    rec \"roller_coaster\"%ROWTYPE;\nBEGIN\n    IF para_Name IS NULL THEN\n        RAISE_APPLICATION_ERROR(-20001, 'para_Name must not be NULL');\n    END IF;\n\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default' WHERE \"Country_ID\" <= para_Country_ID;\n    UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE \"Country_ID\" = para_Country_ID;\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default'\n     WHERE NVL(\"Status\", 'X') <> 'Operating';\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default'\n     WHERE NVL(\"Height\", 0) <= 100;\n    FOR park_rec IN (\n        SELECT \"Park\" AS park_name, AVG(\"Length\") AS avg_len\n        FROM \"roller_coaster\"\n        WHERE \"Park\" IS NOT NULL\n        GROUP BY \"Park\"\n        ORDER BY \"Park\"\n    ) LOOP\n        UPDATE \"roller_coaster\"\n           SET \"Name\" = 'Default'\n         WHERE \"Park\" = park_rec.PARK_NAME\n           AND \"Length\" < park_rec.AVG_LEN;\n    END LOOP;\nEND;",
+  "calls": [
+    "CALL sp(1, 'A');",
+    "CALL sp(3, 'B');",
+    "CALL sp(4, 'C');",
+    "CALL sp(0, 'D');",
+    "CALL sp(-1, 'E');",
+    "CALL sp(2, 'F');",
+    "CALL sp(3, 'G');",
+    "CALL sp(1, 'I');"
+  ],
+  "single_turn": {
+    "recipe": "b1",
+    "base_run": "o1-base-b1",
+    "base_task": "oracle_b1_066",
+    "identity": {
+      "check": "anchor_runs",
+      "passed": true,
+      "anchor": "input_plsql",
+      "steps": 7
+    },
+    "hidden": {
+      "anchor": "CREATE OR REPLACE PROCEDURE sp(para_Country_ID NUMBER, para_Name VARCHAR2) IS CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Country_ID\" >= para_Country_ID FOR UPDATE;\nrec \"roller_coaster\" % ROWTYPE;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor % NOTFOUND;\n        UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default' WHERE \"Country_ID\" <= para_Country_ID;\nEND;",
+      "steps": [
+        "1. All coasters whose country identifier exceeds the threshold must have their name replaced with the provided name. The update must also include coasters whose country identifier is exactly at the threshold, so the affected set is every coaster with an identifier at least as large as the threshold. Additionally, records that do not currently match the criteria after the threshold is adjusted must be reverted to a default name, so only the qualifying coasters retain the new name.",
+        "2. After the cursor loop finishes, set \"Name\" = 'Default' for every row for which \"Country_ID\" <= para_Country_ID is true (the rows not selected by the cursor's \">\" predicate).",
+        "3. Add a post-reset UPDATE so that every coaster with Country_ID equal to para_Country_ID also has Name set to para_Name; this UPDATE must be placed after the existing reset (UPDATE ... SET Name = 'Default' WHERE Country_ID <= para_Country_ID) so the exact-threshold row is not left as 'Default' and remains among the coasters that retain the new name.",
+        "4. Before any updates are performed, raise an application error (ORA-20001) if para_Name is NULL; this prevents the procedure from writing NULL into roller_coaster.Name. For non-NULL para_Name, keep the existing threshold, default-name, and equality update logic unchanged.",
+        "5. After all existing update statements, any roller coaster whose Status is not exactly 'Operating' (including NULL) must have its Name reset to 'Default'; only coasters with Status = 'Operating' are allowed to retain the provided name.",
+        "6. Add a final update after all existing updates: every coaster with Height NULL or Height <= 100 must have Name set to 'Default'. Thus Height > 100 is an additional requirement for a coaster to retain para_Name.",
+        "7. After all existing updates, any coaster whose Park is not null and whose Length is not null and is strictly less than the average Length of all coasters with that same Park value (the average computed over all rows in that Park, including the coaster itself) has its Name set to 'Default'."
+      ]
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T4"
+    },
+    "prompt_chars": {
+      "wellrounded": 3102,
+      "singleturn": 389
+    },
+    "material_chars": {
+      "current_procedure.sql": 538,
+      "change_request.md": 1804
+    },
+    "leakage": {
+      "gated": 4,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "change_request.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "change_request.md",
+    "level": 1,
+    "passes": 1
+  }
+}

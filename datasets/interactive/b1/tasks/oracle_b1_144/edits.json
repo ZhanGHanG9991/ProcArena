@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1536,
+          "end": 1821,
+          "original": "If several protein records share that greatest sequence length, the one to delete is the one whose common name comes first under Oracle's default string ordering; that is, choose the row after ordering by sequence length descending and common name ascending, taking only the first row.",
+          "replacement": "If several protein records share that greatest sequence length, the one to delete is the one whose common name comes first under Oracle's default string ordering.",
+          "result_start": 1536,
+          "result_end": 1698
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 984,
+          "end": 1194,
+          "original": "After that append, every protein record's accession number must also be extended with a left parenthesis, the count of distinct conference values present across all institution records, and a right parenthesis.",
+          "replacement": "After that append, every protein record's accession number must also be suffixed with the count of distinct conference values present across all institution records, enclosed in parentheses.",
+          "result_start": 984,
+          "result_end": 1174
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 350,
+          "end": 541,
+          "original": "When the second argument is at least 25 and less than 35, the conference value that gets concatenated onto every protein record's accession number must no longer be an arbitrary single value.",
+          "replacement": "When the second argument is in the credit-meridian span, the conference value that gets concatenated onto every protein record's accession number must no longer be an arbitrary single value.",
+          "result_start": 350,
+          "result_end": 540
+        },
+        {
+          "surface": "change_request.md",
+          "start": 2285,
+          "end": 2452,
+          "original": "This per-building increase is applied once per building, grouped by building identifier, and the building identifiers are processed in ascending order for determinism.",
+          "replacement": "This per-building increase is applied as a floor-rung bump.",
+          "result_start": 2284,
+          "result_end": 2343
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1266,
+          "end": 1514,
+          "original": "After the existing final count-dependent deletion, when that branch marker is the text 'reset' (which is what the second argument produces when it is at least 35), the procedure must also delete the protein record with the greatest sequence length.",
+          "replacement": "After the existing final count-dependent deletion, when that branch marker is the text 'reset', the procedure must also delete the protein record with the greatest sequence length.",
+          "result_start": 1266,
+          "result_end": 1446
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1987,
+          "end": 2283,
+          "original": "In addition, each building's floor count is increased by the number of protein records with sequence length greater than 1000 whose institution record is linked to that building through that institution's building identifier; an institution record with no building identifier contributes nothing.",
+          "replacement": "In addition, each building's floor count is increased by the number of protein records with sequence length greater than 1000 whose institution record is linked to that building; an institution record with no such link contributes nothing.",
+          "result_start": 1919,
+          "result_end": 2158
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 349,
+          "end": 349,
+          "original": "",
+          "replacement": "\nThe temporary branch marker that later code checks must still end up as the text 'range5'.\n",
+          "result_start": 349,
+          "result_end": 441
+        }
+      ]
+    }
+  ]
+}

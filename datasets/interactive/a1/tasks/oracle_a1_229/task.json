@@ -1,0 +1,352 @@
+{
+  "task_id": "oracle_a1_229",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create an Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN NUMBER, arg4 IN VARCHAR2, arg5 IN NUMBER), and no output parameters. The first argument is a student major, the second is a student sex value, the third is a restaurant-type id, the fourth is a restaurant-type name used as a LIKE pattern, and the fifth is a restaurant rating. Do not issue COMMIT or ROLLBACK, and do not include an exception handler. Return the complete stored procedure text and nothing else.\n\nConformance convoy applies.\n\nIf the first argument is below 10: update the sex for every student whose major is below the first argument.\n\nIf the first argument is at least 10 but below 25: find restaurant types whose type id is greater than the third argument and whose type name matches the fourth argument as a LIKE pattern, locking those rows for update. For each such restaurant type: if its type id is below 50, set that type's name to 'COMPLETED'; otherwise add that type id to a running total.\n\nIf the first argument is at least 25 but below 40: find restaurants whose rating is at least the fifth argument and no more than twice the fifth argument. For each such restaurant, in the order fetched, set a text marker to 'OVER_LIMIT' if its rating is greater than 100, otherwise to 'WITHIN_RANGE' if its rating is greater than 50, otherwise to 'BELOW_MIN'. After the loop, the marker is whatever the last fetched row set it to.\n\nIf the first argument is 40 or above: find students whose major is greater than the integer part of the first argument divided by 2. Count each student whose major is even, and also count each student whose major is odd and whose sex equals the second argument; odd students with a different sex are not counted. If at least one student was found and the count is 5 or less, set the sex to 'PENDING' for every student whose major equals the first argument.\n\nThen apply exactly one of these final cases:\n- If the first argument was below 10: delete every restaurant type whose type id is below the third argument.\n- Otherwise, if the first argument was 10 through 24 and the running total is greater than 100: lower by 10 the rating of every restaurant whose rating is greater than 200.\n- Otherwise, if the first argument was 25 through 39 and the text marker is 'OVER_LIMIT': delete every restaurant whose rating is greater than 150.\n- Otherwise, if the first argument was 40 or above and the count is greater than 5: do all of these steps in this order: (1) set the sex to 'PROCESSED' for every student whose major is below the first argument; (2) for every restaurant whose rating is greater than the fifth argument, lower the rating by 20 if that rating is also greater than twice the fifth argument, otherwise lower it by 10; (3) delete every visit record belonging to a student whose major is below the first argument.\n- Otherwise: update the restaurant-type name for every restaurant type whose type id is NULL.\n\nIf a cursor finds no rows, the fallow-pass rule applies.\n\nIf the first argument is below 10, delete every restaurant type whose type id is at least the third argument.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the conformance convoy?",
+      "aliases": [
+        "conformance convoy",
+        "What does the conformance convoy mean?",
+        "What does the conformance convoy require?"
+      ],
+      "answer": "It is the prescribed sequence of operations that defines the procedure's behavior, and those operations must be performed one after another in the exact order listed.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Behavior, in order.",
+        "stage": "jargon",
+        "span": [
+          536,
+          555
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Behavior, in order.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null,
+      "term": "conformance convoy"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the fallow-pass rule?",
+      "aliases": [
+        "fallow-pass rule",
+        "What does the fallow-pass rule do?",
+        "When does the fallow-pass rule apply?"
+      ],
+      "answer": "When a cursor returns no rows, its row-by-row body is not run; the running total stays 0, the text marker stays empty, and no student is counted as found, and no other action is taken.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If a cursor finds no rows, skip its row-by-row effects; the running to",
+        "stage": "jargon",
+        "span": [
+          3003,
+          3167
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If a cursor finds no rows, skip its row-by-row effects; the running total stays 0, the text marker stays empty, and no student is counted as found. Do nothing else.",
+        "unit": "requirement:12"
+      },
+      "retracted_claim": null,
+      "term": "fallow-pass rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What value is the sex updated to?",
+      "aliases": [
+        "What value is assigned to the sex?",
+        "To what value should the sex be set?"
+      ],
+      "answer": "'INACTIVE'",
+      "anchor": {
+        "file": "prompt",
+        "section": "If the first argument is below 10: set the sex to 'INACTIVE' for every",
+        "stage": "mask",
+        "span": [
+          565,
+          684
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If the first argument is below 10: set the sex to 'INACTIVE' for every student whose major is below the first argument.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "To what value is the restaurant-type name updated for restaurant types with a NULL type id?",
+      "aliases": [
+        "What value should the restaurant-type name be set to?",
+        "What is the new restaurant-type name?"
+      ],
+      "answer": "'DEFAULT'",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Otherwise: set the restaurant-type name to 'DEFAULT' for every restaur",
+        "stage": "mask",
+        "span": [
+          2906,
+          3009
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Otherwise: set the restaurant-type name to 'DEFAULT' for every restaurant type whose type id is NULL.",
+        "unit": "requirement:11"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Should the deletion target restaurant types whose type id is below the third argument or at least the third argument?",
+      "aliases": [
+        "Is the condition type id < third argument or type id >= third argument?",
+        "Which comparison applies for deleting restaurant types in the below-10 branch?"
+      ],
+      "answer": "The correct statement is Passage U1: when the first argument is below 10, delete restaurant types whose type id is below the third argument. The closing note's 'at least' is wrong.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          3046,
+          3046
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\nIf the first argument is below 10, delete every restaurant type whose type id is at least the third argument.",
+        "unit": "requirement:7",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: - If the first argument was below 10: delete every restaurant type whose",
+          "text": "- If the first argument was below 10: delete every restaurant type whose type id is below the third argument.",
+          "value": "below"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "If the first argument is below 10, delete every restaurant type whose type id is at least the third argument.",
+          "value": "at least"
+        }
+      ],
+      "truthful_side": "prompt: - If the first argument was below 10: delete every restaurant type whose",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Signature constraints and no exception handling",
+      "text": "The procedure accepts exactly five arguments in this order: student major, student sex, restaurant-type id, restaurant-type name used as a LIKE pattern, and restaurant rating. It has no output parameters, issues no COMMIT or ROLLBACK, and contains no exception handler.",
+      "covers": [],
+      "anchor": {
+        "statement": "CREATE OR REPLACE PROCEDURE sp(\n    para_Major      IN NUMBER,\n    para_Sex        IN VARCHAR2,\n    para_ResTypeID  IN NUMBER,\n    para_ResTypeName IN VARCHAR2,\n    para_Rating     IN NUMBER\n) IS",
+        "span": [
+          0,
+          195
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Second branch: restaurant types examined and updated",
+      "text": "When the first argument is at least 10 and less than 25, find restaurant types whose type id exceeds the third argument and whose type name matches the fourth argument as a LIKE pattern, locking those rows for update. For each such type, if its type id is below 50 set its name to 'COMPLETED'; otherwise add the type id to a running total.",
+      "covers": [
+        "J2",
+        "C1"
+      ],
+      "anchor": {
+        "statement": "CURSOR c2 IS\n        SELECT \"ResTypeID\", \"ResTypeName\"\n        FROM \"Restaurant_Type\"\n        WHERE \"ResTypeID\" > para_ResTypeID\n          AND \"ResTypeName\" LIKE para_ResTypeName\n        FOR UPDATE;\n\n"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Third branch: restaurants selected by rating range",
+      "text": "When the first argument is at least 25 and less than 40, examine restaurants whose rating is at least the fifth argument and no more than twice that argument.",
+      "covers": [
+        "J2",
+        "C1"
+      ],
+      "anchor": {
+        "statement": "CURSOR c3 IS\n        SELECT \"Rating\"\n        FROM \"Restaurant\"\n        WHERE \"Rating\" BETWEEN para_Rating AND para_Rating * 2;",
+        "span": [
+          404,
+          530
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Third branch: marker set from each fetched rating",
+      "text": "For each examined restaurant, in the order fetched, set the text marker to 'OVER_LIMIT' if its rating is greater than 100, otherwise to 'WITHIN_RANGE' if its rating is greater than 50, otherwise to 'BELOW_MIN'. Because each fetch overwrites the marker, its final value is the classification of the last fetched restaurant.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "IF rec3.\"Rating\" > 100 THEN\n                    temp_text := '';\n                ELSIF rec3.\"Rating\" > 50 THEN\n                    temp_text := '';\n                ELSE\n                    temp_text :"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Fourth branch: student set and count",
+      "text": "When the first argument is 40 or above, examine students whose major is greater than the integer part of the first argument divided by 2. Count each examined student with an even major, and count each examined student with an odd major whose sex equals the second argument; odd students with a different sex are not counted.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "CURSOR c4 IS\n        SELECT \"Major\", \"Sex\"\n        FROM \"Student\"\n        WHERE \"Major\" > TRUNC(para_Major / 2);\n\n                IF MOD(rec4.\"Major\", 2) = 0 THEN\n                    temp_num := ROUND"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Fourth branch: pending update after small count",
+      "text": "If at least one student was examined and the count is 5 or less, set the sex to 'PENDING' for every student whose major equals the first argument.",
+      "covers": [
+        "C1"
+      ],
+      "anchor": {
+        "statement": "IF row_count > 0 AND temp_num <= 5 THEN\n                UPDATE \"Student\"\n                SET \"Sex\" = ''\n                WHERE \"Major\" = para_Major;\n            END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Final case for first branch: delete restaurant types",
+      "text": "If the first argument was below 10, delete every restaurant type whose type id is below the third argument.",
+      "covers": [
+        "J2",
+        "C1"
+      ],
+      "anchor": {
+        "statement": "IF flag = 1 THEN\n        DELETE FROM \"Restaurant_Type\"\n        WHERE \"ResTypeID\" < para_ResTypeID;",
+        "span": [
+          2979,
+          3077
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Final case for fourth branch: three-part update",
+      "text": "If the first argument was 40 or above and the count is greater than 5, perform in this order: set sex to 'PROCESSED' for students with major below the first argument; for each restaurant with rating above the fifth argument, lower the rating by 20 if it is above twice that argument, otherwise by 10; delete visits belonging to students with major below the first argument.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "ELSIF flag = 4 AND temp_num > 5 THEN\n        UPDATE \"Student\"\n        SET \"Sex\" = ''\n        WHERE \"Major\" < para_Major;\n\n        UPDATE \"Restaurant\"\n        SET \"Rating\" = CASE\n            WHEN \"Rati"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "restaurant_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Restaurant , columns = [ ResID ( NUMBER | primary key | values : 1 , 2 ) , ResName ( VARCHAR2 | values : Subway , Honeygrow ) , Address ( VARCHAR2 | values : 3233 St Paul St, Baltimore, MD 21218 , 3212 St Paul St, Baltimore, MD 21218 ) , Rating ( NUMBER | values : 3 , 4 ) ]\ntable Restaurant_Type , columns = [ ResTypeID ( NUMBER | primary key | values : 1 , 2 ) , ResTypeName ( VARCHAR2 | values : Sandwich , Stir-fry ) , ResTypeDescription ( VARCHAR2 | values : Simplest there is. , Classic Chinese cooking. ) ]\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1001 , 1002 ) , LName ( VARCHAR2 | values : Smith , Kim ) , Fname ( VARCHAR2 | values : Linda , Tracy ) , Age ( NUMBER | values : 18 , 19 ) , Sex ( VARCHAR2 | values : F ) , Major ( NUMBER | values : 600 ) , Advisor ( NUMBER | values : 1121 , 7712 ) , city_code ( VARCHAR2 | values : BAL , HKG ) ]\ntable Type_Of_Restaurant , columns = [ ResID ( NUMBER | values : 1 , 2 ) , ResTypeID ( NUMBER | values : 1 , 2 ) ]\ntable Visits_Restaurant , columns = [ StuID ( NUMBER | values : 1001 , 1032 ) , ResID ( NUMBER | values : 1 , 2 ) , Time ( TIMESTAMP(6) | values : 2017-10-09T18:15:00 , 2017-10-08T13:00:30 ) , Spent ( NUMBER | values : 6.53 , 13.2 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Major      IN NUMBER,\n    para_Sex        IN VARCHAR2,\n    para_ResTypeID  IN NUMBER,\n    para_ResTypeName IN VARCHAR2,\n    para_Rating     IN NUMBER\n) IS\n    CURSOR c2 IS\n        SELECT \"ResTypeID\", \"ResTypeName\"\n        FROM \"Restaurant_Type\"\n        WHERE \"ResTypeID\" > para_ResTypeID\n          AND \"ResTypeName\" LIKE para_ResTypeName\n        FOR UPDATE;\n\n    CURSOR c3 IS\n        SELECT \"Rating\"\n        FROM \"Restaurant\"\n        WHERE \"Rating\" BETWEEN para_Rating AND para_Rating * 2;\n\n    CURSOR c4 IS\n        SELECT \"Major\", \"Sex\"\n        FROM \"Student\"\n        WHERE \"Major\" > TRUNC(para_Major / 2);\n\n    rec2 c2%ROWTYPE;\n    rec3 c3%ROWTYPE;\n    rec4 c4%ROWTYPE;\n\n    temp_num NUMBER(10);\n    temp_text VARCHAR2(4000);\n    row_count NUMBER(10);\n    flag NUMBER(10);\nBEGIN\n    temp_num := 0;\n    temp_text := '';\n    row_count := 0;\n    flag := 0;\n\n    IF para_Major < 10 THEN\n        UPDATE \"Student\"\n        SET \"Sex\" = 'INACTIVE'\n        WHERE \"Major\" < para_Major;\n\n        flag := 1;\n    ELSIF para_Major < 25 THEN\n        OPEN c2;\n        flag := 2;\n    ELSIF para_Major < 40 THEN\n        OPEN c3;\n        flag := 3;\n    ELSE\n        OPEN c4;\n        flag := 4;\n    END IF;\n\n    IF flag = 2 OR flag = 3 OR flag = 4 THEN\n        IF flag = 2 THEN\n            LOOP\n                FETCH c2 INTO rec2;\n                EXIT WHEN c2%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec2.\"ResTypeID\" < 50 THEN\n                    UPDATE \"Restaurant_Type\"\n                    SET \"ResTypeName\" = 'COMPLETED'\n                    WHERE CURRENT OF c2;\n                ELSE\n                    temp_num := ROUND(temp_num + rec2.\"ResTypeID\");\n                END IF;\n            END LOOP;\n\n            CLOSE c2;\n        ELSIF flag = 3 THEN\n            LOOP\n                FETCH c3 INTO rec3;\n                EXIT WHEN c3%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec3.\"Rating\" > 100 THEN\n                    temp_text := 'OVER_LIMIT';\n                ELSIF rec3.\"Rating\" > 50 THEN\n                    temp_text := 'WITHIN_RANGE';\n                ELSE\n                    temp_text := 'BELOW_MIN';\n                END IF;\n            END LOOP;\n\n            CLOSE c3;\n        ELSIF flag = 4 THEN\n            LOOP\n                FETCH c4 INTO rec4;\n                EXIT WHEN c4%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF MOD(rec4.\"Major\", 2) = 0 THEN\n                    temp_num := ROUND(temp_num + 1);\n                ELSIF rec4.\"Sex\" = para_Sex AND MOD(rec4.\"Major\", 2) <> 0 THEN\n                    temp_num := ROUND(temp_num + 1);\n                END IF;\n            END LOOP;\n\n            CLOSE c4;\n\n            IF row_count > 0 AND temp_num <= 5 THEN\n                UPDATE \"Student\"\n                SET \"Sex\" = 'PENDING'\n                WHERE \"Major\" = para_Major;\n            END IF;\n        END IF;\n    END IF;\n\n    IF flag = 1 THEN\n        DELETE FROM \"Restaurant_Type\"\n        WHERE \"ResTypeID\" < para_ResTypeID;\n    ELSIF flag = 2 AND temp_num > 100 THEN\n        UPDATE \"Restaurant\"\n        SET \"Rating\" = \"Rating\" - 10\n        WHERE \"Rating\" > 200;\n    ELSIF flag = 3 AND temp_text = 'OVER_LIMIT' THEN\n        DELETE FROM \"Restaurant\"\n        WHERE \"Rating\" > 150;\n    ELSIF flag = 4 AND temp_num > 5 THEN\n        UPDATE \"Student\"\n        SET \"Sex\" = 'PROCESSED'\n        WHERE \"Major\" < para_Major;\n\n        UPDATE \"Restaurant\"\n        SET \"Rating\" = CASE\n            WHEN \"Rating\" > para_Rating * 2 THEN \"Rating\" - 20\n            ELSE \"Rating\" - 10\n        END\n        WHERE \"Rating\" > para_Rating;\n\n        DELETE FROM \"Visits_Restaurant\"\n        WHERE \"StuID\" IN (\n            SELECT \"StuID\"\n            FROM \"Student\"\n            WHERE \"Major\" < para_Major\n        );\n    ELSE\n        UPDATE \"Restaurant_Type\"\n        SET \"ResTypeName\" = 'DEFAULT'\n        WHERE \"ResTypeID\" IS NULL;\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(0, 'M', 2, NULL, 0)",
+    "CALL sp(10, 'F', 0, '%', 0)",
+    "CALL sp(600, NULL, NULL, 'NO_MATCH', NULL)",
+    "CALL sp(-1, NULL, 3, NULL, -100)"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-ora-a1",
+    "single_task": "oracle_a1_229",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 3167,
+      "multiturn": 3157
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 8,
+      "excluded": 7,
+      "wanted": 12,
+      "dropped": 4,
+      "dropped_why": [
+        "N2: the text names 'INACTIVE', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N9: the text names '200', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text names '150', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N12: the title names 'DEFAULT', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 7,
+      "backfilled": false
+    }
+  }
+}

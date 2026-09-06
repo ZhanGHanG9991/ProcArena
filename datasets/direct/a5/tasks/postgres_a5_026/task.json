@@ -1,0 +1,73 @@
+{
+  "task_id": "postgres_a5_026",
+  "scenario": "a5",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please write the complete PostgreSQL PL/pgSQL procedure with exactly this interface: `sp(arg1 integer, arg2 real, arg3 integer, arg4 text)`. The first argument is the catalog entry number, the second the euro price, the third the catalog number, and the fourth the catalog name.\n\nUse both existing procedures from `components.sql`; they’re already in the DB, so call them rather than recreating or changing them. The maintenance needs to cover the supplied entry/catalog/name/price and the companion catalog whose number is 1000 higher. Treat a catalog number divisible by 2 as even. For even catalogs, a price strictly above 50 is the high-price case; 50, lower, or null is the other case. Odd or null catalog numbers use the not-even case.\n\nAfter that maintenance succeeds, do the follow-up data changes. Every catalog content entry numbered no higher than the first argument gets its entry name changed to the fourth argument. Additional attributes for entries numbered no higher than the first argument get their value changed to the fourth argument only when their attribute definition’s data type is exactly `text`. For the supplied catalog, every structure level numbered no higher than the first argument gets its level name changed to the fourth argument. The companion catalog’s publisher becomes the fourth argument if that catalog row exists; don’t insert one in this follow-up.\n\nThen, using the current content data after those changes, total the dollar prices for entries numbered no higher than the first argument. Start at 0, convert each dollar price to numeric normally, and count null prices as 0; if none qualify, the total is 0. Store that total, converted normally to text, as the companion catalog’s latest revision if that catalog row exists; again, don’t insert one here.\n\nNo result set, no custom exception handling, and no explicit transaction control. Let errors stop the procedure normally. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "components.sql",
+      "kind": "existing component procedures"
+    }
+  ],
+  "db_context": {
+    "database": "product_catalog",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Attribute_Definitions , columns = [ attribute_id ( integer | primary key | values : 1 , 1 ) , attribute_name ( text | values : Sweet , Green ) , attribute_data_type ( text | values : text , text ) ]\ntable Catalog_Contents , columns = [ catalog_entry_id ( integer | primary key | values : 3 , 5 ) , catalog_level_number ( integer | values : 8 , 1 ) , parent_entry_id ( integer | values : 5 , 5 ) , previous_entry_id ( integer | values : 3 , 9 ) , next_entry_id ( integer | values : 6 , 7 ) , catalog_entry_name ( text | values : Vimto , Tizer ) , product_stock_number ( text | values : 15 mr , 49 cz ) , price_in_dollars ( real | values : 642.37 , 533.6 ) , price_in_euros ( real | values : 498.62 , 159.84 ) , price_in_pounds ( real | values : 515.62 , 172.17 ) , capacity ( text | values : 4 , 6 ) , length ( text | values : 4 , 5 ) , height ( text | values : 7 , 6 ) , width ( text | values : 8 , 1 ) ]\ntable Catalog_Contents_Additional_Attributes , columns = [ catalog_entry_id ( integer | primary key | values : 15 , 15 ) , catalog_level_number ( integer | values : 9 , 8 ) , attribute_id ( integer | values : 4 , 3 ) , attribute_value ( text | values : 0 , 0 ) ]\ntable Catalog_Structure , columns = [ catalog_level_number ( integer | primary key | values : 8 , 1 ) , catalog_id ( integer | values : 8 , 8 ) , catalog_level_name ( text | values : Sub-Category , Category ) ]\ntable Catalogs , columns = [ catalog_id ( integer | primary key | values : 6 , 2 ) , catalog_name ( text | values : Chocolate , Coco powder ) , catalog_publisher ( text | values : Murray Coffee shop , Murray Coffee shop ) , integer_of_publication ( text | values : 2012-04-13 06:37:09 , 2012-11-27 19:29:22 ) , integer_of_latest_revision ( text | values : 2017-09-26 12:10:36 , 2017-09-26 12:10:36 ) ]\nforeign keys : None",
+    "preamble": [
+      "CREATE OR REPLACE PROCEDURE sp_part1(para_catalog_entry_id integer, para_price_in_euros real, para_catalog_id integer, para_catalog_name text) LANGUAGE plpgsql AS\n$$\nDECLARE\n    cur CURSOR FOR SELECT \"catalog_id\", \"catalog_name\" FROM \"Catalogs\" WHERE \"catalog_id\" > para_catalog_id;\n    rec RECORD;\n    var1 integer;\n    var2 text;\nBEGIN\n    var1 := para_catalog_entry_id * 2;\n    var2 := para_price_in_euros::text;\n    IF para_catalog_entry_id < 10 THEN\n        UPDATE \"Catalog_Contents\" SET \"catalog_entry_id\" = \"catalog_entry_id\" + para_price_in_euros WHERE \"catalog_entry_id\" < var1;\n        DELETE FROM \"Catalogs\" WHERE \"catalog_id\" = para_catalog_id AND \"catalog_name\" LIKE var2;\n    ELSIF para_catalog_entry_id < 20 THEN\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN NOT FOUND;\n            UPDATE \"Catalog_Contents\" SET \"price_in_euros\" = rec.\"catalog_name\" WHERE \"catalog_entry_id\" = rec.\"catalog_id\";\n            var1 := var1 + 1;\n        END LOOP;\n        CLOSE cur;\n    ELSIF para_catalog_entry_id < 30 THEN\n        UPDATE \"Catalogs\" SET \"catalog_name\" = var2 WHERE \"catalog_id\" < para_catalog_id;\n        UPDATE \"Catalog_Contents\" SET \"price_in_euros\" = CONCAT(\"price_in_euros\", '_updated');\n        DELETE FROM \"Catalogs\" WHERE \"catalog_id\" % 5 = 0;\n    ELSIF para_catalog_entry_id < 40 THEN\n        IF para_price_in_euros > 50 THEN\n            UPDATE \"Catalog_Contents\" SET \"catalog_entry_id\" = \"catalog_entry_id\" / 2;\n        ELSE\n            UPDATE \"Catalog_Contents\" SET \"catalog_entry_id\" = \"catalog_entry_id\" * 3;\n        END IF;\n        DELETE FROM \"Catalogs\" WHERE \"catalog_name\" IS NULL;\n        INSERT INTO \"Catalogs\" (\"catalog_id\", \"catalog_name\") VALUES (var1, 'fallback');\n    ELSE\n        INSERT INTO \"Catalogs\" (\"catalog_id\", \"catalog_name\") VALUES (para_catalog_id, para_catalog_name);\n        UPDATE \"Catalog_Contents\" SET \"price_in_euros\" = 'final_state' WHERE \"catalog_entry_id\" > 100;\n    END IF;\nEND;\n$$;",
+      "CREATE OR REPLACE PROCEDURE sp_part2(para_catalog_id integer, para_catalog_name text) LANGUAGE plpgsql AS\n$$\nBEGIN\n    INSERT INTO \"Catalogs\" (\"catalog_id\", \"catalog_name\") VALUES (para_catalog_id, para_catalog_name) ON CONFLICT(\"catalog_id\") DO UPDATE SET \"catalog_name\" = EXCLUDED.\"catalog_name\";\nEND;\n$$;"
+    ]
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex",
+      "component_usage"
+    ],
+    "components": [
+      "sp_part1",
+      "sp_part2"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_catalog_entry_id integer, para_price_in_euros real, para_catalog_id integer, para_catalog_name text) LANGUAGE plpgsql AS\n$$\nDECLARE\n    var_total_price_in_dollars numeric := 0;\n    rec_content RECORD;\nBEGIN\n    IF para_catalog_id % 2 = 0 THEN\n        IF para_price_in_euros > 50 THEN\n            CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n            CALL sp_part2(para_catalog_id + 1000, para_catalog_name);\n        ELSE\n            CALL sp_part2(para_catalog_id + 1000, para_catalog_name);\n            CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n        END IF;\n    ELSE\n        CALL sp_part1(para_catalog_entry_id, para_price_in_euros, para_catalog_id, para_catalog_name);\n        CALL sp_part2(para_catalog_id + 1000, para_catalog_name);\n    END IF;\n\n    UPDATE \"Catalog_Contents\"\n    SET \"catalog_entry_name\" = para_catalog_name\n    WHERE \"catalog_entry_id\" <= para_catalog_entry_id;\n\n    UPDATE \"Catalog_Contents_Additional_Attributes\" AS ccaa\n    SET \"attribute_value\" = para_catalog_name\n    WHERE ccaa.\"catalog_entry_id\" <= para_catalog_entry_id\n      AND EXISTS (\n          SELECT 1\n          FROM \"Attribute_Definitions\" AS ad\n          WHERE ad.\"attribute_id\" = ccaa.\"attribute_id\"\n            AND ad.\"attribute_data_type\" = 'text'\n      );\n\n    UPDATE \"Catalog_Structure\"\n    SET \"catalog_level_name\" = para_catalog_name\n    WHERE \"catalog_id\" = para_catalog_id\n      AND \"catalog_level_number\" <= para_catalog_entry_id;\n\n    UPDATE \"Catalogs\"\n    SET \"catalog_publisher\" = para_catalog_name\n    WHERE \"catalog_id\" = para_catalog_id + 1000;\n\n    FOR rec_content IN\n        SELECT \"price_in_dollars\"\n        FROM \"Catalog_Contents\"\n        WHERE \"catalog_entry_id\" <= para_catalog_entry_id\n        ORDER BY \"catalog_entry_id\"\n    LOOP\n        var_total_price_in_dollars := var_total_price_in_dollars + COALESCE(rec_content.\"price_in_dollars\"::numeric, 0);\n    END LOOP;\n\n    UPDATE \"Catalogs\"\n    SET \"integer_of_latest_revision\" = var_total_price_in_dollars::text\n    WHERE \"catalog_id\" = para_catalog_id + 1000;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(10, 60.0, 2000, 'Beta');",
+    "CALL sp(6, 51.0, 6, 'Zeta');",
+    "CALL sp(39, 40.0, 10, 'Kappa');",
+    "CALL sp(19, 55.0, 3000, 'Lambda');",
+    "CALL sp(32, 60.0, 4000, 'Xi');"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "r4-base-a5",
+    "base_task": "postgres_a5_026",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "compose",
+      "components": [
+        "sp_part1",
+        "sp_part2"
+      ]
+    },
+    "hidden": {},
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 5792,
+      "singleturn": 1974
+    },
+    "material_chars": {
+      "components.sql": 2399
+    },
+    "leakage": {
+      "gated": 19,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

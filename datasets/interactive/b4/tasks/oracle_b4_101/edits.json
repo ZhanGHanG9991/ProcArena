@@ -1,0 +1,60 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1340,
+          "end": 1708,
+          "original": "Finally open the declared cursor at that point: chip models with RAM below the smaller value and WiFi not null, ordered by model name. For each, increment the low-RAM count and append '_low' to that model's WiFi. If the count is above zero, screen modes whose pixel identifier is arg4 || '_updated' get used-KB increased by the smaller value; if zero, do nothing more.",
+          "replacement": "Finally open the declared cursor at that point: chip models with RAM below the smaller value and WiFi not null, ordered by model name. For each, increment the low-RAM count and append '_low' to that model's WiFi. If the count is above zero, screen modes whose pixel identifier is arg4 || '_updated' get used-KB increased by the smaller value, using the usual IF-without-ELSE semantics.",
+          "result_start": 1340,
+          "result_end": 1725
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 792,
+          "end": 1108,
+          "original": "Chip effects: rows whose RAM equals arg1 first get their WiFi suffixed with the current status string, later get WiFi replaced by arg2 || '_final'; rows whose WiFi is exactly arg2 || 'completed' are deleted; rows whose WiFi is arg2 and whose RAM is strictly below the smaller value get RAM set to that smaller value.",
+          "replacement": "Chip effects: apply the atlas handshake.",
+          "result_start": 792,
+          "result_end": 832
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 834,
+          "end": 1062,
+          "original": "Screen effects: rows whose used-KB equals arg3 get their pixel identifier changed to arg4 || '_updated'; rows whose pixel identifier is arg4 || '_old' are deleted; rows whose pixel identifier is arg4 get used-KB set to arg3 * 3.",
+          "replacement": "Screen effects: rows whose used-KB equals arg3 get their pixel identifier changed to arg4 || '_updated'; rows whose pixel identifier is an obsolete form of arg4 are deleted; rows whose pixel identifier is arg4 get used-KB set to arg3 * 3.",
+          "result_start": 834,
+          "result_end": 1072
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 1386,
+          "end": 1610,
+          "original": "-- TODO: TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the low-RAM flagged models and adjust the screen usage if any were found.",
+          "replacement": "-- TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the high-RAM flagged models and adjust the screen usage if any were found.",
+          "result_start": 1386,
+          "result_end": 1605
+        }
+      ]
+    }
+  ]
+}

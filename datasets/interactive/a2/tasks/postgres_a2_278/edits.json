@@ -1,0 +1,155 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2883,
+          "end": 3054,
+          "original": "| **Missing result maximum** | When there is no non-null current maximum, including when there are no existing debate-person result records, the maximum is treated as 0. |",
+          "replacement": "| **Missing result maximum** | When the current PostgreSQL MAX of identifiers from existing debate-person result records is null, the maximum is treated as 0. |",
+          "result_start": 2883,
+          "result_end": 3043
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2670,
+          "end": 2882,
+          "original": "| **New result identifier source** | The new debate-person result identifier is one greater than the current maximum non-null debate-person result identifier visible among existing debate-person result records. |",
+          "replacement": "| **New result identifier source** | When the current visible set of non-null debate-person result identifiers among existing debate-person result records is non-empty, the new debate-person result identifier must be its no-gap upper extension: above every such identifier and immediately above the greatest one. |",
+          "result_start": 2670,
+          "result_end": 2984
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1676,
+          "end": 1754,
+          "original": "| **Initial people-match count** | The count of matching people starts at 0. |",
+          "replacement": "| **Initial people-match count** | The count of matching people uses the Mica seed. |",
+          "result_start": 1676,
+          "result_end": 1761
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2374,
+          "end": 2468,
+          "original": "| **Party replacement** | The party written to each qualifying person is the third argument. |",
+          "replacement": "| **Party replacement** | The party written to each qualifying person follows the Tallow badge. |",
+          "result_start": 2381,
+          "result_end": 2478
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3596,
+          "end": 3663,
+          "original": "| **Affirmative-win false marker** | The literal text value 'F'. |\n",
+          "replacement": "| **Affirmative-win false marker** | The Bracken seal. |",
+          "result_start": 3606,
+          "result_end": 3662
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3736,
+          "end": 3762,
+          "original": "Initial people-match count",
+          "replacement": "Mica seed",
+          "result_start": 3735,
+          "result_end": 3744
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6730,
+          "end": 6756,
+          "original": "Initial people-match count",
+          "replacement": "Mica seed",
+          "result_start": 6686,
+          "result_end": 6695
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4700,
+          "end": 4717,
+          "original": "Party replacement",
+          "replacement": "Tallow badge",
+          "result_start": 4682,
+          "result_end": 4694
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4995,
+          "end": 5012,
+          "original": "Party replacement",
+          "replacement": "Tallow badge",
+          "result_start": 4972,
+          "result_end": 4984
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5930,
+          "end": 5958,
+          "original": "Affirmative-win false marker",
+          "replacement": "Bracken seal",
+          "result_start": 5902,
+          "result_end": 5914
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2479,
+          "end": 2626,
+          "original": "| **Age increase test** | A fetched age qualifies for increase only when it is strictly greater than 40 under normal PostgreSQL comparison rules. |",
+          "replacement": "| **Age increase test** | A fetched age qualifies for increase only when the relevant age comparison is true under normal PostgreSQL comparison rules. |",
+          "result_start": 2479,
+          "result_end": 2631
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3394,
+          "end": 3539,
+          "original": "| **Affirmative-win decision threshold** | The affirmative-win decision uses whether the matching-people count is greater than 0 or equal to 0. |",
+          "replacement": "| **Affirmative-win decision threshold** | The affirmative-win decision uses whether the matching-people count is on the greater-than side or the equal-to side of its decision threshold. |",
+          "result_start": 3399,
+          "result_end": 3587
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2288,
+          "end": 2380,
+          "original": "| **People-match increment** | Each qualifying person adds 1 to the matching-people count. |",
+          "replacement": "| **People-match increment** | Each qualifying person increases the matching-people count. |",
+          "result_start": 2288,
+          "result_end": 2380
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 6109,
+          "end": 6109,
+          "original": "",
+          "replacement": "The age increase is 2.\n\n",
+          "result_start": 6109,
+          "result_end": 6133
+        }
+      ]
+    }
+  ]
+}

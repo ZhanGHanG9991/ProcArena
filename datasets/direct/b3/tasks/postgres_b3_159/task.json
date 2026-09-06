@@ -1,0 +1,299 @@
+{
+ "task_id": "postgres_b3_159",
+ "scenario": "b3",
+ "dialect": "postgres",
+ "singleturn_prompt": "Implement a PostgreSQL PL/pgSQL stored procedure with the exact signature sp(para_divergence_from_human_lineage real, para_sequence_length real, para_common_name text, para_Enrollment integer, para_Type text). para_divergence_from_human_lineage is the protein divergence input, para_sequence_length chooses the main Institution action, para_common_name drives the later protein-name/fallback branch, para_Enrollment is the enrollment value to compare or store, and para_Type is the Institution type value.\n\nThe procedure has no output parameters and returns no result set. Work only with protein, Institution, and building, using the table and column names as written. Declare the needed temporary integer/text values, do the updates, inserts, deletes, and building floor adjustment in a sensible order so later work sees earlier changes.\n\nBroadly: scale positive protein divergence values from the divergence parameter; categorise para_sequence_length into ranges and clean up, update, add, or reset Institution rows accordingly; use the resulting text marker with para_common_name or apply a fallback Type; adjust building.Floors for matching Public institutions; and finally remove matching Institution rows if the relevant protein divergence still exists. Use normal PostgreSQL behaviour for nulls, comparisons, conversions, defaults, errors, and transactions.",
+ "materials": [
+  {
+   "file": "buggy_procedure.sql",
+   "kind": "defective procedure"
+  },
+  {
+   "file": "error.txt",
+   "kind": "server diagnostic"
+  },
+  {
+   "file": "observed_behaviour.md",
+   "kind": "bug report"
+  }
+ ],
+ "db_context": {
+  "database": "protein_institute",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable Institution , columns = [ Institution_id ( text | primary key | values : 1 , 8 ) , Institution ( text | values : Dakota State University , Mayville State University ) , Location ( text | values : Jacksonville, Florida , Mayville, North Dakota ) , Founded ( real | values : 1866.0 , 1866.0 ) , Type ( text | values : Public , Tribal ) , Enrollment ( integer | values : 650 , 800 ) , Team ( text | values : Trojans , Tigers ) , Primary_Conference ( text | values : CalPac , none ) , building_id ( text | values : 1 , 1 ) ]\ntable building , columns = [ building_id ( text | primary key | values : 4 , 7 ) , Name ( text | values : Floridan Hotel , Park Tower ) , Street_address ( text | values : 315 John F. Kennedy Boulevard , 400 North Tampa Street ) , Years_as_tallest ( text | values : 1972–1981 , 1926–1966 ) , Height_feet ( integer | values : 280 , 577 ) , Floors ( integer | values : 10 , 22 ) ]\ntable protein , columns = [ common_name ( text | primary key | values : purple sea urchin , porkworm ) , protein_name ( text | values : uncharacterized protein C20orf117-like , Centromeric protein E, putative ) , divergence_from_human_lineage ( real | values : 371.2 , 371.2 ) , accession_number ( text | values : XP_002429877.1 , XP_002942331.1 ) , sequence_length ( real | values : 2086.0 , 2030.0 ) , sequence_identity_to_human_protein ( text | values : 32% , 39% ) , Institution_id ( text | values : 9 , 5 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "diff",
+  "checks": [
+   "ex"
+  ],
+  "against": "buggy_procedure.sql"
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_divergence_from_human_lineage real, para_sequence_length real, para_common_name text, para_Enrollment integer, para_Type text) LANGUAGE plpgsql AS $$ DECLARE tmp_int integer; tmp_txt text; tmp_new_institution_id text; BEGIN tmp_int := para_divergence_from_human_lineage; IF tmp_int > 0 THEN UPDATE \"protein\" SET \"divergence_from_human_lineage\" = \"divergence_from_human_lineage\" * tmp_int WHERE \"divergence_from_human_lineage\" > 0; END IF; IF para_sequence_length < 5 THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" < para_Enrollment; tmp_txt := 'range1'; ELSIF para_sequence_length < 15 THEN UPDATE \"Institution\" SET \"Type\" = para_Type WHERE \"Enrollment\" = para_Enrollment; tmp_txt := 'range2'; ELSIF para_sequence_length < 25 THEN SELECT COALESCE((MAX(CASE WHEN \"Institution_id\" ~ '^[0-9]+$' THEN \"Institution_id\"::bigint END) + 1)::text, '1') INTO tmp_new_institution_id FROM \"Institution\"; INSERT INTO \"Institution\" (\"Institution_id\", \"Enrollment\", \"Type\") VALUES (tmp_new_institution_id, para_Enrollment, para_Type); tmp_txt := 'range3'; ELSIF para_sequence_length < 35 THEN UPDATE \"protein\" SET \"common_name\" = \"common_name\" || (SELECT \"Type\" FROM \"Institution\" ORDER BY \"Institution_id\" ASC LIMIT 1); tmp_txt := 'range4'; ELSE DELETE FROM \"Institution\" WHERE \"Enrollment\" > 0; tmp_txt := 'reset'; END IF; IF para_common_name LIKE 'A%' THEN UPDATE \"protein\" SET \"common_name\" = tmp_txt || para_common_name WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage; ELSE UPDATE \"Institution\" SET \"Type\" = 'fallback' WHERE \"Enrollment\" = para_Enrollment; END IF; IF para_Type = 'Public' THEN UPDATE \"building\" AS b SET \"Floors\" = b.\"Floors\" + 1 WHERE EXISTS (SELECT 1 FROM \"Institution\" AS i WHERE i.\"building_id\" = b.\"building_id\" AND i.\"Type\" = para_Type); END IF; IF EXISTS (SELECT 1 FROM \"protein\" WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage) THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" = para_divergence_from_human_lineage; END IF; END; $$;",
+ "calls": [
+  "CALL sp(2.0, 10.0, 'Bob', 650, 'Public');",
+  "CALL sp(3.0, 4.0, 'Alice', 700, 'Tribal');",
+  "CALL sp(1.0, 15.0, 'Bob', 900, 'Tribal');",
+  "CALL sp(1.0, 25.0, 'Bob', 800, 'Private');",
+  "CALL sp(1.0, 35.0, 'Alice', 500, 'Public');",
+  "CALL sp(0.4, 15.0, 'Bob', 650, 'Public');",
+  "CALL sp(-1.0, 5.0, 'Alice', 650, 'Public');"
+ ],
+ "single_turn": {
+  "recipe": "b3",
+  "base_run": "x1-base-b3",
+  "base_task": "postgres_b3_159",
+  "identity": {
+   "check": "unmutate",
+   "passed": true,
+   "syntax_mutations": 12,
+   "semantic_mutations": 6,
+   "create_rejected": true,
+   "diverges_at_call": 1
+  },
+  "hidden": {
+   "mutations": [
+    {
+     "start": 866,
+     "end": 867,
+     "original": "+",
+     "replacement": "-",
+     "surface": "",
+     "result_start": 867,
+     "result_end": 868,
+     "rule": "flip_arithmetic",
+     "family": "semantic"
+    },
+    {
+     "start": 1828,
+     "end": 1834,
+     "original": "EXISTS",
+     "replacement": "NOT EXISTS",
+     "surface": "",
+     "result_start": 1848,
+     "result_end": 1858,
+     "rule": "negate_exists",
+     "family": "semantic"
+    },
+    {
+     "start": 1701,
+     "end": 1702,
+     "original": "1",
+     "replacement": "2",
+     "surface": "",
+     "result_start": 1721,
+     "result_end": 1722,
+     "rule": "shift_boundary",
+     "family": "semantic"
+    },
+    {
+     "start": 1316,
+     "end": 1317,
+     "original": ">",
+     "replacement": "<",
+     "surface": "",
+     "result_start": 1317,
+     "result_end": 1318,
+     "rule": "flip_comparison",
+     "family": "semantic"
+    },
+    {
+     "start": 1596,
+     "end": 1611,
+     "original": "para_Enrollment",
+     "replacement": "para_divergence_from_human_lineage",
+     "surface": "",
+     "result_start": 1597,
+     "result_end": 1631,
+     "rule": "swap_parameter",
+     "family": "semantic"
+    },
+    {
+     "start": 464,
+     "end": 465,
+     "original": "0",
+     "replacement": "10",
+     "surface": "",
+     "result_start": 464,
+     "result_end": 466,
+     "rule": "shift_number",
+     "family": "semantic"
+    },
+    {
+     "start": 1029,
+     "end": 1030,
+     "original": ",",
+     "replacement": ";",
+     "surface": "",
+     "result_start": 1025,
+     "result_end": 1026,
+     "rule": "replace_comma_with_semicolon",
+     "family": "syntax"
+    },
+    {
+     "start": 1342,
+     "end": 1345,
+     "original": "END",
+     "replacement": "",
+     "surface": "",
+     "result_start": 1336,
+     "result_end": 1336,
+     "rule": "drop_end",
+     "family": "syntax"
+    },
+    {
+     "start": 504,
+     "end": 508,
+     "original": "THEN",
+     "replacement": "THEN THEN",
+     "surface": "",
+     "result_start": 504,
+     "result_end": 513,
+     "rule": "duplicate_keyword",
+     "family": "syntax"
+    },
+    {
+     "start": 1320,
+     "end": 1321,
+     "original": ";",
+     "replacement": ",",
+     "surface": "",
+     "result_start": 1314,
+     "result_end": 1315,
+     "rule": "replace_semicolon_with_comma",
+     "family": "syntax"
+    },
+    {
+     "start": 975,
+     "end": 976,
+     "original": ",",
+     "replacement": "",
+     "surface": "",
+     "result_start": 972,
+     "result_end": 972,
+     "rule": "drop_comma",
+     "family": "syntax"
+    },
+    {
+     "start": 626,
+     "end": 630,
+     "original": "THEN",
+     "replacement": "",
+     "surface": "",
+     "result_start": 631,
+     "result_end": 631,
+     "rule": "drop_then",
+     "family": "syntax"
+    },
+    {
+     "start": 1834,
+     "end": 1835,
+     "original": ")",
+     "replacement": "",
+     "surface": "",
+     "result_start": 1826,
+     "result_end": 1826,
+     "rule": "drop_close_paren",
+     "family": "syntax"
+    },
+    {
+     "start": 939,
+     "end": 943,
+     "original": "INTO",
+     "replacement": "",
+     "surface": "",
+     "result_start": 940,
+     "result_end": 940,
+     "rule": "drop_into",
+     "family": "syntax"
+    },
+    {
+     "start": 1346,
+     "end": 1348,
+     "original": "IF",
+     "replacement": "LOOP",
+     "surface": "",
+     "result_start": 1337,
+     "result_end": 1341,
+     "rule": "wrong_block_end",
+     "family": "syntax"
+    },
+    {
+     "start": 1151,
+     "end": 1152,
+     "original": "\"",
+     "replacement": "",
+     "surface": "",
+     "result_start": 1147,
+     "result_end": 1147,
+     "rule": "unterminated_identifier",
+     "family": "syntax"
+    },
+    {
+     "start": 1348,
+     "end": 1349,
+     "original": ";",
+     "replacement": "",
+     "surface": "",
+     "result_start": 1341,
+     "result_end": 1341,
+     "rule": "drop_semicolon",
+     "family": "syntax"
+    },
+    {
+     "start": 1172,
+     "end": 1173,
+     "original": "(",
+     "replacement": "",
+     "surface": "",
+     "result_start": 1167,
+     "result_end": 1167,
+     "rule": "drop_open_paren",
+     "family": "syntax"
+    }
+   ],
+   "reference_diff": {
+    "edits": [
+     {
+      "line": 1,
+      "old": "CREATE OR REPLACE PROCEDURE sp(para_divergence_from_human_lineage real, para_sequence_length real, para_common_name text, para_Enrollment integer, para_Type text) LANGUAGE plpgsql AS $$ DECLARE tmp_int integer; tmp_txt text; tmp_new_institution_id text; BEGIN tmp_int := para_divergence_from_human_lineage; IF tmp_int > 0 THEN UPDATE \"protein\" SET \"divergence_from_human_lineage\" = \"divergence_from_human_lineage\" * tmp_int WHERE \"divergence_from_human_lineage\" > 10; END IF; IF para_sequence_length < 5 THEN THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" < para_Enrollment; tmp_txt := 'range1'; ELSIF para_sequence_length < 15  UPDATE \"Institution\" SET \"Type\" = para_Type WHERE \"Enrollment\" = para_Enrollment; tmp_txt := 'range2'; ELSIF para_sequence_length < 25 THEN SELECT COALESCE((MAX(CASE WHEN \"Institution_id\" ~ '^[0-9]+$' THEN \"Institution_id\"::bigint END) - 1)::text, '1') INTO tmp_new_institution_id FROM \"Institution\"; INSERT  \"Institution\" (\"Institution_id\" \"Enrollment\", \"Type\") VALUES (tmp_new_institution_id; para_Enrollment, para_Type); tmp_txt := 'range3'; ELSIF para_sequence_length < 35 THEN UPDATE \"protein\" SET \"common_name = \"common_name\" || SELECT \"Type\" FROM \"Institution\" ORDER BY \"Institution_id\" ASC LIMIT 1); tmp_txt := 'range4'; ELSE DELETE FROM \"Institution\" WHERE \"Enrollment\" < 0, tmp_txt := 'reset';  LOOP IF para_common_name LIKE 'A%' THEN UPDATE \"protein\" SET \"common_name\" = tmp_txt || para_common_name WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage; ELSE UPDATE \"Institution\" SET \"Type\" = 'fallback' WHERE \"Enrollment\" = para_divergence_from_human_lineage; END IF; IF para_Type = 'Public' THEN UPDATE \"building\" AS b SET \"Floors\" = b.\"Floors\" + 2 WHERE EXISTS (SELECT 1 FROM \"Institution\" AS i WHERE i.\"building_id\" = b.\"building_id\" AND i.\"Type\" = para_Type; END IF; IF NOT EXISTS (SELECT 1 FROM \"protein\" WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage) THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" = para_divergence_from_human_lineage; END IF; END; $$;",
+      "new": "CREATE OR REPLACE PROCEDURE sp(para_divergence_from_human_lineage real, para_sequence_length real, para_common_name text, para_Enrollment integer, para_Type text) LANGUAGE plpgsql AS $$ DECLARE tmp_int integer; tmp_txt text; tmp_new_institution_id text; BEGIN tmp_int := para_divergence_from_human_lineage; IF tmp_int > 0 THEN UPDATE \"protein\" SET \"divergence_from_human_lineage\" = \"divergence_from_human_lineage\" * tmp_int WHERE \"divergence_from_human_lineage\" > 0; END IF; IF para_sequence_length < 5 THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" < para_Enrollment; tmp_txt := 'range1'; ELSIF para_sequence_length < 15 THEN UPDATE \"Institution\" SET \"Type\" = para_Type WHERE \"Enrollment\" = para_Enrollment; tmp_txt := 'range2'; ELSIF para_sequence_length < 25 THEN SELECT COALESCE((MAX(CASE WHEN \"Institution_id\" ~ '^[0-9]+$' THEN \"Institution_id\"::bigint END) + 1)::text, '1') INTO tmp_new_institution_id FROM \"Institution\"; INSERT INTO \"Institution\" (\"Institution_id\", \"Enrollment\", \"Type\") VALUES (tmp_new_institution_id, para_Enrollment, para_Type); tmp_txt := 'range3'; ELSIF para_sequence_length < 35 THEN UPDATE \"protein\" SET \"common_name\" = \"common_name\" || (SELECT \"Type\" FROM \"Institution\" ORDER BY \"Institution_id\" ASC LIMIT 1); tmp_txt := 'range4'; ELSE DELETE FROM \"Institution\" WHERE \"Enrollment\" > 0; tmp_txt := 'reset'; END IF; IF para_common_name LIKE 'A%' THEN UPDATE \"protein\" SET \"common_name\" = tmp_txt || para_common_name WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage; ELSE UPDATE \"Institution\" SET \"Type\" = 'fallback' WHERE \"Enrollment\" = para_Enrollment; END IF; IF para_Type = 'Public' THEN UPDATE \"building\" AS b SET \"Floors\" = b.\"Floors\" + 1 WHERE EXISTS (SELECT 1 FROM \"Institution\" AS i WHERE i.\"building_id\" = b.\"building_id\" AND i.\"Type\" = para_Type); END IF; IF EXISTS (SELECT 1 FROM \"protein\" WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage) THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" = para_divergence_from_human_lineage; END IF; END; $$;"
+     }
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "full"
+  },
+  "prompt_chars": {
+   "wellrounded": 6717,
+   "singleturn": 6717
+  },
+  "material_chars": {
+   "buggy_procedure.sql": 2055,
+   "error.txt": 39,
+   "observed_behaviour.md": 385
+  },
+  "leakage": {
+   "gated": 9,
+   "enforced": true,
+   "prompt": [
+    "building_id",
+    "common_name",
+    "divergence_from_human_lineage",
+    "Institution_id",
+    "para_common_name",
+    "para_divergence_from_human_lineage",
+    "para_Enrollment",
+    "para_sequence_length",
+    "para_Type"
+   ],
+   "materials": {
+    "observed_behaviour.md": []
+   }
+  }
+ }
+}

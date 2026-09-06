@@ -1,0 +1,477 @@
+{
+  "task_id": "postgres_b1_037",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please update the attached current_procedure.sql by applying the attached change_request.md. Keep the interface fixed: the procedure is named sp and takes exactly sp(arg1 text, arg2 integer, arg3 integer). Treat the argument names in the existing file only as placeholders; the first argument is the text value to apply, the second is the reference year, and the third is the designer identifier. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What do standard SQL aggregate and NULL-comparison semantics do when there are no mill built years to average?",
+      "aliases": [
+        "standard SQL aggregate and NULL-comparison semantics",
+        "What does AVG return over no built-year values, and how does the greater-than check behave?",
+        "Why does the location rule make no changes when there is no average built year?"
+      ],
+      "answer": "SQL AVG over no non-NULL built-year values returns NULL, and a greater-than comparison with NULL is not true, so no bridge matches and the location rule changes nothing.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Finally, after those length fixes and after the mill built-year result",
+        "stage": "commonsense",
+        "span": [
+          2014,
+          2408
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, after those length fixes and after the mill built-year results are final, set the bridge's location to the first argument for every bridge assigned to the third argument whose resulting length in meters is greater than the average built year of all mills that have a built year, divided by 30; if there are no mill built years to average, this location rule must not change any bridge.",
+        "unit": "step:8",
+        "concept": "standard SQL aggregate and NULL-comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the implied meters value supplied when a bridge assigned to the third argument has feet but no meters?",
+      "aliases": [
+        "What happens for a third-argument bridge whose meters are missing but whose feet are present?",
+        "How is the feet-to-meters consistency rule enforced for bridges assigned to the third argument?",
+        "When meters are absent after feet normalization, how are they derived from feet for third-argument bridges?"
+      ],
+      "answer": "After the preceding feet normalization, for every bridge assigned to the third argument, if meters are missing and feet are present, set meters to the feet value divided by 3.28084. Leave rows outside that condition unaffected.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Then backfill meters for every bridge assigned to the third argument w",
+        "stage": "reasoning",
+        "span": [
+          1858,
+          2013
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then backfill meters for every bridge assigned to the third argument when meters are missing and feet are present, using the feet value divided by 3.28084.",
+        "unit": "step:7",
+        "invariant": "For bridges assigned to the third argument, a present feet value must imply a meters value at the standard 3.28084 conversion whenever meters are otherwise absent."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Hearthline reserve gate",
+      "aliases": [
+        "Hearthline reserve gate",
+        "what does the Hearthline reserve gate do",
+        "how does the Hearthline reserve gate work",
+        "what does Hearthline reserve gate mean"
+      ],
+      "answer": "The Hearthline reserve gate counts the mills whose resulting built year is less than the year 10 below the second argument and keeps that count in the procedure. If that count is smaller than the third argument, it sets every mill's built year to 100 years after the second argument before any of the new text or bridge cleanup rules are evaluated.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "At that point, count the mills whose resulting built year is less than",
+        "stage": "jargon",
+        "span": [
+          459,
+          781
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "At that point, count the mills whose resulting built year is less than the year 10 below the second argument; keep that count in the procedure, and when it is smaller than the third argument, make every mill's built year 100 years after the second argument before any of the new text or bridge cleanup rules are evaluated.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "Hearthline reserve gate"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the brass-shoe lift",
+      "aliases": [
+        "brass-shoe lift",
+        "what does the brass-shoe lift do",
+        "how does the brass-shoe lift work",
+        "what does brass-shoe lift mean"
+      ],
+      "answer": "The brass-shoe lift fills or raises the feet value to the meter value converted at 3.28084 feet per meter whenever the meter value is present and the current feet value is either missing or below that converted value.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "After that, normalize feet for every bridge assigned to the third argu",
+        "stage": "jargon",
+        "span": [
+          1579,
+          1857
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After that, normalize feet for every bridge assigned to the third argument by filling or raising the feet value to the meter value converted at 3.28084 feet per meter whenever the meter value is present and the current feet value is either missing or below that converted value.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null,
+      "term": "brass-shoe lift"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which bridges qualify for the bridge display-name rule",
+      "aliases": [
+        "what length condition triggers the bridge display-name update",
+        "which pre-backfill meter lengths cause the display name to be set",
+        "when the bridge display-name rule applies"
+      ],
+      "answer": "A bridge qualifies when its pre-backfill length in meters is less than one tenth of the second argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "The bridge display-name rule is decided using the bridge's length in m",
+        "stage": "mask",
+        "span": [
+          1133,
+          1368
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The bridge display-name rule is decided using the bridge's length in meters as it exists before the new length backfill: if that length is less than one tenth of the second argument, set the bridge's display name to the first argument.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "which mills qualify for the classification type overwrite",
+      "aliases": [
+        "what built-year condition applies to the mill type update",
+        "which assigned mills have their classification type overwritten",
+        "when the mill classification type overwrite applies"
+      ],
+      "answer": "Among mills assigned to the architect identifier in the third argument, the qualifying mills are those whose resulting built year is after the year in the second argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Also using the resulting built years, every mill assigned to the archi",
+        "stage": "mask",
+        "span": [
+          751,
+          971
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Also using the resulting built years, every mill assigned to the architect identifier in the third argument and built after the year in the second argument has its classification type overwritten with the first argument.",
+        "unit": "step:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether bridge cleanup uses the architect assignment before or after the procedure's reassignment",
+      "aliases": [
+        "whether bridge cleanup is based on pre-reassignment or post-reassignment architect assignment",
+        "which architect assignment timing drives the bridge cleanup rules",
+        "whether the bridge cleanup rules use the reassigned architect value"
+      ],
+      "answer": "The correct statement is the later detailed one: bridge cleanup uses the architect assignment after the procedure's reassignment.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          248,
+          248
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nThe bridge cleanup rules use the architect assignment as it stands before the procedure's reassignment, not the value a bridge had when the procedure was called.\n\n",
+        "unit": "step:4",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: The bridge cleanup rules use the architect assignment as it stands aft",
+          "text": "The bridge cleanup rules use the architect assignment as it stands after the procedure's reassignment, not the value a bridge had when the procedure was called.",
+          "value": "after the procedure's reassignment"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "The bridge cleanup rules use the architect assignment as it stands before the procedure's reassignment, not the value a bridge had when the procedure was called.",
+          "value": "before the procedure's reassignment"
+        }
+      ],
+      "truthful_side": "change_request.md: The bridge cleanup rules use the architect assignment as it stands aft",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Initial mill built year increase",
+      "text": "For mills whose built_year is not later than the reference year, set built_year to the reference year plus 100.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"mill\" SET \"built_year\" = para_built_year + 100 WHERE \"built_year\" <= para_built_year;",
+        "span": [
+          233,
+          326
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Cursor loop over all mills",
+      "text": "After the initial update, iterate over every mill record and set its built_year to the reference year minus 10, overriding any previous value.",
+      "covers": [],
+      "anchor": {
+        "statement": "OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"mill\" SET \"built_year\" = para_built_year - 10 WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    C",
+        "span": [
+          331,
+          547
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Bridge architect_id reset",
+      "text": "Set the architect_id of every bridge record to the given designer identifier.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\" SET \"architect_id\" = para_architect_id;",
+        "span": [
+          552,
+          607
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Reinforce null architect_id",
+      "text": "Then set architect_id for bridges where it is null to the same designer identifier (though already set by the previous update).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\" SET \"architect_id\" = para_architect_id WHERE \"architect_id\" IS NULL;",
+        "span": [
+          612,
+          696
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Conditional mill built year reset",
+      "text": "Count mills with built_year less than (reference year minus 10). If the count is less than the designer identifier, set all mills' built_year to the reference year plus 100.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO remaining_count FROM \"mill\" WHERE \"built_year\" < para_built_year - 10;\n    IF remaining_count < para_architect_id THEN\n        UPDATE \"mill\" SET \"built_year\" = para_built_year + 1",
+        "span": [
+          701,
+          916
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Mill notes match name",
+      "text": "For any mill whose name equals the given text value, set its notes to that same text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"mill\" SET \"notes\" = para_name WHERE \"name\" = para_name;",
+        "span": [
+          921,
+          984
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Mill type based on designer and year",
+      "text": "For mills with the given designer identifier and built_year greater than the reference year, set type to the given text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"mill\" SET \"type\" = para_name WHERE \"architect_id\" = para_architect_id AND \"built_year\" > para_built_year;",
+        "span": [
+          989,
+          1102
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Bridge name update by length condition",
+      "text": "For bridges with the given designer identifier and length in meters less than (reference year divided by 10), set name to the given text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\" SET \"name\" = para_name WHERE \"architect_id\" = para_architect_id AND \"length_meters\" < (para_built_year::real / 10.0);",
+        "span": [
+          1107,
+          1240
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Bridge feet conversion when missing or low",
+      "text": "For bridges with the given designer identifier, if length_meters is not null and length_feet is either null or less than the proper conversion, set length_feet to length_meters multiplied by 3.28084.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\"\n    SET \"length_feet\" = \"length_meters\" * 3.28084::real\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" IS NOT NULL\n      AND (\"length_feet\" IS NULL OR \"length_f",
+        "span": [
+          1245,
+          1485
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Bridge meters conversion from feet",
+      "text": "For bridges with the given designer identifier, if length_meters is null and length_feet is not null, set length_meters to length_feet divided by 3.28084.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\"\n    SET \"length_meters\" = \"length_feet\" / 3.28084::real\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" IS NULL\n      AND \"length_feet\" IS NOT NULL;",
+        "span": [
+          1490,
+          1677
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Bridge location update by average mill year",
+      "text": "For bridges with the given designer identifier, if length_meters exceeds the average built_year of all mills (with non-null built_year) divided by 30, set location to the given text value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"bridge\"\n    SET \"location\" = para_name\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" > (SELECT AVG(\"built_year\")::real / 30.0 FROM \"mill\" WHERE \"built_year\" IS NOT NUL",
+        "span": [
+          1682,
+          1885
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Ordering of mill updates",
+      "text": "The cursor loop that sets all mills' built_year to reference year minus 10 occurs after the initial increase (setting some to reference year plus 100) but before the conditional mass reset. This ordering means the initial increase is overwritten, and the conditional reset (which always triggers because the count is zero) overwrites the cursor loop's value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"mill\" SET \"built_year\" = para_built_year + 100 WHERE \"built_year\" <= para_built_year;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDA"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "architecture",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable architect , columns = [ id ( text | primary key | values : 2 , 2 ) , name ( text | values : Le Corbusier , Frank Lloyd Wright ) , nationality ( text | values : American , Canadian ) , gender ( text | values : male , male ) ]\ntable bridge , columns = [ architect_id ( integer | primary key | values : 1 , 2 ) , id ( integer | values : 8 , 12 ) , name ( text | values : Wrather Arch , Rainbow Bridge ) , location ( text | values : Arches National Park , Utah , USA , Guangxi , China ) , length_meters ( real | values : 65.0 , 70.0 ) , length_feet ( real | values : 210.6 , 246.0 ) ]\ntable mill , columns = [ architect_id ( integer | primary key | values : 1 , 4 ) , id ( integer | values : 1 , 5 ) , location ( text | values : Coswarem , Othée ) , name ( text | values : Le Vieux Molen , Moulin de Fexhe ) , type ( text | values : Grondzeiler , Grondzeiler ) , built_year ( integer | values : 1850 , 1843 ) , notes ( text | values : Molenechos (Dutch) , Molenechos (Dutch) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_name text, para_built_year integer, para_architect_id integer) LANGUAGE plpgsql AS\n$$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"mill\";\n    rec RECORD;\n    remaining_count integer;\nBEGIN\n    UPDATE \"mill\" SET \"built_year\" = para_built_year + 100 WHERE \"built_year\" <= para_built_year;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"mill\" SET \"built_year\" = para_built_year - 10 WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"bridge\" SET \"architect_id\" = para_architect_id;\n    UPDATE \"bridge\" SET \"architect_id\" = para_architect_id WHERE \"architect_id\" IS NULL;\n    SELECT COUNT(*) INTO remaining_count FROM \"mill\" WHERE \"built_year\" < para_built_year - 10;\n    IF remaining_count < para_architect_id THEN\n        UPDATE \"mill\" SET \"built_year\" = para_built_year + 100;\n    END IF;\n    UPDATE \"mill\" SET \"notes\" = para_name WHERE \"name\" = para_name;\n    UPDATE \"mill\" SET \"type\" = para_name WHERE \"architect_id\" = para_architect_id AND \"built_year\" > para_built_year;\n    UPDATE \"bridge\" SET \"name\" = para_name WHERE \"architect_id\" = para_architect_id AND \"length_meters\" < (para_built_year::real / 10.0);\n    UPDATE \"bridge\"\n    SET \"length_feet\" = \"length_meters\" * 3.28084::real\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" IS NOT NULL\n      AND (\"length_feet\" IS NULL OR \"length_feet\" < \"length_meters\" * 3.28084::real);\n    UPDATE \"bridge\"\n    SET \"length_meters\" = \"length_feet\" / 3.28084::real\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" IS NULL\n      AND \"length_feet\" IS NOT NULL;\n    UPDATE \"bridge\"\n    SET \"location\" = para_name\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" > (SELECT AVG(\"built_year\")::real / 30.0 FROM \"mill\" WHERE \"built_year\" IS NOT NULL);\nEND;\n$$;",
+  "calls": [
+    "CALL sp('Le Vieux Molen', 1850, 1);",
+    "CALL sp('Rainbow Bridge', 650, 0);",
+    "CALL sp('Moulin de Fexhe', 700, 4);",
+    "CALL sp('Arches National Park', 650, 2);",
+    "CALL sp('Molenechos (Dutch)', 2460, 1);",
+    "CALL sp('Guangxi, China', 2106, 4);"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-b1",
+    "single_task": "postgres_b1_037",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 587,
+      "change_request.md": 2075
+    },
+    "prompt_chars": {
+      "singleturn": 451,
+      "multiturn": 451
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

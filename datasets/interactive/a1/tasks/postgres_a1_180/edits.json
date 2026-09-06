@@ -1,0 +1,101 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1960,
+          "end": 2260,
+          "original": "Use normal PostgreSQL comparison behavior: equality and less-than checks that are unknown, including because of nulls, do not match. Assigning a null argument writes null. Don’t touch any other data. Don’t add special exception handling, retries, commits, or rollbacks; let errors propagate normally.",
+          "replacement": "Use PostgreSQL three-valued comparison semantics to determine whether equality and less-than checks match. Assigning a null argument writes null. Don’t touch any other data. Don’t add special exception handling, retries, commits, or rollbacks; let errors propagate normally.",
+          "result_start": 1960,
+          "result_end": 2234
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1604,
+          "end": 1958,
+          "original": "For event-host records, rows whose game id equals the fourth argument must get their host place set to the sixth argument, but rows whose event year equals the weather-match count must get their host place set to the third argument. If a row qualifies for both host changes, the event-year-based value wins, so its final host place is the third argument.",
+          "replacement": "For event-host records, host place is selected by a precedence invariant: event year equality to the weather-match count selects the third argument and has priority over game id equality to the fourth argument, which otherwise selects the sixth argument.",
+          "result_start": 1604,
+          "result_end": 1858
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 861,
+          "end": 1179,
+          "original": "Delete every sports game record where the scoreline equals the third argument, or the game id is strictly below the fourth argument, or the result text equals the third argument repeated twice with no separator. The repeated text must use PostgreSQL concat-style null handling, so a null part is treated as empty text.",
+          "replacement": "Delete every sports game record selected by the bramble screen.",
+          "result_start": 861,
+          "result_end": 924
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 271,
+          "end": 616,
+          "original": "Use the arguments by position like this: the first is the new January temperature value, the second is the April temperature value to look for, the third is the scoreline text, the fourth is the game id / numeric cutoff, the fifth is the new gross domestic product value for municipalities, and the sixth is the romanized-name / host-place text.",
+          "replacement": "Use the arguments by position like this: the first is the new January temperature value, the second is the April temperature value to look for, the fourth is the game id / numeric cutoff, the fifth is the new gross domestic product value for municipalities, and the sixth is the romanized-name / host-place text.",
+          "result_start": 271,
+          "result_end": 583
+        },
+        {
+          "surface": "prompt",
+          "start": 926,
+          "end": 1347,
+          "original": "For municipality records, set the gross domestic product value to the fifth argument wherever the romanized Chinese name equals the sixth argument repeated twice with no separator, using the same PostgreSQL concat null handling. Also set that same gross domestic product value wherever the regional population count is strictly below the fourth argument. A row that qualifies both ways still ends with the fifth argument.",
+          "replacement": "For municipality records, set the gross domestic product value to the fifth argument wherever the romanized Chinese name equals a no-separator repetition of the sixth argument, using the same PostgreSQL concat null handling. Also set that same gross domestic product value wherever the regional population count is strictly below the fourth argument. A row that qualifies both ways still ends with the fifth argument.",
+          "result_start": 893,
+          "result_end": 1310
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 804,
+          "end": 809,
+          "original": "match",
+          "replacement": "fixture",
+          "result_start": 804,
+          "result_end": 811
+        },
+        {
+          "surface": "prompt",
+          "start": 1421,
+          "end": 1426,
+          "original": "match",
+          "replacement": "fixture",
+          "result_start": 1423,
+          "result_end": 1430
+        },
+        {
+          "surface": "prompt",
+          "start": 1668,
+          "end": 1673,
+          "original": "match",
+          "replacement": "fixture",
+          "result_start": 1672,
+          "result_end": 1679
+        }
+      ]
+    }
+  ]
+}

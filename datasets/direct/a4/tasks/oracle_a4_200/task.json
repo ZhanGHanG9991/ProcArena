@@ -1,0 +1,135 @@
+{
+  "task_id": "oracle_a4_200",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Please fill in the attached template for `sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 VARCHAR2, arg4 VARCHAR2)` and return only the completed stored procedure, nothing else. The procedure carries out a periodic membership refresh: the first argument is the membership amount that selects branches, the second is the opening year written to those branches, the third is the branch whose purchases are processed, and the fourth is the year written to qualifying purchases and their membership-register entries. Fill every slot exactly as the attached slot dictionary defines; keep the template's structure unchanged, with no statement added, removed, or reordered and the code outside the slots left exactly as is. The slot dictionary is authoritative.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template"
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary"
+    }
+  ],
+  "db_context": {
+    "database": "shop_membership",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable branch , columns = [ Branch_ID ( NUMBER | primary key | values : 8 , 4 ) , Name ( VARCHAR2 | values : Brooke Greville , Cochrane ) , Open_year ( VARCHAR2 | values : 2009 , 2001 ) , Address_road ( VARCHAR2 | values : Glebe Street , Cecilia Avenue ) , City ( VARCHAR2 | values : London , Oxford ) , membership_amount ( VARCHAR2 | values : 91 , 56 ) ]\ntable member , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 1 ) , Card_Number ( VARCHAR2 | values : LT98 , LE99 ) , Name ( VARCHAR2 | values : Micah Johnson , Johnny Williams ) , Hometown ( VARCHAR2 | values : Fort Campbell, Kentucky , Hiram, Georgia ) , Level ( NUMBER | values : 6 , 6 ) ]\ntable membership_register_branch , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 8 ) , Branch_ID ( VARCHAR2 | values : 1 , 2 ) , Register_Year ( VARCHAR2 | values : 2016 , 2017 ) ]\ntable purchase , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 3 ) , Branch_ID ( VARCHAR2 | values : 5 , 2 ) , Year ( VARCHAR2 | values : 2018 , 2018 ) , Total_pounds ( NUMBER | values : 343.76 , 402.1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_membership_amount VARCHAR2, para_Open_year VARCHAR2, para_Branch_ID VARCHAR2, para_Year VARCHAR2) IS\n    CURSOR ref_cursor IS SELECT * FROM \"branch\" FOR UPDATE;\n    rec \"branch\"%ROWTYPE;\n    v_membership_amount VARCHAR2(4000);\n    v_max_membership_amount NUMBER := 100;\n    v_member_count NUMBER := 0;\n    v_total_purchase_amount NUMBER := 0;\n    CURSOR ref_cursor2 IS SELECT * FROM \"purchase\" FOR UPDATE;\n    rec2 \"purchase\"%ROWTYPE;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF (rec.\"membership_amount\" = para_membership_amount) THEN\n            v_membership_amount := rec.\"membership_amount\";\n            IF rec.\"City\" = 'London' THEN\n                v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) + 10);\n                IF TO_NUMBER(v_membership_amount) > v_max_membership_amount THEN\n                    v_membership_amount := TO_CHAR(v_max_membership_amount);\n                END IF;\n            ELSIF rec.\"City\" = 'Oxford' THEN\n                IF TO_NUMBER(rec.\"Open_year\") < 2005 THEN\n                    v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) - 20);\n                ELSE\n                    v_membership_amount := TO_CHAR(TO_NUMBER(v_membership_amount) - 10);\n                END IF;\n            END IF;\n            UPDATE \"branch\"\n               SET \"Open_year\" = para_Open_year,\n                   \"membership_amount\" = v_membership_amount\n             WHERE CURRENT OF ref_cursor;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2%NOTFOUND;\n        IF (rec2.\"Branch_ID\" = para_Branch_ID) THEN\n            SELECT COUNT(*) INTO v_member_count\n              FROM \"member\" m\n             WHERE m.\"Member_ID\" = rec2.\"Member_ID\"\n               AND m.\"Level\" >= 6;\n            IF v_member_count > 0 THEN\n                v_total_purchase_amount := v_total_purchase_amount + rec2.\"Total_pounds\";\n                UPDATE \"purchase\" SET \"Year\" = para_Year WHERE CURRENT OF ref_cursor2;\n                UPDATE \"membership_register_branch\"\n                   SET \"Register_Year\" = para_Year\n                 WHERE \"Member_ID\" = rec2.\"Member_ID\"\n                   AND \"Branch_ID\" = rec2.\"Branch_ID\";\n            END IF;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\n\n    IF v_total_purchase_amount > 0 THEN\n        UPDATE \"branch\"\n           SET \"membership_amount\" = TO_CHAR(LEAST(v_total_purchase_amount, v_max_membership_amount))\n         WHERE \"City\" = 'London';\n    END IF;\nEND;",
+  "calls": [
+    "CALL sp('91', '2009', '5', '2019');",
+    "CALL sp('56', '2002', NULL, '2020');",
+    "CALL sp('100', NULL, '999', '2021');",
+    "CALL sp(NULL, '2010', '5', '2022');",
+    "CALL sp('999', '2011', '5', '2023');",
+    "CALL sp('36', '2005', '2', '2024');",
+    "CALL sp('16', '', '5', '-1');"
+  ],
+  "single_turn": {
+    "recipe": "a4",
+    "base_run": "o1-base-a4",
+    "base_task": "oracle_a4_200",
+    "identity": {
+      "check": "substitute",
+      "passed": true,
+      "slots": 27,
+      "slot_share": 0.391
+    },
+    "hidden": {
+      "bindings": {
+        "{SLOT_1}": "(rec.\"membership_amount\" = para_membership_amount)",
+        "{SLOT_2}": "rec.\"membership_amount\"",
+        "{SLOT_3}": "rec.\"City\" = 'London'",
+        "{SLOT_4}": "TO_CHAR(TO_NUMBER(v_membership_amount) + 10)",
+        "{SLOT_5}": "TO_NUMBER(v_membership_amount) > v_max_membership_amount",
+        "{SLOT_6}": "TO_CHAR(v_max_membership_amount)",
+        "{SLOT_7}": "rec.\"City\" = 'Oxford'",
+        "{SLOT_8}": "TO_NUMBER(rec.\"Open_year\") < 2005",
+        "{SLOT_9}": "TO_CHAR(TO_NUMBER(v_membership_amount) - 20)",
+        "{SLOT_10}": "TO_CHAR(TO_NUMBER(v_membership_amount) - 10)",
+        "{SLOT_11}": "\"Open_year\"",
+        "{SLOT_12}": "para_Open_year",
+        "{SLOT_13}": "\"membership_amount\"",
+        "{SLOT_14}": "v_membership_amount",
+        "{SLOT_15}": "(rec2.\"Branch_ID\" = para_Branch_ID)",
+        "{SLOT_16}": "m.\"Member_ID\" = rec2.\"Member_ID\"\n               AND m.\"Level\" >= 6",
+        "{SLOT_17}": "v_member_count > 0",
+        "{SLOT_18}": "v_total_purchase_amount + rec2.\"Total_pounds\"",
+        "{SLOT_19}": "\"Year\"",
+        "{SLOT_20}": "para_Year",
+        "{SLOT_21}": "\"Register_Year\"",
+        "{SLOT_22}": "para_Year",
+        "{SLOT_23}": "\"Member_ID\" = rec2.\"Member_ID\"\n                   AND \"Branch_ID\" = rec2.\"Branch_ID\"",
+        "{SLOT_24}": "v_total_purchase_amount > 0",
+        "{SLOT_25}": "\"membership_amount\"",
+        "{SLOT_26}": "TO_CHAR(LEAST(v_total_purchase_amount, v_max_membership_amount))",
+        "{SLOT_27}": "\"City\" = 'London'"
+      },
+      "slot_kinds": {
+        "{SLOT_1}": "condition",
+        "{SLOT_2}": "assignment",
+        "{SLOT_3}": "condition",
+        "{SLOT_4}": "assignment",
+        "{SLOT_5}": "condition",
+        "{SLOT_6}": "assignment",
+        "{SLOT_7}": "condition",
+        "{SLOT_8}": "condition",
+        "{SLOT_9}": "assignment",
+        "{SLOT_10}": "assignment",
+        "{SLOT_11}": "target",
+        "{SLOT_12}": "value",
+        "{SLOT_13}": "target",
+        "{SLOT_14}": "value",
+        "{SLOT_15}": "condition",
+        "{SLOT_16}": "predicate",
+        "{SLOT_17}": "condition",
+        "{SLOT_18}": "assignment",
+        "{SLOT_19}": "target",
+        "{SLOT_20}": "value",
+        "{SLOT_21}": "target",
+        "{SLOT_22}": "value",
+        "{SLOT_23}": "predicate",
+        "{SLOT_24}": "condition",
+        "{SLOT_25}": "target",
+        "{SLOT_26}": "value",
+        "{SLOT_27}": "predicate"
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4614,
+      "singleturn": 744
+    },
+    "material_chars": {
+      "template.sql": 2028,
+      "slots.md": 3617
+    },
+    "leakage": {
+      "gated": 11,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "slots.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "slots.md",
+    "level": 1,
+    "passes": 1
+  }
+}

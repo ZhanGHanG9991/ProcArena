@@ -1,0 +1,75 @@
+{
+  "task_id": "oracle_b4_232",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Complete the TODO block in the attached incomplete_procedure.sql. Keep the procedure named `sp` with exactly `sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 NUMBER, arg4 VARCHAR2)`, and leave everything else in the file unchanged. The args are opening value, park name, length threshold, speed to assign.\n\nIn the TODO, work on the rides that are still there: set speed to arg4 for length > arg3, and also fill speed with arg4 where speed is still missing and length isn’t > arg3. Then if the remaining rides’ total length is > 1000, set all remaining rides’ speed to arg4. After that, delete rides with height < 100; height 100 stays.\n\nDo not commit or roll back, and do not add exception handling. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 1 , 1 ) , Name ( VARCHAR2 | values : Finland , Finland ) , Population ( NUMBER | values : 9047752 , 9047752 ) , Area ( NUMBER | values : 338145 , 83871 ) , Languages ( VARCHAR2 | values : Finnish Swedish , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 5 , 5 ) , Name ( VARCHAR2 | values : Twister , Ravine Flyer II ) , Park ( VARCHAR2 | values : Holiday World , Mt. Olympus ) , Country_ID ( NUMBER | values : 3 , 1 ) , Length ( NUMBER | values : 1574 , 3236 ) , Height ( NUMBER | values : 163 , 50 ) , Speed ( VARCHAR2 | values : 55 , 70 ) , Opened ( VARCHAR2 | values : August 31, 2007 , May 6, 2006 ) , Status ( VARCHAR2 | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Opened VARCHAR2, para_Park VARCHAR2, para_Length NUMBER, para_Speed VARCHAR2) IS CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Length\" > para_Length FOR UPDATE; rec ref_cursor%ROWTYPE; v_total_length NUMBER; BEGIN DELETE FROM \"roller_coaster\" WHERE \"Opened\" IS NULL OR \"Opened\" = para_Opened; UPDATE \"roller_coaster\" SET \"Park\" = para_Park; OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE \"Speed\" IS NULL AND \"Length\" <= para_Length; SELECT SUM(\"Length\") INTO v_total_length FROM \"roller_coaster\"; IF NVL(v_total_length, 0) > 1000 THEN UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed; END IF; DELETE FROM \"roller_coaster\" WHERE \"Height\" < 100; END;",
+  "calls": [
+    "CALL sp('nonexistent', 'FirstPark', 0, 'S1');",
+    "CALL sp(NULL, 'SecondPark', 1574, 'S2');",
+    "CALL sp('X', 'ThirdPark', NULL, NULL);",
+    "CALL sp('Y', 'FourthPark', 1000, 'S4');",
+    "CALL sp('Z', NULL, -1, 'S5');",
+    "CALL sp('', 'SixthPark', 2000, '');",
+    "CALL sp('W', 'SeventhPark', 0, 'S7');",
+    "CALL sp('August 31, 2007', 'EighthPark', 5000, 'S8');"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "o1-base-b4",
+    "base_task": "oracle_b4_232",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "tail",
+      "statements": 7,
+      "hole_share": 0.558
+    },
+    "hidden": {
+      "removed_code": " OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE \"Speed\" IS NULL AND \"Length\" <= para_Length; SELECT SUM(\"Length\") INTO v_total_length FROM \"roller_coaster\"; IF NVL(v_total_length, 0) > 1000 THEN UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed; END IF; DELETE FROM \"roller_coaster\" WHERE \"Height\" < 100;",
+      "marker": "-- TODO: TODO: after the park update, use the cursor to set speeds for the longer coasters, then catch the shorter ones that are still missing a speed, bump them all if the total length is large, and clean out the low rides.\n",
+      "todo": "TODO: after the park update, use the cursor to set speeds for the longer coasters, then catch the shorter ones that are still missing a speed, bump them all if the total length is large, and clean out the low rides."
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2632,
+      "singleturn": 1272
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 619
+    },
+    "leakage": {
+      "gated": 5,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

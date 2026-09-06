@@ -1,0 +1,282 @@
+{
+  "task_id": "oracle_b3_166",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "multiturn_prompt": "Define an Oracle PL/SQL stored procedure named `sp`. The exact signature is `sp(para_Roller_Coaster_ID NUMBER, para_Speed VARCHAR2)`, with first parameter `para_Roller_Coaster_ID` of type NUMBER and second parameter `para_Speed` of type VARCHAR2. The procedure has no return value and no output parameters.\n\nIt operates only on the table named `roller_coaster` (all lowercase). The table's columns are `Roller_Coaster_ID`, `Name`, `Park`, `Country_ID`, `Length`, `Height`, `Speed`, `Opened`, and `Status`. The procedure reads complete rows of this table through a cursor; the column values used by its logic are `Roller_Coaster_ID`, `Height`, and `Length`. The only column it writes is `Speed`.\n\nThe cursor must identify rows from `roller_coaster` where `Roller_Coaster_ID` is strictly greater than `para_Roller_Coaster_ID` and `Height` is strictly greater than 100. Those rows must be processed in ascending order of `Roller_Coaster_ID`. The selected rows must be locked for update, so that each update is applied to the row currently being processed by the cursor.\n\nBefore processing any row, set a running total of updated lengths to 0. For each selected row in that ascending order: if the running total plus that row's `Length` would be greater than 5000, do not update that row, stop immediately, and do not process any later rows. Otherwise, update that row's `Speed` column to exactly the value of `para_Speed`, then add that row's `Length` to the running total. The length check happens before the update; the running total increases only after an update; stopping prevents all later rows from being changed.\n\nIf no rows satisfy the two selection conditions, the procedure finishes and updates nothing. Rows with `Roller_Coaster_ID` exactly equal to `para_Roller_Coaster_ID` are not selected, and rows with `Height` exactly 100 are not selected. A row whose `Length` would make the running total exactly 5000 is updated, because the stop condition is only when the sum would exceed 5000.\n\nThe procedure does not perform transaction control; it neither commits nor rolls back. It has no explicit exception handler, so any database error propagates to the caller. The cursor must be closed when normal processing finishes. If `para_Roller_Coaster_ID` is NULL, no rows are selected. If `para_Speed` is NULL, any updated `Speed` value is NULL. If a selected row's `Length` is NULL, the running total plus that `Length` is NULL; because NULL is not greater than 5000, that row is updated and the running total becomes NULL.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Which calls were run in order against the fresh database?",
+      "aliases": [
+        "Which SQL statement was executed?",
+        "What invocation reproduces the wrong data?",
+        "What were the calls that showed the bug?"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(0, NULL);\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          263
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(0, NULL);\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What did the full server diagnostic report?",
+      "aliases": [
+        "What compilation errors appeared?",
+        "What was the complete error.txt content?",
+        "What did the diagnostic say before it was shortened?"
+      ],
+      "answer": "line 2:18 PLS-00103: Encountered the symbol \"IS\" when expecting one of the following:\n\n   := . ( @ % ; not null range default character; line 8:1 PLS-00103: Encountered the symbol \"FETCH\" when expecting one of the following:\n\n   . ( % ; for",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          241
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "line 2:18 PLS-00103: Encountered the symbol \"IS\" when expecting one of the following:\n\n   := . ( @ % ; not null range default character; line 8:1 PLS-00103: Encountered the symbol \"FETCH\" when expecting one of the following:\n\n   . ( % ; for\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which table is meant by thrill_rides?",
+      "aliases": [
+        "thrill_rides",
+        "Is thrill_rides an old or business name for roller_coaster?",
+        "What table should thrill_rides refer to in the schema?"
+      ],
+      "answer": "No object named thrill_rides exists in the schema; the intended table is roller_coaster.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          208,
+          222
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "roller_coaster",
+        "unit": "ref:roller_coaster",
+        "fake": "thrill_rides",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named thrill_rides; the real object is roller_coaster",
+          "value": "roller_coaster"
+        },
+        {
+          "where": "observed_behaviour.md: identifier references",
+          "text": "the document refers to thrill_rides",
+          "value": "thrill_rides"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Rows in scope for the procedure",
+      "text": "Only complete rows of roller_coaster whose Roller_Coaster_ID is strictly greater than para_Roller_Coaster_ID and whose Height is strictly greater than 100 are eligible. Rows with equal ID or Height exactly 100 are excluded; if para_Roller_Coaster_ID is null, no row satisfies the ID condition. If no rows are eligible, the procedure updates nothing.",
+      "covers": [
+        "M1",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > para_Roller_Coaster_ID AND \"Height\" > 100 ORDER BY \"Roller_Coaster_ID\" FOR UPDATE;",
+        "span": [
+          86,
+          248
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Processing sequence and row locks",
+      "text": "Eligible rows are processed from lowest Roller_Coaster_ID to highest. They are locked for update, so the update is applied to the row currently being examined.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > para_Roller_Coaster_ID AND \"Height\" > 100 ORDER BY \"Roller_Coaster_ID\" FOR UPDATE;",
+        "span": [
+          86,
+          248
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Stop before exceeding the 5000 length total",
+      "text": "A running total of updated row lengths begins at 0. Before updating each eligible row, compare that total plus the row's Length; if the sum would be greater than 5000, leave the row unchanged and stop, so no later rows are processed. A sum of exactly 5000 is allowed.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "v_cumulative_length NUMBER := 0;\nIF v_cumulative_length + rec.\"Length\" > 5000 THEN\nEXIT;\nEND IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Speed column is set to the parameter",
+      "text": "For each row that passes the stop test, the Speed column is overwritten with exactly para_Speed, then that row's Length is added to the running total. If para_Speed is null, the written Speed is null. If a selected row's Length is null, the stop test does not stop it; the row is updated; the running total becomes null.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor;\nv_cumulative_length := v_cumulative_length + rec.\"Length\";",
+        "span": [
+          462,
+          598
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "No output, no transaction control, errors propagate",
+      "text": "The procedure returns nothing and has no output parameters. It neither commits nor rolls back. It has no exception handler, so any database error propagates to the caller; on normal completion, the cursor over the eligible rows is closed.",
+      "covers": [],
+      "anchor": {
+        "statement": "CLOSE ref_cursor;\nEND;",
+        "span": [
+          609,
+          631
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 3 , 2 ) , Name ( VARCHAR2 | values : Finland , Finland ) , Population ( NUMBER | values : 5261008 , 9047752 ) , Area ( NUMBER | values : 83871 , 83871 ) , Languages ( VARCHAR2 | values : Finnish Swedish , German ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 2 , 3 ) , Name ( VARCHAR2 | values : Ravine Flyer II , Twister ) , Park ( VARCHAR2 | values : Mt. Olympus , Happy Valley ) , Country_ID ( NUMBER | values : 1 , 2 ) , Length ( NUMBER | values : 2900 , 3236 ) , Height ( NUMBER | values : 96 , 163 ) , Speed ( VARCHAR2 | values : 37.9 , 37.9 ) , Opened ( VARCHAR2 | values : 2011 , May 17, 2008 ) , Status ( VARCHAR2 | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Roller_Coaster_ID NUMBER, para_Speed VARCHAR2) IS\nCURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > para_Roller_Coaster_ID AND \"Height\" > 100 ORDER BY \"Roller_Coaster_ID\" FOR UPDATE;\nrec \"roller_coaster\"%ROWTYPE;\nv_cumulative_length NUMBER := 0;\nBEGIN\nOPEN ref_cursor;\nLOOP\nFETCH ref_cursor INTO rec;\nEXIT WHEN ref_cursor%NOTFOUND;\nIF v_cumulative_length + rec.\"Length\" > 5000 THEN\nEXIT;\nEND IF;\nUPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor;\nv_cumulative_length := v_cumulative_length + rec.\"Length\";\nEND LOOP;\nCLOSE ref_cursor;\nEND;",
+  "calls": [
+    "CALL sp(0, NULL);",
+    "CALL sp(2, '37.9');",
+    "CALL sp(-1, '150');",
+    "CALL sp(1, '0');",
+    "CALL sp(2, '200');"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-ora-b3",
+    "single_task": "oracle_b3_166",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 601,
+      "error.txt": 9,
+      "observed_behaviour.md": 222
+    },
+    "prompt_chars": {
+      "singleturn": 2527,
+      "multiturn": 2527
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 5,
+      "excluded": 2,
+      "wanted": 5,
+      "dropped": 0,
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

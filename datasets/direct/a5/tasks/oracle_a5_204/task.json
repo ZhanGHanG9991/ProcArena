@@ -1,0 +1,76 @@
+{
+  "task_id": "oracle_a5_204",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "singleturn_prompt": "Write a stored procedure named `sp` with exactly this signature: `sp(arg1 VARCHAR2, arg2 NUMBER, arg3 NUMBER, arg4 NUMBER)`. The first argument is a student first name, the second is a major value, the third is a treasurer-vote value, and the fourth is a secretary-vote value. Use the two existing procedures in `components.sql`; do not redefine or modify them.\n\nOracle semantics apply: NULL is not greater than 0, and equality with NULL matches no rows.\n\nRequired final data:\n\nIf the second argument is greater than 0:\n- Among students with the first argument as first name: those older than 20 have major set to the second argument; those aged 20 or younger have major set to the second argument + 1.\n- Voting records whose treasurer-vote value equals the third argument have secretary vote set to the fourth argument + 1. If the third argument is not NULL, this should be every voting record.\n- For voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, set class president vote to that record's secretary vote.\n\nIf the second argument is not greater than 0 (0, negative, or NULL):\n- Students with the first argument as first name have major set to the second argument.\n- Voting records whose treasurer-vote value equals the third argument have secretary vote set to the fourth argument.\n- Do not change class president vote.\n\nIn both cases, for voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument: set vice president vote to that record's president vote, and set class senator vote to that record's class president vote. The class-senator copy must use the class-president value after the earlier class-president copy, so in the positive branch it ends up equal to the secretary vote.\n\nAdd no commit, rollback, or exception handlers. Return only the complete stored procedure.",
+  "materials": [
+    {
+      "file": "components.sql",
+      "kind": "existing component procedures"
+    }
+  ],
+  "db_context": {
+    "database": "voter_2",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1020 , 1017 ) , LName ( VARCHAR2 | values : Smith , Lee ) , Fname ( VARCHAR2 | values : Jandy , David ) , Age ( NUMBER | values : 20 , 21 ) , Sex ( VARCHAR2 | values : M , M ) , Major ( NUMBER | values : 600 , 600 ) , Advisor ( NUMBER | values : 2192 , 7271 ) , city_code ( VARCHAR2 | values : BAL , HKG ) ]\ntable Voting_record , columns = [ StuID ( NUMBER | primary key | values : 1001 , 1002 ) , Registration_integer ( VARCHAR2 | values : 08/30/2015 , 08/30/2015 ) , Election_Cycle ( VARCHAR2 | values : Fall , Fall ) , President_Vote ( NUMBER | values : 1004 , 1014 ) , Vice_President_Vote ( NUMBER | values : 1017 , 1007 ) , Secretary_Vote ( NUMBER | values : 1020 , 1030 ) , Treasurer_Vote ( NUMBER | values : 1035 , 1035 ) , Class_President_Vote ( NUMBER | values : 1021 , 1021 ) , Class_Senator_Vote ( NUMBER | values : 1028 , 1028 ) ]\nforeign keys : None",
+    "preamble": [
+      "CREATE OR REPLACE PROCEDURE sp_part1(para_Fname VARCHAR2, para_Major NUMBER, para_Treasurer_Vote NUMBER, para_Secretary_Vote NUMBER) IS CURSOR ref_cursor IS SELECT * FROM \"Student\" FOR UPDATE;\nrec \"Student\" % ROWTYPE;\nCURSOR ref_cursor2 IS SELECT * FROM \"Voting_record\" FOR UPDATE;\nrec2 \"Voting_record\" % ROWTYPE;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor % NOTFOUND;\n        IF(rec.\"Fname\" = para_Fname) THEN\n            UPDATE \"Student\" SET \"Major\" = para_Major WHERE CURRENT OF ref_cursor;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2 % NOTFOUND;\n        IF(rec2.\"Treasurer_Vote\" = para_Treasurer_Vote) THEN\n            UPDATE \"Voting_record\" SET \"Secretary_Vote\" = para_Secretary_Vote WHERE CURRENT OF ref_cursor2;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\nEND;",
+      "CREATE OR REPLACE PROCEDURE sp_part2(para_Treasurer_Vote NUMBER) IS BEGIN\n    UPDATE \"Voting_record\" SET \"Treasurer_Vote\" = para_Treasurer_Vote;\nEND;"
+    ]
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex",
+      "component_usage"
+    ],
+    "components": [
+      "sp_part1",
+      "sp_part2"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Fname VARCHAR2,\n    para_Major NUMBER,\n    para_Treasurer_Vote NUMBER,\n    para_Secretary_Vote NUMBER\n) IS\nBEGIN\n    sp_part2(para_Treasurer_Vote);\n    IF para_Major > 0 THEN\n        sp_part1(para_Fname, para_Major + 1, para_Treasurer_Vote, para_Secretary_Vote + 1);\n        UPDATE \"Student\"\n           SET \"Major\" = para_Major\n         WHERE \"Fname\" = para_Fname\n           AND \"Age\" > 20;\n        UPDATE \"Voting_record\"\n           SET \"Class_President_Vote\" = \"Secretary_Vote\"\n         WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n           AND \"Election_Cycle\" = 'Fall';\n    ELSE\n        sp_part1(para_Fname, para_Major, para_Treasurer_Vote, para_Secretary_Vote);\n    END IF;\n    UPDATE \"Voting_record\"\n       SET \"Vice_President_Vote\" = \"President_Vote\"\n     WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n       AND \"Election_Cycle\" = 'Fall';\n    UPDATE \"Voting_record\"\n       SET \"Class_Senator_Vote\" = \"Class_President_Vote\"\n     WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n       AND \"Election_Cycle\" = 'Fall';\nEND;",
+  "calls": [
+    "CALL sp('David', 5, 2000, 3000)",
+    "CALL sp('None', 0, 2000, 4000)",
+    "CALL sp(NULL, 2, 3000, 5000)",
+    "CALL sp('David', NULL, 4000, 6000)",
+    "CALL sp('Jandy', 3, NULL, 7000)",
+    "CALL sp('David', 4, 5000, NULL)",
+    "CALL sp('', -1, 6000, 8000)",
+    "CALL sp('David', 6, 7000, 9000)"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "o1-base-a5",
+    "base_task": "oracle_a5_204",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "compose",
+      "components": [
+        "sp_part1",
+        "sp_part2"
+      ]
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4697,
+      "singleturn": 1896
+    },
+    "material_chars": {
+      "components.sql": 1203
+    },
+    "leakage": {
+      "gated": 12,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

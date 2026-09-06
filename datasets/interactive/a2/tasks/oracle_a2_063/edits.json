@@ -1,0 +1,110 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1914,
+          "end": 2080,
+          "original": "| **Initial school total** | The sum of all school identifiers in the basketball match table at the start of the procedure; if there are no rows, the value is null. |",
+          "replacement": "| **Initial school total** | The SQL SUM of all school identifiers in the basketball match table at the start of the procedure, with standard SQL SUM empty-set semantics. |",
+          "result_start": 1914,
+          "result_end": 2086
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2903,
+          "end": 3098,
+          "original": "| **Current school sum** | The sum of all school identifiers in the basketball match table after the greater-than branch's conditional insert; if there are no rows, the value is the zero count. |",
+          "replacement": "| **Current school sum** | The sum of all school identifiers in the basketball match table immediately before the greater-than branch's high-team deletion decision, with an empty table counted as the zero count. |",
+          "result_start": 2903,
+          "result_end": 3116
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1336,
+          "end": 1485,
+          "original": "| **School threshold** | The first argument: the caller-supplied school identifier used as the comparison base and lower bound of the school range. |",
+          "replacement": "| **Harrow gate** | The first argument. |",
+          "result_start": 1336,
+          "result_end": 1377
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2314,
+          "end": 2420,
+          "original": "| **School range** | The inclusive range from the school threshold through three-times school threshold. |",
+          "replacement": "| **Stroud corridor** | The set referenced by the processing rules. |",
+          "result_start": 2206,
+          "result_end": 2275
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3216,
+          "end": 3286,
+          "original": "| **Null value** | The SQL null value, used when a value is absent. |\n",
+          "replacement": "| **Kenning marker** | The value referenced by the processing rules. |",
+          "result_start": 3071,
+          "result_end": 3141
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2972,
+          "end": 3070,
+          "original": "| **Zero count** | The numeric value 0, meaning no rows in a count or no rows present for a sum. |",
+          "replacement": "| **Zero count** | The value meaning no rows in a count or no rows present for a sum. |",
+          "result_start": 2970,
+          "result_end": 3057
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1378,
+          "end": 1536,
+          "original": "| **Team threshold** | The second argument: the caller-supplied team identifier used as the deletion cut-off and as the team identifier on the inserted row. |",
+          "replacement": "| **Team threshold** | The second argument: the caller-supplied team identifier used in the deletion logic and as the team identifier on the inserted row. |",
+          "result_start": 1378,
+          "result_end": 1534
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4918,
+          "end": 5811,
+          "original": "4. After either branch, on the current contents of the table, run these in this order:\n   1. Delete every row whose overall win percentage is less than the overall win percentage cutoff and whose school identifier is outside the school range.\n   2. Set each row's conference home record to the home record value when the row's school identifier is in the school range and at least one of these is true: the home record value is the null value, the row's conference home record is the null value, or the row's conference home record is different from the home record value.\n   3. Set each row's overall home record to the home record value when the row's school identifier is in the school range and at least one of these is true: the home record value is the null value, the row's overall home record is the null value, or the row's overall home record is different from the home record value.",
+          "replacement": "4. After either branch, on the current contents of the table, run these in this order:\n   1. Delete every row whose overall win percentage is less than the overall win percentage cutoff and whose school identifier is outside the school range.\n   2. Set each row's conference home record to the home record value for the applicable rows in the school range.\n   3. Set each row's overall home record to the home record value for the applicable rows in the school range.",
+          "result_start": 4905,
+          "result_end": 5372
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 5374,
+          "end": 5374,
+          "original": "",
+          "replacement": "Stroud corridor is the set referenced by section 6.\n\n",
+          "result_start": 5374,
+          "result_end": 5427
+        }
+      ]
+    }
+  ]
+}

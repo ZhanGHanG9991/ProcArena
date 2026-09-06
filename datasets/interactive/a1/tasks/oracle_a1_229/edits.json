@@ -1,0 +1,64 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 536,
+          "end": 555,
+          "original": "Behavior, in order.",
+          "replacement": "Conformance convoy applies.",
+          "result_start": 536,
+          "result_end": 563
+        },
+        {
+          "surface": "prompt",
+          "start": 3003,
+          "end": 3167,
+          "original": "If a cursor finds no rows, skip its row-by-row effects; the running total stays 0, the text marker stays empty, and no student is counted as found. Do nothing else.",
+          "replacement": "If a cursor finds no rows, the fallow-pass rule applies.",
+          "result_start": 3011,
+          "result_end": 3067
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 565,
+          "end": 684,
+          "original": "If the first argument is below 10: set the sex to 'INACTIVE' for every student whose major is below the first argument.",
+          "replacement": "If the first argument is below 10: update the sex for every student whose major is below the first argument.",
+          "result_start": 565,
+          "result_end": 673
+        },
+        {
+          "surface": "prompt",
+          "start": 2906,
+          "end": 3009,
+          "original": "- Otherwise: set the restaurant-type name to 'DEFAULT' for every restaurant type whose type id is NULL.",
+          "replacement": "- Otherwise: update the restaurant-type name for every restaurant type whose type id is NULL.",
+          "result_start": 2895,
+          "result_end": 2988
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 3046,
+          "end": 3046,
+          "original": "",
+          "replacement": "\n\nIf the first argument is below 10, delete every restaurant type whose type id is at least the third argument.",
+          "result_start": 3046,
+          "result_end": 3157
+        }
+      ]
+    }
+  ]
+}

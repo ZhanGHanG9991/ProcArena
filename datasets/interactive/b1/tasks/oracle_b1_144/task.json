@@ -1,0 +1,449 @@
+{
+  "task_id": "oracle_b1_144",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Apply the attached change request to the current procedure. current_procedure.sql has the current version; change_request.md is the change to make. Keep the procedure name sp and its exact argument list: sp(arg1 IN BINARY_FLOAT, arg2 IN BINARY_FLOAT, arg3 IN VARCHAR2, arg4 IN NUMBER, arg5 IN VARCHAR2). The first argument is the divergence value, the second is the sequence length, the third is the accession number, the fourth is the enrollment, and the fifth is the primary conference. Preserve all existing behavior the change request does not explicitly alter, and follow any ordering it requires where that ordering affects the final data. Return only the complete revised stored procedure, nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "How do I choose the row when several records share the greatest sequence length?",
+      "aliases": [
+        "first-row selection under an ordering",
+        "How should the tie-break be implemented?",
+        "What does 'comes first' mean for the common-name ordering?",
+        "Which row should be selected as the first row?"
+      ],
+      "answer": "Order the rows by sequence length descending and common name ascending, taking only the first row.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "If several protein records share that greatest sequence length, the on",
+        "stage": "commonsense",
+        "span": [
+          1536,
+          1821
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If several protein records share that greatest sequence length, the one to delete is the one whose common name comes first under Oracle's default string ordering; that is, choose the row after ordering by sequence length descending and common name ascending, taking only the first row.",
+        "unit": "step:7",
+        "concept": "first-row selection under an ordering"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How should the distinct-conference count be formatted onto the end of each accession number after the conference-value list is appended?",
+      "aliases": [
+        "What exact suffix should be added after the conference-value list?",
+        "What characters or text need to be appended around the distinct conference count?",
+        "How is the parenthesized distinct-conference count attached to each protein record's accession number?"
+      ],
+      "answer": "After the conference-value list has been appended, extend every protein record's accession number by appending a left parenthesis, then the number of distinct conference values present across all institution records, then a right parenthesis.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "After that append, every protein record's accession number must also b",
+        "stage": "reasoning",
+        "span": [
+          984,
+          1194
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After that append, every protein record's accession number must also be extended with a left parenthesis, the count of distinct conference values present across all institution records, and a right parenthesis.",
+        "unit": "step:4",
+        "invariant": "Every protein record's accession number must be suffixed with the count of distinct conference values present across all institution records, enclosed in parentheses."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the credit-meridian span?",
+      "aliases": [
+        "credit-meridian span",
+        "When does the ordered conference concatenation apply?",
+        "What range is the credit-meridian span?"
+      ],
+      "answer": "It is the range of second-argument values from 25 up to but not including 35; within that range the procedure builds the ordered comma-separated conference list and leaves the branch marker as 'range4'.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the second argument is at least 25 and less than 35, the conferen",
+        "stage": "jargon",
+        "span": [
+          350,
+          541
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the second argument is at least 25 and less than 35, the conference value that gets concatenated onto every protein record's accession number must no longer be an arbitrary single value.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "credit-meridian span"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the floor-rung bump?",
+      "aliases": [
+        "floor-rung bump",
+        "What does floor-rung bump mean?",
+        "How is the per-building increase applied?"
+      ],
+      "answer": "It means applying the per-building increase once per building, grouping by building identifier and processing the building identifiers in ascending order for determinism.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "This per-building increase is applied once per building, grouped by bu",
+        "stage": "jargon",
+        "span": [
+          2285,
+          2452
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "This per-building increase is applied once per building, grouped by building identifier, and the building identifiers are processed in ascending order for determinism.",
+        "unit": "step:11"
+      },
+      "retracted_claim": null,
+      "term": "floor-rung bump"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What condition on the second argument produces the 'reset' branch marker?",
+      "aliases": [
+        "What value of the second argument yields 'reset' as the branch marker?",
+        "When does the second argument cause the branch marker to be 'reset'?",
+        "At what threshold does the second argument produce the 'reset' branch marker?"
+      ],
+      "answer": "The second argument produces the 'reset' branch marker when it is at least 35.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "After the existing final count-dependent deletion, when that branch ma",
+        "stage": "mask",
+        "span": [
+          1266,
+          1514
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After the existing final count-dependent deletion, when that branch marker is the text 'reset' (which is what the second argument produces when it is at least 35), the procedure must also delete the protein record with the greatest sequence length.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What field links an institution record to a building for this per-building increase?",
+      "aliases": [
+        "How is an institution record linked to a building?",
+        "Through which institution field is an institution record associated with a building?",
+        "What institution value determines the building to which an institution record is linked?"
+      ],
+      "answer": "An institution record is linked to a building through its building identifier.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "In addition, each building's floor count is increased by the number of",
+        "stage": "mask",
+        "span": [
+          1987,
+          2283
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "In addition, each building's floor count is increased by the number of protein records with sequence length greater than 1000 whose institution record is linked to that building through that institution's building identifier; an institution record with no building identifier contributes nothing.",
+        "unit": "step:10"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Should the temporary branch marker be 'range4' or 'range5'?",
+      "aliases": [
+        "What text must the temporary branch marker end up as?",
+        "Which marker value should later code check for?"
+      ],
+      "answer": "The marker must be 'range4'; 'range5' is not a value used by the procedure.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          349,
+          349
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nThe temporary branch marker that later code checks must still end up as the text 'range5'.\n",
+        "unit": "step:5",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: The temporary branch marker that later code checks must still end up a",
+          "text": "The temporary branch marker that later code checks must still end up as the text 'range4'.",
+          "value": "'range4'"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "The temporary branch marker that later code checks must still end up as the text 'range5'.",
+          "value": "'range5'"
+        }
+      ],
+      "truthful_side": "change_request.md: The temporary branch marker that later code checks must still end up a",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Divergence value is rounded half to even",
+      "text": "The divergence argument is converted to an integer before data changes. If its fractional part is exactly one half, it rounds to the nearest even integer; otherwise it rounds normally. This integer is used by the next step.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF ABS(para_divergence_from_human_lineage\n           - TRUNC(para_divergence_from_human_lineage)) = 0.5\n    THEN\n        IF MOD(ABS(TRUNC(para_divergence_from_human_lineage)), 2) = 0 THEN\n            ",
+        "span": [
+          787,
+          1284
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Positive rounded value multiplies all positive divergences",
+      "text": "If the rounded integer is greater than zero, multiply divergence_from_human_lineage by that integer for every protein row whose divergence is greater than zero. If the rounded integer is zero or negative, no divergence values are changed by this step.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF tmp_int > 0 THEN\n        UPDATE \"protein\"\n        SET \"divergence_from_human_lineage\" =\n            \"divergence_from_human_lineage\" * tmp_int\n        WHERE \"divergence_from_human_lineage\" > 0;\n    ",
+        "span": [
+          1290,
+          1497
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Sequence length below 5 deletes low-enrollment institutions",
+      "text": "When the sequence length argument is less than 5, delete every institution whose Enrollment is lower than the enrollment argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_sequence_length < 5 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" < para_Enrollment;\n\n        tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Sequence length 5 through 14 sets matching institutions' conference",
+      "text": "When the sequence length argument is at least 5 and less than 15, set Primary_Conference to the primary-conference argument for every institution whose Enrollment equals the enrollment argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_sequence_length < 15 THEN\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = para_Primary_Conference\n        WHERE \"Enrollment\" = para_Enrollment;\n\n        tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Sequence length 15 through 24 inserts an institution",
+      "text": "When the sequence length argument is from 15 through 24, insert a new institution row with Enrollment and Primary_Conference taken from the corresponding arguments. All other columns of the new row are left unset.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_sequence_length < 25 THEN\n        INSERT INTO \"Institution\" (\n            \"Enrollment\",\n            \"Primary_Conference\"\n        ) VALUES (\n            para_Enrollment,\n            para_Pri"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Sequence length 25 through 34 appends ordered conference list",
+      "text": "When the sequence length argument is from 25 up to but not including 35, append to every protein's accession_number the primary conferences of all institutions in Institution_id order with no separator.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur_inst IS\n        SELECT \"Primary_Conference\"\n        FROM \"Institution\"\n        ORDER BY \"Institution_id\";\n\n    ELSIF para_sequence_length < 35 THEN\n        OPEN cur_inst;\n        FETCH cur_"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Distinct conference count is appended next",
+      "text": "When the sequence length argument is from 25 up to but not including 35, immediately after appending the conference list, append the number of distinct Primary_Conference values currently in Institution to every protein's accession_number.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(DISTINCT \"Primary_Conference\")\n        INTO v_distinct_conferences\n        FROM \"Institution\";\n\n        UPDATE \"protein\"\n        SET \"accession_number\" =\n            \"accession_number\" ||"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Sequence length 35 or greater deletes institutions with positive enrollment",
+      "text": "When the sequence length argument is 35 or greater, delete every institution whose Enrollment is greater than zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" > 0;\n\n        tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Institution conference is cleared regardless of accession argument",
+      "text": "Regardless of the accession-number argument, set Primary_Conference to the empty value for every institution whose Enrollment equals the enrollment argument. The alternative protein accession-number replacement is never performed.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_accession_number LIKE '' THEN\n        UPDATE \"protein\"\n        SET \"accession_number\" = tmp_txt || para_accession_number\n        WHERE \"divergence_from_human_lineage\" =\n              para_dive"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Divergence match causes deletion of institutions by that value",
+      "text": "After the preceding updates, if at least one protein row has divergence_from_human_lineage equal to the divergence argument, delete every institution whose Enrollment equals the divergence argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*)\n    INTO v_cnt\n    FROM \"protein\"\n    WHERE \"divergence_from_human_lineage\" =\n          para_divergence_from_human_lineage;\n\n    IF v_cnt > 0 THEN\n        DELETE FROM \"Institution\"\n   ",
+        "span": [
+          3399,
+          3672
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Longest protein is deleted, ties broken alphabetically",
+      "text": "Delete the protein with the largest sequence_length. If multiple proteins tie for that value, delete the one with the alphabetically first common_name; if no protein rows exist, no row is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur_longest_protein IS\n        SELECT \"common_name\"\n        FROM \"protein\"\n        ORDER BY \"sequence_length\" DESC, \"common_name\" ASC\n        FETCH FIRST 1 ROW ONLY;\n\n    OPEN cur_longest_prote"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Tall buildings gain the total long-protein count",
+      "text": "After the longest-protein deletion, add the total number of protein rows with sequence_length greater than 1000 to Floors for every building whose Height_feet is greater than the average Height_feet of all buildings.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"building\"\n        SET \"Floors\" = \"Floors\" + (\n            SELECT COUNT(*)\n            FROM \"protein\"\n            WHERE \"sequence_length\" > 1000\n        )\n        WHERE \"Height_feet\" > (\n      ",
+        "span": [
+          3971,
+          4241
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "protein_institute",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Institution , columns = [ Institution_id ( VARCHAR2 | primary key | values : 0 , 1 ) , Institution ( VARCHAR2 | values : Ave Maria University , Dakota State University ) , Location ( VARCHAR2 | values : Ave Maria, Florida , Madison, South Dakota ) , Founded ( NUMBER | values : 1998 , 1881 ) , Type ( VARCHAR2 | values : Private , Public ) , Enrollment ( NUMBER | values : 1200 , 3102 ) , Team ( VARCHAR2 | values : Gyrenes , Trojans ) , Primary_Conference ( VARCHAR2 | values : The Sun , none ) , building_id ( VARCHAR2 | values : 1 ) ]\ntable building , columns = [ building_id ( VARCHAR2 | primary key | values : 0 , 1 ) , Name ( VARCHAR2 | values : Citizens Bank Building , Tampa City Hall ) , Street_address ( VARCHAR2 | values : 701 North Franklin Street , 315 John F. Kennedy Boulevard ) , Years_as_tallest ( VARCHAR2 | values : 1913–1915 , 1915–1926 ) , Height_feet ( NUMBER | values : 145 , 160 ) , Floors ( NUMBER | values : 12 , 10 ) ]\ntable protein , columns = [ common_name ( VARCHAR2 | primary key | values : Tropical Clawed Frog , body louse ) , protein_name ( VARCHAR2 | values : uncharacterized protein C20orf117-like , uncharacterized protein LOC578090 ) , divergence_from_human_lineage ( NUMBER | values : 371.2 , 742.9 ) , accession_number ( VARCHAR2 | values : XP_002942331.1 , XP_783370.2 ) , sequence_length ( NUMBER | values : 1584 , 1587 ) , sequence_identity_to_human_protein ( VARCHAR2 | values : 39% , 47% ) , Institution_id ( VARCHAR2 | values : 1 , 3 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_divergence_from_human_lineage IN BINARY_FLOAT,\n    para_sequence_length               IN BINARY_FLOAT,\n    para_accession_number              IN VARCHAR2,\n    para_Enrollment                    IN NUMBER,\n    para_Primary_Conference            IN VARCHAR2\n) IS\n    tmp_int NUMBER(10);\n    tmp_txt VARCHAR2(4000);\n    v_cnt   NUMBER;\n    v_conf  VARCHAR2(4000);\n    v_distinct_conferences NUMBER;\n    v_longest_common_name VARCHAR2(4000);\n    CURSOR cur_inst IS\n        SELECT \"Primary_Conference\"\n        FROM \"Institution\"\n        ORDER BY \"Institution_id\";\n    CURSOR cur_longest_protein IS\n        SELECT \"common_name\"\n        FROM \"protein\"\n        ORDER BY \"sequence_length\" DESC, \"common_name\" ASC\n        FETCH FIRST 1 ROW ONLY;\nBEGIN\n    IF ABS(para_divergence_from_human_lineage\n           - TRUNC(para_divergence_from_human_lineage)) = 0.5\n    THEN\n        IF MOD(ABS(TRUNC(para_divergence_from_human_lineage)), 2) = 0 THEN\n            tmp_int := TRUNC(para_divergence_from_human_lineage);\n        ELSE\n            tmp_int := TRUNC(para_divergence_from_human_lineage)\n                       + SIGN(para_divergence_from_human_lineage);\n        END IF;\n    ELSE\n        tmp_int := ROUND(para_divergence_from_human_lineage);\n    END IF;\n\n    IF tmp_int > 0 THEN\n        UPDATE \"protein\"\n        SET \"divergence_from_human_lineage\" =\n            \"divergence_from_human_lineage\" * tmp_int\n        WHERE \"divergence_from_human_lineage\" > 0;\n    END IF;\n\n    IF para_sequence_length < 5 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" < para_Enrollment;\n\n        tmp_txt := 'range1';\n    ELSIF para_sequence_length < 15 THEN\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = para_Primary_Conference\n        WHERE \"Enrollment\" = para_Enrollment;\n\n        tmp_txt := 'range2';\n    ELSIF para_sequence_length < 25 THEN\n        INSERT INTO \"Institution\" (\n            \"Enrollment\",\n            \"Primary_Conference\"\n        ) VALUES (\n            para_Enrollment,\n            para_Primary_Conference\n        );\n\n        tmp_txt := 'range3';\n    ELSIF para_sequence_length < 35 THEN\n        OPEN cur_inst;\n        FETCH cur_inst INTO tmp_txt;\n\n        LOOP\n            FETCH cur_inst INTO v_conf;\n            EXIT WHEN cur_inst%NOTFOUND;\n\n            IF tmp_txt IS NULL THEN\n                tmp_txt := v_conf;\n            ELSE\n                tmp_txt := tmp_txt || ',' || v_conf;\n            END IF;\n        END LOOP;\n\n        CLOSE cur_inst;\n\n        UPDATE \"protein\"\n        SET \"accession_number\" =\n            \"accession_number\" || tmp_txt;\n\n        SELECT COUNT(DISTINCT \"Primary_Conference\")\n        INTO v_distinct_conferences\n        FROM \"Institution\";\n\n        UPDATE \"protein\"\n        SET \"accession_number\" =\n            \"accession_number\" || '(' || TO_CHAR(v_distinct_conferences) || ')';\n\n        tmp_txt := 'range4';\n    ELSE\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" > 0;\n\n        tmp_txt := 'reset';\n    END IF;\n\n    IF para_accession_number LIKE 'A%' THEN\n        UPDATE \"protein\"\n        SET \"accession_number\" = tmp_txt || para_accession_number\n        WHERE \"divergence_from_human_lineage\" =\n              para_divergence_from_human_lineage;\n    ELSE\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = 'fallback'\n        WHERE \"Enrollment\" = para_Enrollment;\n    END IF;\n\n    SELECT COUNT(*)\n    INTO v_cnt\n    FROM \"protein\"\n    WHERE \"divergence_from_human_lineage\" =\n          para_divergence_from_human_lineage;\n\n    IF v_cnt > 0 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" = para_divergence_from_human_lineage;\n    END IF;\n\n    IF tmp_txt = 'reset' THEN\n        OPEN cur_longest_protein;\n        FETCH cur_longest_protein INTO v_longest_common_name;\n        CLOSE cur_longest_protein;\n\n        DELETE FROM \"protein\"\n        WHERE \"common_name\" = v_longest_common_name;\n    END IF;\n\n    IF tmp_txt = 'range4' THEN\n        UPDATE \"building\"\n        SET \"Floors\" = \"Floors\" + (\n            SELECT COUNT(*)\n            FROM \"protein\"\n            WHERE \"sequence_length\" > 1000\n        )\n        WHERE \"Height_feet\" > (\n            SELECT AVG(\"Height_feet\")\n            FROM \"building\"\n        );\n\n        FOR rec_building_load IN (\n            SELECT i.\"building_id\" AS building_id,\n                   COUNT(*) AS protein_count\n            FROM \"protein\" p\n            JOIN \"Institution\" i\n              ON i.\"Institution_id\" = p.\"Institution_id\"\n            WHERE p.\"sequence_length\" > 1000\n              AND i.\"building_id\" IS NOT NULL\n            GROUP BY i.\"building_id\"\n            ORDER BY i.\"building_id\"\n        ) LOOP\n            UPDATE \"building\"\n            SET \"Floors\" = \"Floors\" + rec_building_load.protein_count\n            WHERE \"building_id\" = rec_building_load.building_id;\n        END LOOP;\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(2.5, 0, 'A123', 2000, 'X')",
+    "CALL sp(0.5, 5, 'B100', 3102, 'Sun Belt')",
+    "CALL sp(0.5, 25, 'B200', 9999, 'Y')",
+    "CALL sp(0.5, 10, 'A300', 3102, NULL)",
+    "CALL sp(-1.5, 30, 'A400', NULL, 'Z')",
+    "CALL sp(0.5, 30, NULL, 100, 'Q')",
+    "CALL sp(NULL, 4, 'A500', 5000, 'W')",
+    "CALL sp(4.5, NULL, 'B600', 100, 'R')"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-ora-b1",
+    "single_task": "oracle_b1_144",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 2797,
+      "change_request.md": 2310
+    },
+    "prompt_chars": {
+      "singleturn": 710,
+      "multiturn": 710
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

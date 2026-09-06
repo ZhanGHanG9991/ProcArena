@@ -1,0 +1,60 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1777,
+          "end": 2327,
+          "original": "For 高: every distinct device used in that experiment's measured data has its status set to 正常 and its last-maintenance date set to the action date. Total the energy consumed by all devices in the experiment's lab; if there are no such consumption records or the total is missing, use 0. Emissions are that total × second argument ÷ 1000. If emissions > 0, add one carbon-emissions row with id one more than the current largest id (1 if none), emission factor equal to the second argument, and annual emissions equal to the amount; otherwise add none.",
+          "replacement": "For 高: every distinct device used in that experiment's measured data has its status set to 正常 and its last-maintenance date set to the action date. Total the energy consumed by all devices in the experiment's lab, defaulting the aggregate per standard SQL aggregate semantics. Emissions are that total × second argument ÷ 1000. If emissions > 0, add one carbon-emissions row with id one more than the current largest id (1 if none), emission factor equal to the second argument, and annual emissions equal to the amount; otherwise add none.",
+          "result_start": 1777,
+          "result_end": 2317
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 990,
+          "end": 1396,
+          "original": "For 低: using the largest device id that appears in that experiment's measured data before any of those rows are removed (0 if none), add one new maintenance record. Remove all measured-data rows for this experiment whose data quality is 低. That maintenance record's id is one more than the current largest maintenance id (1 if none), its date is the action date, and its description is 低质量实验数据已清理，设备需要重新校准.",
+          "replacement": "For 低: before any low-quality measured-data row for this experiment is deleted, the maintenance log must already contain exactly one record for the largest device id present in that experiment's measured data at that time (0 if none), with id one more than the current largest maintenance id (1 if none), date the action date, and description 低质量实验数据已清理，设备需要重新校准; afterwards no low-quality measured-data row for this experiment remains.",
+          "result_start": 990,
+          "result_end": 1426
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 409,
+          "end": 988,
+          "original": "For the fetched experiment, judge quality from its calculated result and its measured data. If the average measured value is missing, treat it as 0. If the calculated result is missing or 0, deviation is that average × 100; otherwise deviation is |average − calculated result| ÷ |calculated result| × 100. Label it 高 when deviation is below the first argument, 中 when below 4 times the first argument, otherwise 低. The experiment's own status becomes 已完成 for 高, 待复核 for 中, 需重做 for 低, and the data-quality field on every calculation record for that experiment gets the same label.",
+          "replacement": "For the fetched experiment, judge quality from its calculated result and its measured data. If the average measured value is missing, treat it as 0. If the calculated result is missing or 0, deviation is that average × 100; otherwise deviation is |average − calculated result| ÷ |calculated result| × 100. Label it 高 when deviation is below the first argument, 中 when deviation is below a higher threshold, otherwise 低. The experiment's own status becomes 已完成 for 高, 待复核 for 中, 需重做 for 低, and the data-quality field on every calculation record for that experiment gets the same label.",
+          "result_start": 409,
+          "result_end": 993
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 737,
+          "end": 931,
+          "original": "-- TODO: TODO: assess this experiment's data quality against the given accuracy threshold, update the experiment and calculation records, and handle any required maintenance/emissions follow-up.",
+          "replacement": "-- TODO: assess this experiment's data quality against the given accuracy threshold, update the experiment and calculation records, and handle any required maintenance/emissions follow-up in descending device id order.",
+          "result_start": 737,
+          "result_end": 955
+        }
+      ]
+    }
+  ]
+}

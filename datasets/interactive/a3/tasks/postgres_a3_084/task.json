@@ -1,0 +1,430 @@
+{
+  "task_id": "postgres_a3_084",
+  "scenario": "a3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the PostgreSQL PL/pgSQL stored procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)`. The argument names are placeholders: the first argument is the pilot rank value, the second is the nationality text, the third is the aircraft order year, and the fourth is the fuel/propulsion text. It should change only pilots, aircraft, and pilot records, and it should not return a result value or result set. Use the attached examples.md as worked cases to check against.\n\nEvaluate the listed changes serially and set-wide against the current state produced by all earlier listed items.\n\nApply the Blueyard latch:\n\n- If the first argument is less than 0, the working number becomes the first argument multiplied by -1, and every pilot whose nationality is exactly the second argument gets that number as their rank.\n- Otherwise, if the first argument is less than 10, the working number is derived by increasing the first argument, and every pilot whose rank is exactly the first argument is removed.\n- Otherwise, if the first argument is less than 20, the working number becomes the first argument multiplied by 2, and every aircraft whose fuel/propulsion is exactly the fourth argument gets its order year set to the third argument plus that working number.\n- Otherwise, if the first argument is less than 30, the working number becomes the first argument minus 8, and every aircraft whose order year is exactly the third argument is removed.\n- Otherwise, the working number becomes the first argument divided by 2 using PostgreSQL integer arithmetic, and the status word becomes `processed`. This case does not by itself change or remove any row.\n\nThen continue in this exact sequence:\n\n- Every pilot whose current rank is exactly the first argument gets nationality set to the text concatenation of the second argument and the current status word.\n- Add 3 to the working number.\n- Every aircraft whose current order year is exactly the third argument gets fuel/propulsion set to the fourth argument immediately followed by `_updated`.\n- Remove every pilot whose current rank is strictly greater than the working number.\n- Set the status word to `active`.\n- Every aircraft whose current fuel/propulsion is exactly the fourth argument gets order year set to the third argument plus 12.\n- Every pilot whose current nationality is exactly the second argument gets rank set to the working number.\n- Subtract 7 from the working number.\n- Remove every aircraft whose current fuel/propulsion is exactly the fourth argument immediately followed by `_old`.\n- Every pilot whose current rank is exactly the first argument gets nationality set to the second argument immediately followed by `_final`.\n- Set the status word to `completed`.\n- Every aircraft whose current fuel/propulsion is exactly the fourth argument gets order year set to the third argument multiplied by 3.\n- Remove every pilot whose current nationality is exactly the second argument immediately followed by the current status word, which is now `completed`, with no separator.\n\nAfter those removals and changes, update the date text on pilot records using only the pilots and aircraft that still exist. A pilot record is connected to a pilot or aircraft by the matching identifier. Convert the third argument to text normally before appending the date suffix. These date updates are ordered, and later matching updates override earlier ones:\n\n- Set the date text to the third argument followed by `/12/31` for every pilot record connected to at least one aircraft whose current fuel/propulsion is exactly the fourth argument followed by `_updated`.\n- Then set it to the third argument followed by `/01/01` for every pilot record connected to at least one pilot whose current nationality is exactly the second argument followed by `_final`.\n- Then set it to the third argument followed by `/06/30` for every pilot record connected to both an aircraft with current fuel/propulsion exactly the fourth argument followed by `_updated` and a pilot with current nationality exactly the second argument followed by `_final`.\n- Then set it to the third argument followed by `/09/30` for every pilot record connected to both an aircraft whose current order year is exactly the third argument plus 12 and a pilot whose current rank is exactly the working number plus 7. Use the working number after the earlier subtraction by 7.\n\nThen every remaining pilot whose nationality is exactly the second argument followed by `_final` and whose join year is less than or equal to the third argument gets team set to the fourth argument followed by `_final_team`. The join-year comparison is inclusive.\n\nFinally, set the pilot-record date text based on the third argument for every pilot record connected to both an aircraft whose current fuel/propulsion is exactly the fourth argument followed by `_updated` and a pilot whose current team is exactly the fourth argument followed by `_final_team`. This is the final date update and wins over any earlier date value for matching records.\n\nApply the rivet-blackout rule throughout.\n\nSubtract 11 from the working number.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does text concatenation of the second argument and the current status word mean here?",
+      "aliases": [
+        "text concatenation",
+        "Does text concatenation add any separator between the second argument and the status word?",
+        "In what order are the strings combined by text concatenation here?",
+        "What value is produced by concatenating the second argument and the current status word as text?"
+      ],
+      "answer": "Text concatenation appends the current status word immediately after the second argument, with no separator.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Every pilot whose current rank is exactly the first argument gets nati",
+        "stage": "commonsense",
+        "span": [
+          1913,
+          2087
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Every pilot whose current rank is exactly the first argument gets nationality set to the second argument immediately followed by the current status word, with no separator.",
+        "unit": "requirement:10",
+        "concept": "text concatenation"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How are matching rows, no-match cases, and dependencies between listed changes handled?",
+      "aliases": [
+        "Are the listed changes applied row-by-row or to all matching rows?",
+        "What happens when a listed change matches no rows?",
+        "Can later changes be combined with earlier ones if the final SQL seems equivalent?",
+        "Which version of the data does each listed item see?"
+      ],
+      "answer": "All matching changes below apply to every matching row. If nothing matches, nothing changes and execution continues. Each item uses the data left by the earlier items; do not combine steps where that would change which rows survive or which later value wins.",
+      "anchor": {
+        "file": "prompt",
+        "section": "All matching changes below apply to every matching row. If nothing mat",
+        "stage": "reasoning",
+        "span": [
+          487,
+          739
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "All matching changes below apply to every matching row. If nothing matches, nothing changes and it keeps going. Each item uses the data left by the earlier items; don’t combine steps where that would change which rows survive or which later value wins.",
+        "unit": "requirement:2",
+        "invariant": "The procedure’s effect is the same as a serial, set-wide evaluation of the listed items against the current state produced by all earlier items."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Blueyard latch?",
+      "aliases": [
+        "Blueyard latch",
+        "how do we enter the Blueyard latch?",
+        "what does Blueyard latch set up?"
+      ],
+      "answer": "Start with a working number of 0 and a status word of `pending`. Then choose exactly one of the following cases.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Start with a working number of 0 and a status word of `pending`. First",
+        "stage": "jargon",
+        "span": [
+          602,
+          707
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Start with a working number of 0 and a status word of `pending`. First choose exactly one of these cases:",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null,
+      "term": "Blueyard latch"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the rivet-blackout rule?",
+      "aliases": [
+        "rivet-blackout rule",
+        "what does rivet-blackout mean here?",
+        "how should rivet-blackout behavior work?"
+      ],
+      "answer": "All text concatenations are immediate, with no extra spaces or separators other than the literal suffixes stated above. Do not add explicit exception handling; let PostgreSQL’s normal behavior apply for nulls, comparisons, arithmetic, concatenation, permissions, constraints, and runtime errors.",
+      "anchor": {
+        "file": "prompt",
+        "section": "All text concatenations are immediate, with no extra spaces or separat",
+        "stage": "jargon",
+        "span": [
+          5129,
+          5416
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "All text concatenations are immediate, with no extra spaces or separators other than the literal suffixes above. Don’t add explicit exception handling; let PostgreSQL’s normal behavior apply for nulls, comparisons, arithmetic, concatenation, permissions, constraints, and runtime errors.",
+        "unit": "requirement:30"
+      },
+      "retracted_claim": null,
+      "term": "rivet-blackout rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "by how much the first argument is increased to get the working number",
+      "aliases": [
+        "what amount is added to the first argument in this branch",
+        "what increment is used for the working number when the first argument is less than 10",
+        "how the working number is calculated from the first argument in the less-than-10 case"
+      ],
+      "answer": "The first argument is increased by 5.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Otherwise, if the first argument is less than 10, the working number b",
+        "stage": "mask",
+        "span": [
+          830,
+          1004
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Otherwise, if the first argument is less than 10, the working number becomes the first argument plus 5, and every pilot whose rank is exactly the first argument is removed.",
+        "unit": "requirement:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what date suffix follows the third argument in the final date update",
+      "aliases": [
+        "what final date text is appended to the third argument",
+        "what date value is used for the last pilot-record date update",
+        "what suffix is used when setting the final pilot-record date text"
+      ],
+      "answer": "The third argument is followed by `/11/30`.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Finally, set the pilot-record date text to the third argument followed",
+        "stage": "mask",
+        "span": [
+          4650,
+          5047
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, set the pilot-record date text to the third argument followed by `/11/30` for every pilot record connected to both an aircraft whose current fuel/propulsion is exactly the fourth argument followed by `_updated` and a pilot whose current team is exactly the fourth argument followed by `_final_team`. This is the final date update and wins over any earlier date value for matching records.",
+        "unit": "requirement:29"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the working number is reduced by 7 or 11",
+      "aliases": [
+        "which amount is subtracted from the working number",
+        "whether the subtraction step uses 7 or 11",
+        "how much to subtract from the working number"
+      ],
+      "answer": "The original requirement is right: subtract 7 from the working number.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          5087,
+          5087
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "Subtract 11 from the working number.\n\n",
+        "unit": "requirement:17",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: - Subtract 7 from the working number.",
+          "text": "- Subtract 7 from the working number.",
+          "value": "7"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "Subtract 11 from the working number.",
+          "value": "11"
+        }
+      ],
+      "truthful_side": "prompt: - Subtract 7 from the working number.",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Pilot nationality updates based on rank",
+      "text": "Twice during the sequence, every pilot whose current rank equals the first argument gets its nationality set to the second argument concatenated with the current status word (which is empty). The first occurrence happens right after the initial branch; the second occurs after the aircraft deletion and before the final aircraft order year update.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot\" SET \"Nationality\" = para_Nationality || status_text WHERE \"Rank\" = para_Rank; UPDATE \"pilot\" SET \"Nationality\" = para_Nationality || '' WHERE \"Rank\" = para_Rank;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Working number increment by 3",
+      "text": "The working number is increased by 3 immediately after the first pilot nationality update.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_val := result_val + 3;",
+        "span": [
+          898,
+          927
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Aircraft fuel/propulsion update by order year",
+      "text": "Every aircraft whose current order year equals the third argument gets its fuel/propulsion set to the fourth argument concatenated with an empty string (i.e., exactly the fourth argument).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"aircraft\" SET \"Fuel_Propulsion\" = para_Fuel_Propulsion || '' WHERE \"Order_Year\" = para_Order_Year;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete pilots with rank above working number",
+      "text": "All pilots whose rank is strictly greater than the current working number are removed.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"pilot\" WHERE \"Rank\" > result_val;",
+        "span": [
+          1043,
+          1089
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Aircraft order year updates based on fuel/propulsion",
+      "text": "Aircraft with fuel/propulsion exactly equal to the fourth argument have their order year set to the third argument plus 12, and later to the third argument multiplied by 3.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year + 12 WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year * 3 WHERE \"Fuel_Propulsion\" = para_Fuel_P"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Pilot rank update based on nationality",
+      "text": "Every pilot whose current nationality is exactly the second argument gets its rank set to the current working number.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Nationality\" = para_Nationality;",
+        "span": [
+          270,
+          348
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Working number decrement by 7",
+      "text": "The working number is decreased by 7 after the pilot rank update and before the aircraft deletion.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_val := result_val - 7;",
+        "span": [
+          1300,
+          1329
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Delete aircraft with matching fuel/propulsion",
+      "text": "All aircraft whose fuel/propulsion is exactly the fourth argument (concatenated with an empty string) are removed.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"aircraft\" WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion || '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete pilots with matching nationality",
+      "text": "All pilots whose nationality is exactly the second argument concatenated with the current status word (which is empty) are removed.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"pilot\" WHERE \"Nationality\" = para_Nationality || status_text;",
+        "span": [
+          1634,
+          1708
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Team update and final pilot-record date update",
+      "text": "Every pilot whose nationality is exactly the second argument and whose join year is less than or equal to the third argument gets its team set to the fourth argument. Then, the pilot_record's date text is set to the third argument as text for every record connected to both an aircraft with fuel/propulsion equal to the fourth argument and a pilot whose team is exactly the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot\" SET \"Team\" = para_Fuel_Propulsion || '' WHERE \"Nationality\" = para_Nationality || '' AND \"Join_Year\" <= para_Order_Year; UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text |"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "pilot_record",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable aircraft , columns = [ Aircraft_ID ( integer | primary key | values : 4 , 3 ) , Order_Year ( integer | values : 1992 , 1996 ) , Manufacturer ( text | values : Gillig , Gillig ) , Model ( text | values : Phantom (High Floor) , Phantom (High Floor) ) , Fleet_Series ( text | values : 465-467 (3) , 474-481 (8) ) , Powertrain ( text | values : DD S50 Allison WB-400R , DD S50EGR Allison WB-400R ) , Fuel_Propulsion ( text | values : Diesel , Diesel ) ]\ntable pilot , columns = [ Pilot_ID ( integer | primary key | values : 5 , 4 ) , Pilot_name ( text | values : Hakeem Olajuwon , Patrick O'Bryant ) , Rank ( integer | values : 13 , 13 ) , Age ( integer | values : 32 , 32 ) , Nationality ( text | values : United States , United States ) , Position ( text | values : Center Team , Forward-Center Team ) , Join_Year ( integer | values : 2001 , 1999 ) , Team ( text | values : Houston , Bradley ) ]\ntable pilot_record , columns = [ Record_ID ( integer | primary key | values : 4 , 5 ) , Pilot_ID ( integer | values : 2 , 1 ) , Aircraft_ID ( integer | values : 6 , 4 ) , integer ( text | values : 2003/01/04 , 2003/01/04 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Rank integer, para_Nationality text, para_Order_Year integer, para_Fuel_Propulsion text) LANGUAGE plpgsql AS $$ DECLARE result_val integer := 0; status_text text := 'pending'; BEGIN IF para_Rank < 0 THEN result_val := para_Rank * -1; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Nationality\" = para_Nationality; ELSIF para_Rank < 10 THEN result_val := para_Rank + 5; DELETE FROM \"pilot\" WHERE \"Rank\" = para_Rank; ELSIF para_Rank < 20 THEN result_val := para_Rank * 2; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year + result_val WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; ELSIF para_Rank < 30 THEN result_val := para_Rank - 8; DELETE FROM \"aircraft\" WHERE \"Order_Year\" = para_Order_Year; ELSE result_val := para_Rank / 2; status_text := 'processed'; END IF; UPDATE \"pilot\" SET \"Nationality\" = para_Nationality || status_text WHERE \"Rank\" = para_Rank; result_val := result_val + 3; UPDATE \"aircraft\" SET \"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated' WHERE \"Order_Year\" = para_Order_Year; DELETE FROM \"pilot\" WHERE \"Rank\" > result_val; status_text := 'active'; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year + 12 WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Nationality\" = para_Nationality; result_val := result_val - 7; DELETE FROM \"aircraft\" WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion || '_old'; UPDATE \"pilot\" SET \"Nationality\" = para_Nationality || '_final' WHERE \"Rank\" = para_Rank; status_text := 'completed'; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year * 3 WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; DELETE FROM \"pilot\" WHERE \"Nationality\" = para_Nationality || status_text; UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/12/31' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated'); UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/01/01' WHERE EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Nationality\" = para_Nationality || '_final'); UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/06/30' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated') AND EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Nationality\" = para_Nationality || '_final'); UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/09/30' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Order_Year\" = para_Order_Year + 12) AND EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Rank\" = result_val + 7); UPDATE \"pilot\" SET \"Team\" = para_Fuel_Propulsion || '_final_team' WHERE \"Nationality\" = para_Nationality || '_final' AND \"Join_Year\" <= para_Order_Year; UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/11/30' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated') AND EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Team\" = para_Fuel_Propulsion || '_final_team'); END; $$;",
+  "calls": [
+    "CALL sp(10, 'United States', 1992, 'Diesel');",
+    "CALL sp(-5, 'United States', 5976, 'Diesel');",
+    "CALL sp(8, 'United States', 5976, 'Diesel_updated');",
+    "CALL sp(30, 'United States', 5976, 'Diesel_updated_updated');",
+    "CALL sp(20, 'United States', 5976, 'Diesel_updated_updated_updated');"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-a3",
+    "single_task": "postgres_a3_084",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 436
+    },
+    "prompt_chars": {
+      "singleturn": 5625,
+      "multiturn": 5180
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N1: the text is 452 characters, over 400 -- it states more than one thing",
+        "N11: the text is 549 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

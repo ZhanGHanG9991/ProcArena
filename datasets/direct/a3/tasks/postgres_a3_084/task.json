@@ -1,0 +1,62 @@
+{
+ "task_id": "postgres_a3_084",
+ "scenario": "a3",
+ "dialect": "postgres",
+ "singleturn_prompt": "Write the PostgreSQL PL/pgSQL stored procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)`. `arg1` is the pilot rank value, `arg2` the nationality text, `arg3` the aircraft order year, and `arg4` the fuel/propulsion text. It is a procedure, not a function, returns no result, and should only touch pilots, aircraft, and pilot records. Use `examples.md` as the call-shape reference. Return the complete stored procedure, and nothing else.\n\nApply each change to all current matches, in the order described, using the data as changed so far; later updates to the same row win.\n\nStart with working number 0 and status `pending`. Choose the first `arg1` case that applies: if `arg1 < 0`, make the working number `-arg1` and set `rank` to it for pilots with `nationality` exactly `arg2`; otherwise if `arg1 < 10`, make it `arg1 + 5` and remove pilots with `rank` exactly `arg1`; otherwise if `arg1 < 20`, make it `arg1 * 2` and set `order year` to `arg3` plus the working number for aircraft with `fuel/propulsion` exactly `arg4`; otherwise if `arg1 < 30`, make it `arg1 - 8` and remove aircraft with `order year` exactly `arg3`; otherwise make it PostgreSQL integer `arg1 / 2` and set status to `processed`.\n\nThen continue straight through: set `nationality` to `arg2` followed by the current status for pilots whose `rank` is `arg1`; add 3 to the working number; set `fuel/propulsion` to `arg4` followed by `_updated` for aircraft whose `order year` is `arg3`; remove pilots whose `rank` is greater than the working number; set status to `active`; set `order year` to `arg3 + 12` for aircraft whose `fuel/propulsion` is `arg4`; set `rank` to the working number for pilots whose `nationality` is `arg2`; subtract 7 from the working number; remove aircraft whose `fuel/propulsion` is `arg4` followed by `_old`; set `nationality` to `arg2` followed by `_final` for pilots whose `rank` is `arg1`; set status to `completed`; set `order year` to `arg3 * 3` for aircraft whose `fuel/propulsion` is `arg4`; remove pilots whose `nationality` is `arg2` followed by the current status.\n\nNow update `date text` on pilot records, considering only remaining pilots and aircraft connected by matching identifier. In order, set `date text` to `arg3` as text followed by `/12/31` for records connected to an aircraft with `fuel/propulsion` equal to `arg4` followed by `_updated`; then to `arg3` followed by `/01/01` for records connected to a pilot with `nationality` equal to `arg2` followed by `_final`; then to `arg3` followed by `/06/30` when both of those are true; then to `arg3` followed by `/09/30` when connected to an aircraft with `order year` `arg3 + 12` and a pilot with `rank` equal to the post-subtraction working number plus 7.\n\nFinally, for remaining pilots with `nationality` equal to `arg2` followed by `_final` and `join year` less than or equal to `arg3`, set `team` to `arg4` followed by `_final_team`. The last `date text` update is `arg3` as text followed by `/11/30` for pilot records connected both to an aircraft with `fuel/propulsion` equal to `arg4` followed by `_updated` and to a pilot with `team` equal to `arg4` followed by `_final_team`.\n\nConcatenate text exactly as stated, with only the literal suffixes shown. Do not add explicit exception handling.",
+ "materials": [
+  {
+   "file": "examples.md",
+   "kind": "how the procedure is called"
+  }
+ ],
+ "db_context": {
+  "database": "pilot_record",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable aircraft , columns = [ Aircraft_ID ( integer | primary key | values : 4 , 3 ) , Order_Year ( integer | values : 1992 , 1996 ) , Manufacturer ( text | values : Gillig , Gillig ) , Model ( text | values : Phantom (High Floor) , Phantom (High Floor) ) , Fleet_Series ( text | values : 465-467 (3) , 474-481 (8) ) , Powertrain ( text | values : DD S50 Allison WB-400R , DD S50EGR Allison WB-400R ) , Fuel_Propulsion ( text | values : Diesel , Diesel ) ]\ntable pilot , columns = [ Pilot_ID ( integer | primary key | values : 5 , 4 ) , Pilot_name ( text | values : Hakeem Olajuwon , Patrick O'Bryant ) , Rank ( integer | values : 13 , 13 ) , Age ( integer | values : 32 , 32 ) , Nationality ( text | values : United States , United States ) , Position ( text | values : Center Team , Forward-Center Team ) , Join_Year ( integer | values : 2001 , 1999 ) , Team ( text | values : Houston , Bradley ) ]\ntable pilot_record , columns = [ Record_ID ( integer | primary key | values : 4 , 5 ) , Pilot_ID ( integer | values : 2 , 1 ) , Aircraft_ID ( integer | values : 6 , 4 ) , integer ( text | values : 2003/01/04 , 2003/01/04 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Rank integer, para_Nationality text, para_Order_Year integer, para_Fuel_Propulsion text) LANGUAGE plpgsql AS $$ DECLARE result_val integer := 0; status_text text := 'pending'; BEGIN IF para_Rank < 0 THEN result_val := para_Rank * -1; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Nationality\" = para_Nationality; ELSIF para_Rank < 10 THEN result_val := para_Rank + 5; DELETE FROM \"pilot\" WHERE \"Rank\" = para_Rank; ELSIF para_Rank < 20 THEN result_val := para_Rank * 2; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year + result_val WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; ELSIF para_Rank < 30 THEN result_val := para_Rank - 8; DELETE FROM \"aircraft\" WHERE \"Order_Year\" = para_Order_Year; ELSE result_val := para_Rank / 2; status_text := 'processed'; END IF; UPDATE \"pilot\" SET \"Nationality\" = para_Nationality || status_text WHERE \"Rank\" = para_Rank; result_val := result_val + 3; UPDATE \"aircraft\" SET \"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated' WHERE \"Order_Year\" = para_Order_Year; DELETE FROM \"pilot\" WHERE \"Rank\" > result_val; status_text := 'active'; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year + 12 WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Nationality\" = para_Nationality; result_val := result_val - 7; DELETE FROM \"aircraft\" WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion || '_old'; UPDATE \"pilot\" SET \"Nationality\" = para_Nationality || '_final' WHERE \"Rank\" = para_Rank; status_text := 'completed'; UPDATE \"aircraft\" SET \"Order_Year\" = para_Order_Year * 3 WHERE \"Fuel_Propulsion\" = para_Fuel_Propulsion; DELETE FROM \"pilot\" WHERE \"Nationality\" = para_Nationality || status_text; UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/12/31' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated'); UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/01/01' WHERE EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Nationality\" = para_Nationality || '_final'); UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/06/30' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated') AND EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Nationality\" = para_Nationality || '_final'); UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/09/30' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Order_Year\" = para_Order_Year + 12) AND EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Rank\" = result_val + 7); UPDATE \"pilot\" SET \"Team\" = para_Fuel_Propulsion || '_final_team' WHERE \"Nationality\" = para_Nationality || '_final' AND \"Join_Year\" <= para_Order_Year; UPDATE \"pilot_record\" pr SET \"integer\" = para_Order_Year::text || '/11/30' WHERE EXISTS (SELECT 1 FROM \"aircraft\" a WHERE a.\"Aircraft_ID\" = pr.\"Aircraft_ID\" AND a.\"Fuel_Propulsion\" = para_Fuel_Propulsion || '_updated') AND EXISTS (SELECT 1 FROM \"pilot\" p WHERE p.\"Pilot_ID\" = pr.\"Pilot_ID\" AND p.\"Team\" = para_Fuel_Propulsion || '_final_team'); END; $$;",
+ "calls": [
+  "CALL sp(10, 'United States', 1992, 'Diesel');",
+  "CALL sp(-5, 'United States', 5976, 'Diesel');",
+  "CALL sp(8, 'United States', 5976, 'Diesel_updated');",
+  "CALL sp(30, 'United States', 5976, 'Diesel_updated_updated');",
+  "CALL sp(20, 'United States', 5976, 'Diesel_updated_updated_updated');"
+ ],
+ "single_turn": {
+  "recipe": "a3",
+  "base_run": "r6-base-a3",
+  "base_task": "postgres_a3_084",
+  "identity": {
+   "check": "call_shape",
+   "passed": true
+  },
+  "hidden": {},
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 6786,
+   "singleturn": 5625
+  },
+  "material_chars": {
+   "examples.md": 436
+  },
+  "leakage": {
+   "gated": 10,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "examples.md": []
+   }
+  }
+ }
+}

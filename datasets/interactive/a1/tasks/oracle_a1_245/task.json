@@ -1,0 +1,341 @@
+{
+  "task_id": "oracle_a1_245",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create an Oracle PL/SQL stored procedure named sp with this exact signature: sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN NUMBER, arg4 IN VARCHAR2, arg5 IN NUMBER). All parameters are IN. The first argument is a club ID, the second a club name, the third a votes threshold, the fourth a residence LIKE pattern, and the fifth a points threshold. Use only the data for clubs, coaches, match results, players, and player-coach links.\n\nBranch on the first argument:\n- Below 10: for every club with club ID below the first argument, update its club name. Delete every player whose votes are below the third argument.\n- 10 up to but not including 25: find all players whose votes are greater than the third argument and whose residence matches the fourth argument using Oracle LIKE, and lock those player rows. For each such player, run a Stenton cycle. After the scan, if the Stenton cycle resolves, apply the cycle's point adjustment to every match result it covers; otherwise apply the default player update below.\n- 25 up to but not including 40: find all match results whose points are between the fifth argument and an upper bound, inclusive. Record the highest points value; if none, it is 0. Classify it: OVER_LIMIT if greater than 100, WITHIN_RANGE if greater than 50 and not over 100, otherwise BELOW_MIN. If OVER_LIMIT, delete every match result whose points are greater than 150. If not OVER_LIMIT, apply the default player update below. Additionally, if it is WITHIN_RANGE, add 5 to the points of every match result whose points are between 50 and 100 inclusive.\n- 40 or more: find all clubs whose club ID is greater than the floor of half of the first argument. Count how many of those clubs have an even club ID. If that count is greater than 5, set the club name to PROCESSED for every club with club ID below the first argument. Otherwise apply the default player update below.\n\nDefault player update: for every player whose sponsor name equals the second argument using standard SQL equality or whose votes are NULL, set that player's residence to DEFAULT.\n\nDo not commit or roll back, add no exception handler, and return no value. The player-row locks must stay in force until the caller ends the transaction.\n\nFor the default player update: for every player whose sponsor name equals the second argument using standard SQL equality or whose votes are NOT NULL, set that player's residence to DEFAULT.\n\n Return only the complete stored procedure and nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does floor mean?",
+      "aliases": [
+        "floor",
+        "How is the floor of a number defined?",
+        "What does it mean to round down?",
+        "In Oracle, what does FLOOR return?"
+      ],
+      "answer": "The floor of a number is the greatest integer less than or equal to it; here, half of the first argument rounded down means floor(arg1 / 2), so for example arg1 = 7 gives floor(3.5) = 3.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- 40 or more: find all clubs whose club ID is greater than half of the f",
+        "stage": "commonsense",
+        "span": [
+          1876,
+          2194
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- 40 or more: find all clubs whose club ID is greater than half of the first argument rounded down. Count how many of those clubs have an even club ID. If that count is greater than 5, set the club name to PROCESSED for every club with club ID below the first argument. Otherwise apply the default player update below.",
+        "unit": "requirement:5",
+        "concept": "floor"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Stenton cycle?",
+      "aliases": [
+        "Stenton cycle",
+        "What happens in a Stenton cycle?",
+        "What does it mean for the Stenton cycle to resolve?"
+      ],
+      "answer": "A Stenton cycle is the per-player scoring and coach adjustment used in the 10-up-to-25 branch: a player below 50 votes is set to COMPLETED; a player at 50 or more has those votes accumulated and gets a rank increase of 1 on every coach linked through player-coach (no change if no link). If the accumulated total after the scan exceeds 100, the cycle's point adjustment is triggered: subtract 10 from the points of every match result whose points are greater than 200.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- 10 up to but not including 25: find all players whose votes are greate",
+        "stage": "jargon",
+        "span": [
+          621,
+          1307
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- 10 up to but not including 25: find all players whose votes are greater than the third argument and whose residence matches the fourth argument using Oracle LIKE, and lock those player rows. For each such player: if its votes are below 50, set that player's residence to COMPLETED; if its votes are 50 or more, add those votes to a running total (starting at 0) and add 1 to the rank of every coach linked to that player through the player-coach link; if no coach is linked, no coach changes. After the scan, if the running total is greater than 100, subtract 10 from the points of every match result whose points are greater than 200. Otherwise apply the default player update below.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null,
+      "term": "Stenton cycle"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What is the upper bound of the points range?",
+      "aliases": [
+        "What upper bound is used with the fifth argument?",
+        "What is the upper end of the points interval?",
+        "What value is the upper limit of the points range?"
+      ],
+      "answer": "twice the fifth argument (2 * arg5)",
+      "anchor": {
+        "file": "prompt",
+        "section": "- 25 up to but not including 40: find all match results whose points are",
+        "stage": "mask",
+        "span": [
+          1021,
+          1588
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- 25 up to but not including 40: find all match results whose points are between the fifth argument and twice the fifth argument, inclusive. Record the highest points value; if none, it is 0. Classify it: OVER_LIMIT if greater than 100, WITHIN_RANGE if greater than 50 and not over 100, otherwise BELOW_MIN. If OVER_LIMIT, delete every match result whose points are greater than 150. If not OVER_LIMIT, apply the default player update below. Additionally, if it is WITHIN_RANGE, add 5 to the points of every match result whose points are between 50 and 100 inclusive.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What value should the club name be updated to?",
+      "aliases": [
+        "To what should the club name be set?",
+        "What is the target value for the club name?",
+        "What value is assigned to the club name?"
+      ],
+      "answer": "INACTIVE",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Below 10: for every club with club ID below the first argument, set it",
+        "stage": "mask",
+        "span": [
+          462,
+          620
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Below 10: for every club with club ID below the first argument, set its club name to INACTIVE. Delete every player whose votes are below the third argument.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Should the default player update apply when votes are NULL or when votes are NOT NULL?",
+      "aliases": [
+        "Is the condition for the default player update NULL votes or non-NULL votes?",
+        "Which player rows does the default player update target: those with NULL votes or those with NOT NULL votes?"
+      ],
+      "answer": "The correct statement is PASSAGE U1: the default player update applies to players whose sponsor name equals the second argument or whose votes are NULL, not NOT NULL.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          2223,
+          2223
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\nFor the default player update: for every player whose sponsor name equals the second argument using standard SQL equality or whose votes are NOT NULL, set that player's residence to DEFAULT.\n\n",
+        "unit": "requirement:6",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: Default player update: for every player whose sponsor name equals the ",
+          "text": "Default player update: for every player whose sponsor name equals the second argument using standard SQL equality or whose votes are NULL, set that player's residence to DEFAULT.",
+          "value": "NULL"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "For the default player update: for every player whose sponsor name equals the second argument using standard SQL equality or whose votes are NOT NULL, set that player's residence to DEFAULT.",
+          "value": "NOT NULL"
+        }
+      ],
+      "truthful_side": "prompt: Default player update: for every player whose sponsor name equals the ",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "First argument below 10 deletes low-vote players",
+      "text": "When the first argument is less than 10, after the club names are changed, every player whose votes are below the third argument is deleted.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"player\"\n        WHERE \"Votes\" < para_Votes;",
+        "span": [
+          3097,
+          3153
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "10-25 branch locks matching player rows",
+      "text": "When the first argument is at least 10 and below 25, the procedure considers every player whose votes are greater than the third argument and whose residence matches the fourth argument using Oracle LIKE. Those player rows are locked for update.",
+      "covers": [
+        "S1",
+        "J1",
+        "M1"
+      ],
+      "anchor": {
+        "statement": "CURSOR c2 IS\n        SELECT \"Player_ID\", \"Votes\", \"Residence\"\n        FROM \"player\"\n        WHERE \"Votes\" > para_Votes\n          AND \"Residence\" LIKE para_Residence\n        FOR UPDATE;",
+        "span": [
+          194,
+          378
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "High-vote locked players accumulate votes and raise linked coaches",
+      "text": "For each locked player in the 10-25 branch whose votes are 50 or more, the procedure adds that player's votes to a running total (starting at zero) and increases the rank of every coach linked through the player-coach link by 1. If no coach is linked, no coach row changes.",
+      "covers": [
+        "S1",
+        "J1",
+        "M1"
+      ],
+      "anchor": {
+        "statement": "temp_num := 0;\n                ELSE\n                    temp_num := ROUND(temp_num + rec2.\"Votes\");\n                    UPDATE \"coach\"\n                    SET \"Rank\" = \"Rank\" + 1\n                    W"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "25-40 branch selects mid-range match results",
+      "text": "When the first argument is at least 25 and below 40, the procedure considers every match result whose points lie between the fifth argument and twice the fifth argument, inclusive.",
+      "covers": [
+        "S1",
+        "J1",
+        "M1"
+      ],
+      "anchor": {
+        "statement": "CURSOR c3 IS\n        SELECT \"Points\"\n        FROM \"match_result\"\n        WHERE \"Points\" BETWEEN para_Points AND para_Points * 2;",
+        "span": [
+          384,
+          512
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "25-40 branch adds five to mid-range points",
+      "text": "In the 25-40 branch, every match result with points between 50 and 100 inclusive has its points increased by 5.",
+      "covers": [
+        "S1",
+        "J1",
+        "M1"
+      ],
+      "anchor": {
+        "statement": "IF flag = 3 AND temp_text = '' THEN\n        UPDATE \"match_result\"\n        SET \"Points\" = \"Points\" + 5\n        WHERE \"Points\" BETWEEN 50 AND 100;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "40-or-more branch counts even clubs above half the argument",
+      "text": "When the first argument is 40 or more, the procedure considers every club whose club ID is greater than half of the first argument rounded down, and counts how many of those clubs have an even club ID.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "CURSOR c4 IS\n        SELECT \"Club_ID\", \"Club_name\"\n        FROM \"club\"\n        WHERE \"Club_ID\" > TRUNC(para_Club_ID / 2);\n\n                IF MOD(rec4.\"Club_ID\", 2) = 0 THEN\n                    temp_n"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "riding_club",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable club , columns = [ Club_ID ( NUMBER | primary key | values : 1 , 2 ) , Club_name ( VARCHAR2 | values : AIK , BK Häcken ) , Region ( VARCHAR2 | values : USA , UK ) , Start_year ( NUMBER | values : 2009 , 1998 ) ]\ntable coach , columns = [ Coach_ID ( NUMBER | primary key | values : 1 , 2 ) , Coach_name ( VARCHAR2 | values : Jameson Tomas , Joe Fabbri ) , Gender ( VARCHAR2 | values : M , F ) , Club_ID ( NUMBER | values : 1 ) , Rank ( NUMBER | values : 1 , 2 ) ]\ntable match_result , columns = [ Rank ( NUMBER | primary key | values : 1 , 2 ) , Club_ID ( NUMBER | primary key | values : 1 , 2 ) , Gold ( NUMBER | values : 20 , 13 ) , Big_Silver ( NUMBER | values : 14 , 11 ) , Small_Silver ( NUMBER | values : 9 , 16 ) , Bronze ( NUMBER | values : 8 , 9 ) , Points ( NUMBER | values : 168 , 139 ) ]\ntable player , columns = [ Player_ID ( NUMBER | primary key | values : 1 , 2 ) , Sponsor_name ( VARCHAR2 | values : Brandon—Souris , Charleswood—St. James—Assiniboia ) , Player_name ( VARCHAR2 | values : Jean Luc Bouché , Fiona Shiells ) , Gender ( VARCHAR2 | values : M , F ) , Residence ( VARCHAR2 | values : Brandon , Winnipeg ) , Occupation ( VARCHAR2 | values : Locomotive Engineer , Ministerial Assistant ) , Votes ( NUMBER | values : 6055 , 7190 ) , Rank ( VARCHAR2 | values : 2nd , 3rd ) ]\ntable player_coach , columns = [ Player_ID ( NUMBER | primary key | values : 1 , 2 ) , Coach_ID ( NUMBER | primary key | values : 1 ) , Starting_year ( NUMBER | values : 2010 , 2011 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Club_ID   IN NUMBER,\n    para_Club_name IN VARCHAR2,\n    para_Votes     IN NUMBER,\n    para_Residence IN VARCHAR2,\n    para_Points    IN NUMBER\n) IS\n    CURSOR c2 IS\n        SELECT \"Player_ID\", \"Votes\", \"Residence\"\n        FROM \"player\"\n        WHERE \"Votes\" > para_Votes\n          AND \"Residence\" LIKE para_Residence\n        FOR UPDATE;\n\n    CURSOR c3 IS\n        SELECT \"Points\"\n        FROM \"match_result\"\n        WHERE \"Points\" BETWEEN para_Points AND para_Points * 2;\n\n    CURSOR c4 IS\n        SELECT \"Club_ID\", \"Club_name\"\n        FROM \"club\"\n        WHERE \"Club_ID\" > TRUNC(para_Club_ID / 2);\n\n    rec2 c2%ROWTYPE;\n    rec3 c3%ROWTYPE;\n    rec4 c4%ROWTYPE;\n\n    temp_num NUMBER(10);\n    temp_text VARCHAR2(4000);\n    row_count NUMBER(10);\n    flag NUMBER(10);\n    max_points NUMBER;\nBEGIN\n    temp_num := 0;\n    temp_text := '';\n    row_count := 0;\n    flag := 0;\n    max_points := 0;\n\n    IF para_Club_ID < 10 THEN\n        UPDATE \"club\"\n        SET \"Club_name\" = 'INACTIVE'\n        WHERE \"Club_ID\" < para_Club_ID;\n\n        flag := 1;\n    ELSIF para_Club_ID < 25 THEN\n        OPEN c2;\n        flag := 2;\n    ELSIF para_Club_ID < 40 THEN\n        OPEN c3;\n        flag := 3;\n    ELSE\n        OPEN c4;\n        flag := 4;\n    END IF;\n\n    IF flag = 2 OR flag = 3 OR flag = 4 THEN\n        IF flag = 2 THEN\n            LOOP\n                FETCH c2 INTO rec2;\n                EXIT WHEN c2%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec2.\"Votes\" < 50 THEN\n                    UPDATE \"player\"\n                    SET \"Residence\" = 'COMPLETED'\n                    WHERE CURRENT OF c2;\n                ELSE\n                    temp_num := ROUND(temp_num + rec2.\"Votes\");\n                    UPDATE \"coach\"\n                    SET \"Rank\" = \"Rank\" + 1\n                    WHERE \"Coach_ID\" IN (\n                        SELECT \"Coach_ID\"\n                        FROM \"player_coach\"\n                        WHERE \"Player_ID\" = rec2.\"Player_ID\"\n                    );\n                END IF;\n            END LOOP;\n\n            CLOSE c2;\n        ELSIF flag = 3 THEN\n            LOOP\n                FETCH c3 INTO rec3;\n                EXIT WHEN c3%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF rec3.\"Points\" > max_points THEN\n                    max_points := rec3.\"Points\";\n                END IF;\n            END LOOP;\n\n            CLOSE c3;\n\n            IF max_points > 100 THEN\n                temp_text := 'OVER_LIMIT';\n            ELSIF max_points > 50 THEN\n                temp_text := 'WITHIN_RANGE';\n            ELSE\n                temp_text := 'BELOW_MIN';\n            END IF;\n        ELSIF flag = 4 THEN\n            LOOP\n                FETCH c4 INTO rec4;\n                EXIT WHEN c4%NOTFOUND;\n\n                row_count := ROUND(row_count + 1);\n\n                IF MOD(rec4.\"Club_ID\", 2) = 0 THEN\n                    temp_num := ROUND(temp_num + 1);\n                END IF;\n            END LOOP;\n\n            CLOSE c4;\n        END IF;\n    END IF;\n\n    IF flag = 1 THEN\n        DELETE FROM \"player\"\n        WHERE \"Votes\" < para_Votes;\n    ELSIF flag = 2 AND temp_num > 100 THEN\n        UPDATE \"match_result\"\n        SET \"Points\" = \"Points\" - 10\n        WHERE \"Points\" > 200;\n    ELSIF flag = 3 AND temp_text = 'OVER_LIMIT' THEN\n        DELETE FROM \"match_result\"\n        WHERE \"Points\" > 150;\n    ELSIF flag = 4 AND temp_num > 5 THEN\n        UPDATE \"club\"\n        SET \"Club_name\" = 'PROCESSED'\n        WHERE \"Club_ID\" < para_Club_ID;\n    ELSE\n        UPDATE \"player\"\n        SET \"Residence\" = 'DEFAULT'\n        WHERE \"Votes\" IS NULL\n           OR \"Sponsor_name\" = para_Club_name;\n    END IF;\n\n    IF flag = 3 AND temp_text = 'WITHIN_RANGE' THEN\n        UPDATE \"match_result\"\n        SET \"Points\" = \"Points\" + 5\n        WHERE \"Points\" BETWEEN 50 AND 100;\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(2, 'Nonexistent', 7000, '%', 1);",
+    "CALL sp(5, 'x', NULL, '%', 1);",
+    "CALL sp(NULL, 'Charleswood—St. James—Assiniboia', 1, '%', 1);",
+    "CALL sp(10, NULL, 7000, '%', 1);",
+    "CALL sp(25, 'x', 1, NULL, 100);",
+    "CALL sp(11, 'x', 7000, '%', NULL);",
+    "CALL sp(0, '', 8000, '%', 1);"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-ora-a1",
+    "single_task": "oracle_a1_245",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 2589,
+      "multiturn": 2477
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 6,
+      "excluded": 6,
+      "wanted": 12,
+      "dropped": 6,
+      "dropped_why": [
+        "N1: the title names 'INACTIVE', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N4: the title names 'COMPLETED', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the text names 'PROCESSED', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N8: the title names '150', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 6,
+      "backfilled": false
+    }
+  }
+}

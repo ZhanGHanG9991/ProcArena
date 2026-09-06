@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 537,
+          "end": 583,
+          "original": "Treat a catalog number divisible by 2 as even.",
+          "replacement": "Use ordinary integer parity for catalog numbers.",
+          "result_start": 537,
+          "result_end": 585
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1532,
+          "end": 1651,
+          "original": "Start at 0, convert each dollar price to numeric normally, and count null prices as 0; if none qualify, the total is 0.",
+          "replacement": "The total must be the ordinary numeric sum of those qualifying dollar prices, with null prices contributing zero and an empty qualifying set yielding zero.",
+          "result_start": 1532,
+          "result_end": 1687
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 141,
+          "end": 278,
+          "original": "The first argument is the catalog entry number, the second the euro price, the third the catalog number, and the fourth the catalog name.",
+          "replacement": "The arguments use the Harbor handoff.",
+          "result_start": 141,
+          "result_end": 178
+        },
+        {
+          "surface": "prompt",
+          "start": 1836,
+          "end": 1957,
+          "original": "No result set, no custom exception handling, and no explicit transaction control. Let errors stop the procedure normally.",
+          "replacement": "Use the plainfall envelope.",
+          "result_start": 1736,
+          "result_end": 1763
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 313,
+          "end": 436,
+          "original": "The maintenance needs to cover the supplied entry/catalog/name/price and the companion catalog whose number is 1000 higher.",
+          "replacement": "The maintenance needs to cover the supplied entry/catalog/name/price and the companion catalog.",
+          "result_start": 313,
+          "result_end": 408
+        },
+        {
+          "surface": "prompt",
+          "start": 832,
+          "end": 1023,
+          "original": "Additional attributes for entries numbered no higher than the first argument get their value changed to the fourth argument only when their attribute definition’s data type is exactly `text`.",
+          "replacement": "Additional attributes for entries numbered no higher than the first argument get their value changed to the fourth argument only when their attribute definition has the qualifying data type.",
+          "result_start": 804,
+          "result_end": 994
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 467,
+          "end": 475,
+          "original": "catalogs",
+          "replacement": "ProductGuides",
+          "result_start": 467,
+          "result_end": 480
+        }
+      ]
+    }
+  ]
+}

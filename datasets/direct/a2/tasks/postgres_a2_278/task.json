@@ -1,0 +1,101 @@
+{
+ "task_id": "postgres_a2_278",
+ "scenario": "a2",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please write the PostgreSQL PL/pgSQL stored procedure from the attached design document. Use exactly this interface: sp(arg1 integer, arg2 integer, arg3 text, arg4 integer). Treat arg1 as the debate identifier, arg2 as the person identifier, arg3 as the party value, and arg4 as both the negative-side value and the audience-size floor.\n\nThe design document is the source of truth. Return the complete stored procedure, and nothing else.",
+ "materials": [
+  {
+   "file": "design_document.md",
+   "kind": "design document"
+  }
+ ],
+ "db_context": {
+  "database": "debate",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable debate , columns = [ Debate_ID ( integer | primary key | values : 6 , 4 ) , integer ( text | values : August 3, 2015 , August 3, 2015 ) , Venue ( text | values : Doha , Qatar , Manama , Bahrain ) , Num_of_Audience ( integer | values : 313 , 209 ) ]\ntable debate_people , columns = [ Debate_ID ( integer | primary key | values : 1 , 6 ) , Affirmative ( integer | values : 1 , 2 ) , Negative ( integer | values : 4 , 4 ) , If_Affirmative_Win ( text | values : T , T ) ]\ntable people , columns = [ People_ID ( integer | primary key | values : 5 , 6 ) , District ( text | values : New York 8 , New York 7 ) , Name ( text | values : Luther C. Carter , John Cochrane ) , Party ( text | values : Democratic , Democratic ) , Age ( integer | values : 38 , 43 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Debate_ID integer, para_People_ID integer, para_Party text, para_Negative integer) LANGUAGE plpgsql AS $$\nDECLARE\n    ref_cursor1 CURSOR FOR SELECT * FROM \"debate\";\n    ref_cursor2 CURSOR FOR SELECT * FROM \"people\";\n    rec1 RECORD;\n    rec2 RECORD;\n    matched_people_count integer := 0;\n    next_debate_people_id integer;\nBEGIN\n    OPEN ref_cursor1;\n    LOOP\n        FETCH ref_cursor1 INTO rec1;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"debate\"\n        SET \"Debate_ID\" = para_Debate_ID,\n            \"Num_of_Audience\" = CASE\n                WHEN rec1.\"Num_of_Audience\" < para_Negative THEN para_Negative\n                ELSE \"Num_of_Audience\"\n            END\n        WHERE CURRENT OF ref_cursor1;\n    END LOOP;\n    CLOSE ref_cursor1;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN NOT FOUND;\n        IF rec2.\"People_ID\" = para_People_ID THEN\n            matched_people_count := matched_people_count + 1;\n            UPDATE \"people\"\n            SET \"Party\" = para_Party,\n                \"Age\" = CASE\n                    WHEN rec2.\"Age\" > 40 THEN rec2.\"Age\" + 1\n                    ELSE \"Age\"\n                END\n            WHERE CURRENT OF ref_cursor2;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\n\n    SELECT COALESCE(MAX(\"Debate_ID\"), 0) + 1\n    INTO next_debate_people_id\n    FROM \"debate_people\";\n\n    INSERT INTO \"debate_people\" (\"Debate_ID\", \"Negative\", \"If_Affirmative_Win\")\n    VALUES (\n        next_debate_people_id,\n        para_Negative,\n        CASE\n            WHEN matched_people_count > 0 THEN 'T'\n            ELSE 'F'\n        END\n    );\nEND;\n$$;",
+ "calls": [
+  "CALL sp(10, 6, 'Republican', 250);",
+  "CALL sp(11, 5, 'Independent', 100);",
+  "CALL sp(12, 999, 'Green', 313);",
+  "CALL sp(13, 6, 'Democratic', 209);",
+  "CALL sp(14, 5, 'Democratic', 50);"
+ ],
+ "single_turn": {
+  "recipe": "a2",
+  "base_run": "x2-base-a2",
+  "base_task": "postgres_a2_278",
+  "identity": {
+   "check": "document_coverage",
+   "passed": true,
+   "elements": 23
+  },
+  "hidden": {
+   "coverage_inventory": {
+    "parameters": [
+     "para_Debate_ID",
+     "para_People_ID",
+     "para_Party",
+     "para_Negative"
+    ],
+    "tables": [
+     "debate",
+     "debate_people",
+     "people"
+    ],
+    "columns": [
+     "Age",
+     "Debate_ID",
+     "If_Affirmative_Win",
+     "Negative",
+     "Num_of_Audience",
+     "Party",
+     "People_ID",
+     "integer"
+    ],
+    "literals": [
+     "F",
+     "T"
+    ],
+    "numbers": [
+     "0",
+     "1",
+     "40"
+    ],
+    "operations": [
+     "insert:debate_people",
+     "update:debate",
+     "update:people"
+    ]
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 4820,
+   "singleturn": 701
+  },
+  "material_chars": {
+   "design_document.md": 7690
+  },
+  "leakage": {
+   "gated": 9,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "design_document.md": []
+   }
+  }
+ }
+}

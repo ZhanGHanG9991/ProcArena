@@ -1,0 +1,74 @@
+{
+  "task_id": "oracle_b4_091",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Fill in the missing block in incomplete_procedure.sql. The procedure is named `sp` and takes exactly `sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER, arg4 VARCHAR2)`; leave its signature and everything else outside the missing block unchanged, and return the complete stored procedure only.\n\nBefore the existing final deletes, grab the current total of secretary votes from the voting records. Delete voting records where the president vote is arg3 and the voter's student ID isn't in students. Also delete records where the class-president vote is arg3 and that class-president vote isn't in students.\n\nIf the saved secretary total is greater than arg1, delete records with class-senator vote less than arg2. Otherwise insert one voting record with only secretary vote = 2 * arg1, class-senator vote = arg2, and president vote = arg3.\n\nThen update all remaining voting records, including the inserted one, setting registration to arg4 where secretary vote is between arg1 and 3 * arg1.\n\nNo COMMIT/ROLLBACK and no exception handler. That's it.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "voter_2",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1010 , 1004 ) , LName ( VARCHAR2 | values : Gompers , Adams ) , Fname ( VARCHAR2 | values : Ian , Linda ) , Age ( NUMBER | values : 17 , 18 ) , Sex ( VARCHAR2 | values : M , M ) , Major ( NUMBER | values : 600 , 600 ) , Advisor ( NUMBER | values : 2192 , 8918 ) , city_code ( VARCHAR2 | values : HKG , BAL ) ]\ntable Voting_record , columns = [ StuID ( NUMBER | primary key | values : 1004 , 1002 ) , Registration_integer ( VARCHAR2 | values : 08/30/2013 , 08/30/2013 ) , Election_Cycle ( VARCHAR2 | values : Fall , Spring ) , President_Vote ( NUMBER | values : 1014 , 1014 ) , Vice_President_Vote ( NUMBER | values : 1017 , 1017 ) , Secretary_Vote ( NUMBER | values : 1010 , 1020 ) , Treasurer_Vote ( NUMBER | values : 1035 , 1035 ) , Class_President_Vote ( NUMBER | values : 1021 , 1021 ) , Class_Senator_Vote ( NUMBER | values : 1028 , 1028 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Secretary_Vote NUMBER, para_Class_Senator_Vote NUMBER, para_President_Vote NUMBER, para_Registration_integer VARCHAR2) IS sum_val NUMBER;\nBEGIN\n    SELECT SUM(\"Secretary_Vote\") INTO sum_val FROM \"Voting_record\";\n    DELETE FROM \"Voting_record\" vr\n    WHERE vr.\"President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = vr.\"StuID\");\n    DELETE FROM \"Voting_record\" v\n    WHERE v.\"Class_President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = v.\"Class_President_Vote\");\n    IF sum_val > para_Secretary_Vote THEN\n        DELETE FROM \"Voting_record\" WHERE \"Class_Senator_Vote\" < para_Class_Senator_Vote;\n    ELSE\n        INSERT INTO \"Voting_record\" (\"Secretary_Vote\", \"Class_Senator_Vote\", \"President_Vote\") VALUES (para_Secretary_Vote * 2, para_Class_Senator_Vote, para_President_Vote);\n    END IF;\n    UPDATE \"Voting_record\" SET \"Registration_integer\" = para_Registration_integer WHERE \"Secretary_Vote\" BETWEEN para_Secretary_Vote AND (para_Secretary_Vote * 3);\n    DELETE FROM \"Voting_record\" WHERE \"President_Vote\" < para_President_Vote;\n    DELETE FROM \"Voting_record\" WHERE \"Registration_integer\" = para_Registration_integer AND \"Class_Senator_Vote\" > para_Class_Senator_Vote;\nEND;",
+  "calls": [
+    "CALL sp(0, 1028, 1014, '09/01/2013');",
+    "CALL sp(500, 1028, 1021, '09/02/2013');",
+    "CALL sp(500, 1029, 1014, '09/03/2013');",
+    "CALL sp(NULL, 1028, 1013, '09/04/2013');",
+    "CALL sp(500, 1029, 1012, '09/05/2013');",
+    "CALL sp(500, NULL, NULL, NULL);",
+    "CALL sp(1000, 1029, 1013, '09/07/2013');"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "o1-base-b4",
+    "base_task": "oracle_b4_091",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "hole",
+      "statements": 5,
+      "hole_share": 0.693
+    },
+    "hidden": {
+      "removed_code": "\n    SELECT SUM(\"Secretary_Vote\") INTO sum_val FROM \"Voting_record\";\n    DELETE FROM \"Voting_record\" vr\n    WHERE vr.\"President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = vr.\"StuID\");\n    DELETE FROM \"Voting_record\" v\n    WHERE v.\"Class_President_Vote\" = para_President_Vote\n      AND NOT EXISTS (SELECT 1 FROM \"Student\" s WHERE s.\"StuID\" = v.\"Class_President_Vote\");\n    IF sum_val > para_Secretary_Vote THEN\n        DELETE FROM \"Voting_record\" WHERE \"Class_Senator_Vote\" < para_Class_Senator_Vote;\n    ELSE\n        INSERT INTO \"Voting_record\" (\"Secretary_Vote\", \"Class_Senator_Vote\", \"President_Vote\") VALUES (para_Secretary_Vote * 2, para_Class_Senator_Vote, para_President_Vote);\n    END IF;\n    UPDATE \"Voting_record\" SET \"Registration_integer\" = para_Registration_integer WHERE \"Secretary_Vote\" BETWEEN para_Secretary_Vote AND (para_Secretary_Vote * 3);",
+      "marker": "-- TODO: TODO: finish the pre-delete housekeeping: aggregate the secretary votes, clean up orphaned president-vote rows tied to students, handle the conditional senator cleanup/insert, and update registrations from the parameter where secretary votes align, before the main deletes below.\n",
+      "todo": "TODO: finish the pre-delete housekeeping: aggregate the secretary votes, clean up orphaned president-vote rows tied to students, handle the conditional senator cleanup/insert, and update registrations from the parameter where secretary votes align, before the main deletes below."
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 3020,
+      "singleturn": 1686
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 692
+    },
+    "leakage": {
+      "gated": 11,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

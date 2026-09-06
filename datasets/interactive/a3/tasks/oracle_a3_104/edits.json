@@ -1,0 +1,69 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 545,
+          "end": 1397,
+          "original": "Work only with competition events, their result records, and stadiums. Do not insert or delete rows. Text comparisons are exact and case-sensitive. Examine every competition event, in no particular order. For each event, compare its stadium ID to the first argument. If they differ, leave that event alone. If they match, count the result records for that event whose result is exactly 'Win'. Then update that event's year to the second argument. In that same update, if the event's name as read was exactly 'World Master', also set its name to 'World Junior'; if it was not 'World Master', do not change its name. If that win count is greater than 0, perform an additional update to the same event setting its name to 'World Junior', without changing its year. Count each matching event once in a counter that starts at 0 before any event is examined.",
+          "replacement": "Work only with competition events, their result records, and stadiums. Do not insert or delete rows. Use Oracle's default text comparison semantics. Examine every competition event, in no particular order. For each event, compare its stadium ID to the first argument. If they differ, leave that event alone. If they match, count the result records for that event whose result is exactly 'Win'. Then update that event's year to the second argument. In that same update, if the event's name as read was exactly 'World Master', also set its name to 'World Junior'; if it was not 'World Master', do not change its name. If that win count is greater than 0, perform an additional update to the same event setting its name to 'World Junior', without changing its year. Count each matching event once in a counter that starts at 0 before any event is examined.",
+          "result_start": 545,
+          "result_end": 1398
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1744,
+          "end": 1984,
+          "original": "- If the stadium's opening year is greater than 2006, set its country to the fourth argument and increase its capacity by the counter in the same update. Otherwise, set only its country to the fourth argument and do not change its capacity.",
+          "replacement": "- The opening-year rule for the positive-counter branch is: every matched stadium receives the fourth argument as its country; from this rule, it receives a capacity increase equal to the matching-event counter if and only if its opening year is greater than 2006.",
+          "result_start": 1744,
+          "result_end": 2008
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1400,
+          "end": 1743,
+          "original": "After all events have been examined, examine every stadium, in no particular order. If a stadium's ID does not equal the third argument, leave it alone. If it does and the matching-event counter is 0, set its country to exactly 'Unknown' and do not change its capacity or apply any of the extra updates below. If the counter is greater than 0:",
+          "replacement": "After all events have been examined, examine every stadium, in no particular order. If a stadium's ID does not equal the third argument, leave it alone. If it does and the matching-event counter is 0, set its country and do not change its capacity or apply any of the extra updates below. If the counter is greater than 0:",
+          "result_start": 1400,
+          "result_end": 1722
+        },
+        {
+          "surface": "prompt",
+          "start": 2091,
+          "end": 2357,
+          "original": "- Then, if the stadium's country as originally fetched for that stadium was exactly 'Russia', increase its capacity by the counter.\nBoth extra capacity increases are in addition to any capacity increase from the opening-year rule. Do not read or write anything else.",
+          "replacement": "- Then, if the stadium's country as originally fetched for that stadium was exactly 'Russia', increase its capacity.\nBoth extra capacity increases are in addition to any capacity increase from the opening-year rule. Do not read or write anything else.",
+          "result_start": 2070,
+          "result_end": 2321
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 2323,
+          "end": 2323,
+          "original": "",
+          "replacement": "If the stadium's city is exactly 'London', increase its capacity by 500.\n\n",
+          "result_start": 2323,
+          "result_end": 2397
+        }
+      ]
+    }
+  ]
+}

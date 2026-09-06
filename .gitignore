@@ -1,0 +1,53 @@
+# What is tracked, and why, where it is not obvious:
+#
+#   databases/            409 .sql dumps (211 PostgreSQL + 198 Oracle) and nothing else.
+#                         The single source of dumps for scripts/load_databases.sh.
+#   datasets/direct/      the delivered single-turn tasks, one directory per task.
+#   datasets/interactive/ the same tasks perturbed, with their oracles.
+#   datasets/source/      the base-stage input.  Only the README is in this tree; the
+#                         22 corpus files are released with the full benchmark.
+#
+# `results/` is where runs land, and runs are **not** tracked.  A scenario carries 120
+# episodes with their transcripts, so a handful of runs is hundreds of megabytes; and a
+# run is reproducible from the corpus plus its manifest.  What has to survive is the
+# corpus, which is tracked above, and each experiment's aggregate, which is tiny.
+
+# Secrets and local env
+.env
+
+# uv virtual environment
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Runs. `results/experiments/` keeps its README and each experiment's index.json /
+# summary.md -- the numbers a report cites, and they are small -- but not the episode
+# directories underneath.
+results/base/
+results/singleturn/
+results/multiturn/
+results/episodes/
+results/probes/
+results/experiments/*/*/
+results/experiments/_registered/
+results/experiments/pg_*/
+results/experiments/ora_*/
+
+# The prompt-response cache: derived, only written under --cache (off in production),
+# and it holds full prompts and replies.
+results/.llm_cache/
+
+# Scratch space for the corpus build drivers.
+results/_work/
+
+# The source corpus is not distributed here; see datasets/source/README.md.
+datasets/source/*.json
+
+# macOS Finder droppings
+.DS_Store
+
+# Built site products
+site/

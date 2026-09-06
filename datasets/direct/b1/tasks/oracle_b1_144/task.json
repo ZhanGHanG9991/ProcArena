@@ -1,0 +1,87 @@
+{
+  "task_id": "oracle_b1_144",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Apply the attached change request to the current procedure. current_procedure.sql has the current version; change_request.md is the change to make. Keep the procedure name sp and its exact argument list: sp(arg1 IN BINARY_FLOAT, arg2 IN BINARY_FLOAT, arg3 IN VARCHAR2, arg4 IN NUMBER, arg5 IN VARCHAR2). The first argument is the divergence value, the second is the sequence length, the third is the accession number, the fourth is the enrollment, and the fifth is the primary conference. Preserve all existing behavior the change request does not explicitly alter, and follow any ordering it requires where that ordering affects the final data. Return only the complete revised stored procedure, nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure"
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request"
+    }
+  ],
+  "db_context": {
+    "database": "protein_institute",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Institution , columns = [ Institution_id ( VARCHAR2 | primary key | values : 0 , 1 ) , Institution ( VARCHAR2 | values : Ave Maria University , Dakota State University ) , Location ( VARCHAR2 | values : Ave Maria, Florida , Madison, South Dakota ) , Founded ( NUMBER | values : 1998 , 1881 ) , Type ( VARCHAR2 | values : Private , Public ) , Enrollment ( NUMBER | values : 1200 , 3102 ) , Team ( VARCHAR2 | values : Gyrenes , Trojans ) , Primary_Conference ( VARCHAR2 | values : The Sun , none ) , building_id ( VARCHAR2 | values : 1 ) ]\ntable building , columns = [ building_id ( VARCHAR2 | primary key | values : 0 , 1 ) , Name ( VARCHAR2 | values : Citizens Bank Building , Tampa City Hall ) , Street_address ( VARCHAR2 | values : 701 North Franklin Street , 315 John F. Kennedy Boulevard ) , Years_as_tallest ( VARCHAR2 | values : 1913–1915 , 1915–1926 ) , Height_feet ( NUMBER | values : 145 , 160 ) , Floors ( NUMBER | values : 12 , 10 ) ]\ntable protein , columns = [ common_name ( VARCHAR2 | primary key | values : Tropical Clawed Frog , body louse ) , protein_name ( VARCHAR2 | values : uncharacterized protein C20orf117-like , uncharacterized protein LOC578090 ) , divergence_from_human_lineage ( NUMBER | values : 371.2 , 742.9 ) , accession_number ( VARCHAR2 | values : XP_002942331.1 , XP_783370.2 ) , sequence_length ( NUMBER | values : 1584 , 1587 ) , sequence_identity_to_human_protein ( VARCHAR2 | values : 39% , 47% ) , Institution_id ( VARCHAR2 | values : 1 , 3 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_divergence_from_human_lineage IN BINARY_FLOAT,\n    para_sequence_length               IN BINARY_FLOAT,\n    para_accession_number              IN VARCHAR2,\n    para_Enrollment                    IN NUMBER,\n    para_Primary_Conference            IN VARCHAR2\n) IS\n    tmp_int NUMBER(10);\n    tmp_txt VARCHAR2(4000);\n    v_cnt   NUMBER;\n    v_conf  VARCHAR2(4000);\n    v_distinct_conferences NUMBER;\n    v_longest_common_name VARCHAR2(4000);\n    CURSOR cur_inst IS\n        SELECT \"Primary_Conference\"\n        FROM \"Institution\"\n        ORDER BY \"Institution_id\";\n    CURSOR cur_longest_protein IS\n        SELECT \"common_name\"\n        FROM \"protein\"\n        ORDER BY \"sequence_length\" DESC, \"common_name\" ASC\n        FETCH FIRST 1 ROW ONLY;\nBEGIN\n    IF ABS(para_divergence_from_human_lineage\n           - TRUNC(para_divergence_from_human_lineage)) = 0.5\n    THEN\n        IF MOD(ABS(TRUNC(para_divergence_from_human_lineage)), 2) = 0 THEN\n            tmp_int := TRUNC(para_divergence_from_human_lineage);\n        ELSE\n            tmp_int := TRUNC(para_divergence_from_human_lineage)\n                       + SIGN(para_divergence_from_human_lineage);\n        END IF;\n    ELSE\n        tmp_int := ROUND(para_divergence_from_human_lineage);\n    END IF;\n\n    IF tmp_int > 0 THEN\n        UPDATE \"protein\"\n        SET \"divergence_from_human_lineage\" =\n            \"divergence_from_human_lineage\" * tmp_int\n        WHERE \"divergence_from_human_lineage\" > 0;\n    END IF;\n\n    IF para_sequence_length < 5 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" < para_Enrollment;\n\n        tmp_txt := 'range1';\n    ELSIF para_sequence_length < 15 THEN\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = para_Primary_Conference\n        WHERE \"Enrollment\" = para_Enrollment;\n\n        tmp_txt := 'range2';\n    ELSIF para_sequence_length < 25 THEN\n        INSERT INTO \"Institution\" (\n            \"Enrollment\",\n            \"Primary_Conference\"\n        ) VALUES (\n            para_Enrollment,\n            para_Primary_Conference\n        );\n\n        tmp_txt := 'range3';\n    ELSIF para_sequence_length < 35 THEN\n        OPEN cur_inst;\n        FETCH cur_inst INTO tmp_txt;\n\n        LOOP\n            FETCH cur_inst INTO v_conf;\n            EXIT WHEN cur_inst%NOTFOUND;\n\n            IF tmp_txt IS NULL THEN\n                tmp_txt := v_conf;\n            ELSE\n                tmp_txt := tmp_txt || ',' || v_conf;\n            END IF;\n        END LOOP;\n\n        CLOSE cur_inst;\n\n        UPDATE \"protein\"\n        SET \"accession_number\" =\n            \"accession_number\" || tmp_txt;\n\n        SELECT COUNT(DISTINCT \"Primary_Conference\")\n        INTO v_distinct_conferences\n        FROM \"Institution\";\n\n        UPDATE \"protein\"\n        SET \"accession_number\" =\n            \"accession_number\" || '(' || TO_CHAR(v_distinct_conferences) || ')';\n\n        tmp_txt := 'range4';\n    ELSE\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" > 0;\n\n        tmp_txt := 'reset';\n    END IF;\n\n    IF para_accession_number LIKE 'A%' THEN\n        UPDATE \"protein\"\n        SET \"accession_number\" = tmp_txt || para_accession_number\n        WHERE \"divergence_from_human_lineage\" =\n              para_divergence_from_human_lineage;\n    ELSE\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = 'fallback'\n        WHERE \"Enrollment\" = para_Enrollment;\n    END IF;\n\n    SELECT COUNT(*)\n    INTO v_cnt\n    FROM \"protein\"\n    WHERE \"divergence_from_human_lineage\" =\n          para_divergence_from_human_lineage;\n\n    IF v_cnt > 0 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" = para_divergence_from_human_lineage;\n    END IF;\n\n    IF tmp_txt = 'reset' THEN\n        OPEN cur_longest_protein;\n        FETCH cur_longest_protein INTO v_longest_common_name;\n        CLOSE cur_longest_protein;\n\n        DELETE FROM \"protein\"\n        WHERE \"common_name\" = v_longest_common_name;\n    END IF;\n\n    IF tmp_txt = 'range4' THEN\n        UPDATE \"building\"\n        SET \"Floors\" = \"Floors\" + (\n            SELECT COUNT(*)\n            FROM \"protein\"\n            WHERE \"sequence_length\" > 1000\n        )\n        WHERE \"Height_feet\" > (\n            SELECT AVG(\"Height_feet\")\n            FROM \"building\"\n        );\n\n        FOR rec_building_load IN (\n            SELECT i.\"building_id\" AS building_id,\n                   COUNT(*) AS protein_count\n            FROM \"protein\" p\n            JOIN \"Institution\" i\n              ON i.\"Institution_id\" = p.\"Institution_id\"\n            WHERE p.\"sequence_length\" > 1000\n              AND i.\"building_id\" IS NOT NULL\n            GROUP BY i.\"building_id\"\n            ORDER BY i.\"building_id\"\n        ) LOOP\n            UPDATE \"building\"\n            SET \"Floors\" = \"Floors\" + rec_building_load.protein_count\n            WHERE \"building_id\" = rec_building_load.building_id;\n        END LOOP;\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(2.5, 0, 'A123', 2000, 'X')",
+    "CALL sp(0.5, 5, 'B100', 3102, 'Sun Belt')",
+    "CALL sp(0.5, 25, 'B200', 9999, 'Y')",
+    "CALL sp(0.5, 10, 'A300', 3102, NULL)",
+    "CALL sp(-1.5, 30, 'A400', NULL, 'Z')",
+    "CALL sp(0.5, 30, NULL, 100, 'Q')",
+    "CALL sp(NULL, 4, 'A500', 5000, 'W')",
+    "CALL sp(4.5, NULL, 'B600', 100, 'R')"
+  ],
+  "single_turn": {
+    "recipe": "b1",
+    "base_run": "o1-base-b1",
+    "base_task": "oracle_b1_144",
+    "identity": {
+      "check": "anchor_runs",
+      "passed": true,
+      "anchor": "plsql",
+      "steps": 6
+    },
+    "hidden": {
+      "anchor": "CREATE OR REPLACE PROCEDURE sp(\n    para_divergence_from_human_lineage IN BINARY_FLOAT,\n    para_sequence_length               IN BINARY_FLOAT,\n    para_accession_number              IN VARCHAR2,\n    para_Enrollment                    IN NUMBER,\n    para_Primary_Conference            IN VARCHAR2\n) IS\n    tmp_int NUMBER(10);\n    tmp_txt VARCHAR2(4000);\n    v_cnt   NUMBER;\nBEGIN\n    IF ABS(para_divergence_from_human_lineage\n           - TRUNC(para_divergence_from_human_lineage)) = 0.5\n    THEN\n        IF MOD(ABS(TRUNC(para_divergence_from_human_lineage)), 2) = 0 THEN\n            tmp_int := TRUNC(para_divergence_from_human_lineage);\n        ELSE\n            tmp_int := TRUNC(para_divergence_from_human_lineage)\n                       + SIGN(para_divergence_from_human_lineage);\n        END IF;\n    ELSE\n        tmp_int := ROUND(para_divergence_from_human_lineage);\n    END IF;\n\n    IF tmp_int > 0 THEN\n        UPDATE \"protein\"\n        SET \"divergence_from_human_lineage\" =\n            \"divergence_from_human_lineage\" * tmp_int\n        WHERE \"divergence_from_human_lineage\" > 0;\n    END IF;\n\n    IF para_sequence_length < 5 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" < para_Enrollment;\n\n        tmp_txt := 'range1';\n    ELSIF para_sequence_length < 15 THEN\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = para_Primary_Conference\n        WHERE \"Enrollment\" = para_Enrollment;\n\n        tmp_txt := 'range2';\n    ELSIF para_sequence_length < 25 THEN\n        INSERT INTO \"Institution\" (\n            \"Enrollment\",\n            \"Primary_Conference\"\n        ) VALUES (\n            para_Enrollment,\n            para_Primary_Conference\n        );\n\n        tmp_txt := 'range3';\n    ELSIF para_sequence_length < 35 THEN\n        UPDATE \"protein\"\n        SET \"accession_number\" =\n            \"accession_number\" ||\n            (\n                SELECT \"Primary_Conference\"\n                FROM \"Institution\"\n                FETCH FIRST 1 ROW ONLY\n            );\n\n        tmp_txt := 'range4';\n    ELSE\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" > 0;\n\n        tmp_txt := 'reset';\n    END IF;\n\n    IF para_accession_number LIKE 'A%' THEN\n        UPDATE \"protein\"\n        SET \"accession_number\" = tmp_txt || para_accession_number\n        WHERE \"divergence_from_human_lineage\" =\n              para_divergence_from_human_lineage;\n    ELSE\n        UPDATE \"Institution\"\n        SET \"Primary_Conference\" = 'fallback'\n        WHERE \"Enrollment\" = para_Enrollment;\n    END IF;\n\n    SELECT COUNT(*)\n    INTO v_cnt\n    FROM \"protein\"\n    WHERE \"divergence_from_human_lineage\" =\n          para_divergence_from_human_lineage;\n\n    IF v_cnt > 0 THEN\n        DELETE FROM \"Institution\"\n        WHERE \"Enrollment\" = para_divergence_from_human_lineage;\n    END IF;\nEND sp;",
+      "steps": [
+        "1. In the para_sequence_length < 35 branch, obtain the Primary_Conference value to concatenate from the Institution row with the lowest Institution_id, ordered ascending by Institution_id, using an explicit cursor instead of an unordered FETCH FIRST subquery.",
+        "2. Within the ELSIF para_sequence_length < 35 branch, keep the original first fetch from cur_inst, then continue looping through the remaining Institution rows ordered by Institution_id; each additional Primary_Conference value is appended to tmp_txt with a comma separator, so the subsequent protein.accession_number update receives every Primary_Conference value rather than only the first. tmp_txt is still set to 'range4' afterward.",
+        "3. In the 25 <= para_sequence_length < 35 branch (the range4 branch), after the existing append of the comma-separated Primary_Conference list to protein.accession_number, update every protein row once more to append a left parenthesis, the count of distinct Primary_Conference values currently present in Institution, and a right parenthesis to accession_number.",
+        "4. After the existing final `v_cnt` block, if the preceding `para_sequence_length` branch took its `reset` path (so `tmp_txt = 'reset'`), delete the protein row with the greatest `sequence_length`. Ties are resolved by choosing the row with the smallest `common_name` in Oracle's default string ordering; use a static cursor with `ORDER BY sequence_length DESC, common_name ASC` and `FETCH FIRST 1 ROW ONLY`, then delete by the fetched `common_name`.",
+        "5. After all existing statements, whenever tmp_txt = 'range4', add to Floors of every building row whose Height_feet is greater than the average Height_feet over all building rows the current number of protein rows whose sequence_length > 1000.",
+        "6. At the very end, when tmp_txt = 'range4', after the existing update to buildings whose Height_feet is above average, also add to each building's Floors the number of protein rows with sequence_length > 1000 whose Institution_id matches an Institution row with that building_id; institutions with a null building_id contribute nothing. The rows are grouped by building_id, so each building is adjusted once, and the group list is ordered by building_id for determinism."
+      ]
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T4"
+    },
+    "prompt_chars": {
+      "wellrounded": 6167,
+      "singleturn": 710
+    },
+    "material_chars": {
+      "current_procedure.sql": 2797,
+      "change_request.md": 2595
+    },
+    "leakage": {
+      "gated": 13,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "change_request.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "change_request.md",
+    "level": 1,
+    "passes": 1
+  }
+}

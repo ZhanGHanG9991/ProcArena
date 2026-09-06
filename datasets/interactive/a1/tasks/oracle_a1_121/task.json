@@ -1,0 +1,399 @@
+{
+  "task_id": "oracle_a1_121",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create an Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER). All three are input numbers. The first argument is a bottle_records score to match or insert; the second is a case count; the third is the appellation-record-number cutoff.\n\nBottle records and appellation records may be affected; do not commit or roll back.\n\nFirst, count bottle records whose score equals the first argument. If that count is greater than zero, set each such record's case count to the second argument multiplied by a fixed factor, and do no insertion. If it is zero, try to insert a bottle record with score equal to the first argument and case count equal to the second argument, setting no other fields. If that insertion fails for any reason, compute a bottle record number as the current maximum bottle record number plus 1, or 1 if there are no bottle records, and insert a bottle record with that number, the score, and the case count. If the first insertion succeeded, do not do this second insertion.\n\nThen process every appellation record whose number is strictly less than the third argument, in ascending number order. For each such record: first, for every bottle record whose appellation and state match this appellation record's appellation and state, increase that bottle record's case count by 1 (applying Oracle NVL null substitution to the case count). Then, among appellation records with the same county and state as this record and with number greater than or equal to the third argument, pick the one with the smallest number; use its appellation as a replacement. If that replacement exists, for every bottle record whose appellation and state match this record's appellation and state, change that bottle record's appellation to the replacement appellation. If no such replacement exists, do nothing. (The per-row order matters: the case-increment happens before any replacement, and later appellation records are processed after earlier replacements have changed bottle appellations.)\n\nAfter all such records have been processed, the final state must satisfy: no appellation record with number strictly less than the third argument remains; and no bottle record remains whose appellation and state occur among appellation records with number strictly less than the third argument unless that appellation and state also occur among appellation records with number greater than or equal to the third argument.\n\nDeliberately handle only the first insertion's exception and a no-row-found result from the replacement lookup; let any other exception propagate. Do not catch anything else. Return the complete stored procedure and nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does applying Oracle NVL null substitution mean?",
+      "aliases": [
+        "Oracle NVL null substitution",
+        "What is Oracle NVL null substitution?",
+        "How does Oracle NVL treat a NULL value?",
+        "What do you mean by NVL null substitution?"
+      ],
+      "answer": "In Oracle, NVL(case_count, 0) substitutes 0 for a NULL case count, so incrementing it by 1 makes it 1; without that substitution, arithmetic with NULL yields NULL.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Then process every appellation record whose number is strictly less th",
+        "stage": "commonsense",
+        "span": [
+          1024,
+          2013
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then process every appellation record whose number is strictly less than the third argument, in ascending number order. For each such record: first, for every bottle record whose appellation and state match this appellation record's appellation and state, increase that bottle record's case count by 1 (treat a null case count as 0, so it becomes 1). Then, among appellation records with the same county and state as this record and with number greater than or equal to the third argument, pick the one with the smallest number; use its appellation as a replacement. If that replacement exists, for every bottle record whose appellation and state match this record's appellation and state, change that bottle record's appellation to the replacement appellation. If no such replacement exists, do nothing. (The per-row order matters: the case-increment happens before any replacement, and later appellation records are processed after earlier replacements have changed bottle appellations.)",
+        "unit": "requirement:3",
+        "concept": "Oracle NVL null substitution"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which bottle records must be deleted to satisfy this final-state rule?",
+      "aliases": [
+        "Which bottles are removed in the final cleanup?",
+        "Which bottle records are orphaned by deleting the low-numbered appellation records?",
+        "How is the cutoff cleanup enforced exactly?"
+      ],
+      "answer": "Delete every bottle record whose appellation and state appear in at least one appellation record with number strictly less than the third argument and appear in no appellation record with number greater than or equal to the third argument. Then delete all appellation records with number strictly less than the third argument.",
+      "anchor": {
+        "file": "prompt",
+        "section": "After all such records have been processed, delete every bottle record",
+        "stage": "reasoning",
+        "span": [
+          2025,
+          2399
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After all such records have been processed, delete every bottle record whose appellation and state appear in at least one appellation record with number strictly less than the third argument and appear in no appellation record with number greater than or equal to the third argument. Finally, delete all appellation records with number strictly less than the third argument.",
+        "unit": "requirement:4",
+        "invariant": "After the cleanup, no appellation record with number strictly less than the third argument remains, and no bottle record remains whose appellation and state occur among appellation records with number strictly less than the third argument unless that appellation and state also occur among appellation records with number greater than or equal to the third argument."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What restriction on affected record types was omitted?",
+      "aliases": [
+        "Which record types are permitted to be affected?",
+        "May records other than bottle records and appellation records be affected?",
+        "Are only bottle records and appellation records allowed to be affected?"
+      ],
+      "answer": "Only bottle records and appellation records may be affected.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only bottle records and appellation records may be affected; do not co",
+        "stage": "mask",
+        "span": [
+          286,
+          374
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only bottle records and appellation records may be affected; do not commit or roll back.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "By what fixed factor is the second argument multiplied when updating existing bottle records?",
+      "aliases": [
+        "What is the multiplier used to update the case count?",
+        "How is the new case count computed from the second argument?",
+        "What factor is applied to arg2 in the update branch?"
+      ],
+      "answer": "The second argument is multiplied by 2.",
+      "anchor": {
+        "file": "prompt",
+        "section": "First, count bottle records whose score equals the first argument. If ",
+        "stage": "mask",
+        "span": [
+          376,
+          1022
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "First, count bottle records whose score equals the first argument. If that count is greater than zero, set each such record's case count to the second argument times 2, and do no insertion. If it is zero, try to insert a bottle record with score equal to the first argument and case count equal to the second argument, setting no other fields. If that insertion fails for any reason, compute a bottle record number as the current maximum bottle record number plus 1, or 1 if there are no bottle records, and insert a bottle record with that number, the score, and the case count. If the first insertion succeeded, do not do this second insertion.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "What does `bottle_records` refer to?",
+      "aliases": [
+        "bottle_records",
+        "Is `bottle_records` an alias for the `wine` table?",
+        "Which real table is meant by `bottle_records`?",
+        "Does `bottle_records` mean the `wine` table?"
+      ],
+      "answer": "No object named `bottle_records` exists in the schema; the intended table is `wine`, whose rows represent the bottle records.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          175,
+          179
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "wine",
+        "unit": "ref:wine",
+        "fake": "bottle_records",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named bottle_records; the real object is wine",
+          "value": "wine"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to bottle_records",
+          "value": "bottle_records"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Matching score count decides update vs insert",
+      "text": "If at least one bottle record has Score equal to the first argument, update those records' Cases to the second argument times two and take no insertion action. If the count is zero, go to the insertion path.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_count FROM \"wine\" WHERE \"Score\" = para_Score; IF v_count > 0 THEN UPDATE \"wine\" SET \"Cases\" = para_Cases * 2 WHERE \"Score\" = para_Score;",
+        "span": [
+          355,
+          514
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Initial insert sets only score and case count",
+      "text": "When no bottle record has the first score, attempt to add a bottle record with Score equal to the first argument and Cases equal to the second argument; all other fields remain unset.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE BEGIN INSERT INTO \"wine\" (\"Score\", \"Cases\") VALUES (para_Score, para_Cases);",
+        "span": [
+          515,
+          596
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Fallback insert with generated bottle number on failure",
+      "text": "If the initial insert of score and case count raises any exception, determine the next bottle record number as one greater than the current maximum bottle record number, or 1 if none exists, and insert a bottle record with that number, the score, and the case count. Do not perform this fallback when the initial insert succeeded.",
+      "covers": [],
+      "anchor": {
+        "statement": "EXCEPTION WHEN OTHERS THEN SELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\"; INSERT INTO \"wine\" (\"No\", \"Score\", \"Cases\") VALUES (v_new_no, para_Score, para_Cases); END;",
+        "span": [
+          597,
+          771
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Appellations processed are below cutoff, in ascending number order",
+      "text": "The procedure acts only on appellation records with No strictly less than the third argument, and it processes them in ascending No order.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur IS SELECT \"Appelation\", \"County\", \"State\" FROM \"appellations\" WHERE \"No\" < para_No ORDER BY \"No\";",
+        "span": [
+          240,
+          348
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Matching bottle case counts increase by one",
+      "text": "For each processed appellation, add one to Cases of every bottle record whose Appelation and State match it; treat a null Cases as zero so it becomes one.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"wine\" SET \"Cases\" = NVL(\"Cases\", 0) + 1 WHERE \"Appelation\" = v_appelation AND \"State\" = v_state;",
+        "span": [
+          867,
+          971
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Replacement is the smallest-numbered appellation at or above cutoff",
+      "text": "For the same appellation, find the appellation record with the same County and State and with No greater than or equal to the third argument that has the smallest No; use its Appelation as the replacement.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT \"Appelation\" INTO v_replacement_appelation FROM ( SELECT \"Appelation\" FROM \"appellations\" WHERE \"County\" = v_county AND \"State\" = v_state AND \"No\" >= para_No ORDER BY \"No\" ) WHERE ROWNUM = 1;",
+        "span": [
+          978,
+          1176
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Replacement is applied only when one exists",
+      "text": "When a replacement exists, change the Appelation of every bottle record whose Appelation and State match the processed appellation to that replacement. When no replacement exists, make no change for this appellation.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"wine\" SET \"Appelation\" = v_replacement_appelation WHERE \"Appelation\" = v_appelation AND \"State\" = v_state; EXCEPTION WHEN NO_DATA_FOUND THEN NULL; END;",
+        "span": [
+          1177,
+          1336
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Sequential processing preserves replacement effects",
+      "text": "Process the appellations one at a time in the ascending order already specified; for each, do the case increment before the replacement change, so replacements from earlier rows are already in effect when later rows are processed.",
+      "covers": [],
+      "anchor": {
+        "statement": "OPEN cur; LOOP FETCH cur INTO v_appelation, v_county, v_state; EXIT WHEN cur%NOTFOUND;",
+        "span": [
+          780,
+          866
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete bottle records left without an eligible appellation",
+      "text": "After all appellations below the cutoff have been processed, delete every bottle record whose Appelation and State appear in at least one appellation below the cutoff and in no appellation at or above the cutoff.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"wine\" w WHERE EXISTS ( SELECT 1 FROM \"appellations\" d WHERE d.\"No\" < para_No AND d.\"Appelation\" = w.\"Appelation\" AND d.\"State\" = w.\"State\" ) AND NOT EXISTS ( SELECT 1 FROM \"appellations\" ",
+        "span": [
+          1358,
+          1648
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Delete processed appellation records last",
+      "text": "Finally, delete all appellation records with No less than the third argument.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"appellations\" WHERE \"No\" < para_No;",
+        "span": [
+          1649,
+          1697
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Only the two specified exception conditions are handled",
+      "text": "Catch only the failure of the initial insert and the no-data-found outcome from the replacement lookup. Let any other exception propagate; do not catch anything else.",
+      "covers": [],
+      "anchor": {
+        "statement": "EXCEPTION WHEN OTHERS THEN SELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\"; INSERT INTO \"wine\" (\"No\", \"Score\", \"Cases\") VALUES (v_new_no, para_Score, para_Cases); END;\nEXCEPTION WHEN NO_DATA_FO"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "wine_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable appellations , columns = [ No ( NUMBER | primary key | values : 14 , 10 ) , Appelation ( VARCHAR2 | values : Bennett Valley , Contra Costa County ) , County ( VARCHAR2 | values : Napa , San Luis Obispo ) , State ( VARCHAR2 | values : California , California ) , Area ( VARCHAR2 | values : Central Coast , North Coast ) , isAVA ( VARCHAR2 | values : Yes , Yes ) ]\ntable grapes , columns = [ ID ( NUMBER | primary key | values : 17 , 9 ) , Grape ( VARCHAR2 | values : Roussanne , Merlot ) , Color ( VARCHAR2 | values : Red , White ) ]\ntable wine , columns = [ No ( NUMBER | primary key | values : 95 , 85 ) , Grape ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Winery ( VARCHAR2 | values : Sebastiani , Sequana ) , Appelation ( VARCHAR2 | values : Sta. Rita Hills , Sonoma Coast ) , State ( VARCHAR2 | values : California , California ) , Name ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Year ( NUMBER | values : 2007 , 2007 ) , Price ( NUMBER | values : 40 , 45 ) , Score ( NUMBER | values : 88 , 88 ) , Cases ( NUMBER | values : 4651 , 358 ) , Drink ( VARCHAR2 | values : now , now ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Score NUMBER, para_Cases NUMBER, para_No NUMBER) IS v_count NUMBER; v_new_no NUMBER; v_appelation VARCHAR2(4000); v_state VARCHAR2(4000); v_county VARCHAR2(4000); v_replacement_appelation VARCHAR2(4000); CURSOR cur IS SELECT \"Appelation\", \"County\", \"State\" FROM \"appellations\" WHERE \"No\" < para_No ORDER BY \"No\"; BEGIN SELECT COUNT(*) INTO v_count FROM \"wine\" WHERE \"Score\" = para_Score; IF v_count > 0 THEN UPDATE \"wine\" SET \"Cases\" = para_Cases * 2 WHERE \"Score\" = para_Score; ELSE BEGIN INSERT INTO \"wine\" (\"Score\", \"Cases\") VALUES (para_Score, para_Cases); EXCEPTION WHEN OTHERS THEN SELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\"; INSERT INTO \"wine\" (\"No\", \"Score\", \"Cases\") VALUES (v_new_no, para_Score, para_Cases); END; END IF; OPEN cur; LOOP FETCH cur INTO v_appelation, v_county, v_state; EXIT WHEN cur%NOTFOUND; UPDATE \"wine\" SET \"Cases\" = NVL(\"Cases\", 0) + 1 WHERE \"Appelation\" = v_appelation AND \"State\" = v_state; BEGIN SELECT \"Appelation\" INTO v_replacement_appelation FROM ( SELECT \"Appelation\" FROM \"appellations\" WHERE \"County\" = v_county AND \"State\" = v_state AND \"No\" >= para_No ORDER BY \"No\" ) WHERE ROWNUM = 1; UPDATE \"wine\" SET \"Appelation\" = v_replacement_appelation WHERE \"Appelation\" = v_appelation AND \"State\" = v_state; EXCEPTION WHEN NO_DATA_FOUND THEN NULL; END; END LOOP; CLOSE cur; DELETE FROM \"wine\" w WHERE EXISTS ( SELECT 1 FROM \"appellations\" d WHERE d.\"No\" < para_No AND d.\"Appelation\" = w.\"Appelation\" AND d.\"State\" = w.\"State\" ) AND NOT EXISTS ( SELECT 1 FROM \"appellations\" r WHERE r.\"No\" >= para_No AND r.\"Appelation\" = w.\"Appelation\" AND r.\"State\" = w.\"State\" ); DELETE FROM \"appellations\" WHERE \"No\" < para_No; END;",
+  "calls": [
+    "CALL sp(88, 10, 11);",
+    "CALL sp(90, 5, 10);",
+    "CALL sp(NULL, 20, 15);",
+    "CALL sp(0, 0, 0);",
+    "CALL sp(88, NULL, 10);",
+    "CALL sp(90, 7, NULL);",
+    "CALL sp(88, 2, 11);",
+    "CALL sp(88, 3, 14);"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-ora-a1",
+    "single_task": "oracle_a1_121",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 2620,
+      "multiturn": 2703
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 1,
+      "wanted": 11,
+      "dropped": 0,
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "task_id": "oracle_b3_123",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create an Oracle PL/SQL stored procedure named sp. It must accept exactly five parameters, in this order: para_Score NUMBER, para_Price NUMBER, para_Year NUMBER, para_No NUMBER, para_Appelation VARCHAR2. The procedure has no explicit exception handler; any Oracle error is left to propagate to the caller. It performs no commit and no rollback.\n\nUse a local variable to hold a computed next wine number and a local total-cases variable initialized to zero.\n\nFirst, compute the next value for the wine.No column. Look at all existing wine.No values. If there are any, take the current maximum and add 1; if there are no rows, use 1. Store this value.\n\nInsert a new row into the wine table. Set that row's No column to the computed next value and its Score column to para_Score. Do not set any other columns of the new wine row; they keep their default or null values.\n\nAfter the insertion, open a row-locking cursor over every row in the wine table. Process each wine row in turn. For the current row, set its Price column to para_Price multiplied by its Score column. Also add that row's Cases column to the running total; if Cases is NULL, count it as 0. Include the newly inserted row in this processing. When all wine rows have been processed, close this cursor.\n\nNext, branch on para_Year. If para_Year is strictly greater than 100, open a row-locking cursor over every row of the appellations table whose No column is strictly less than para_No. For each such row, delete that row from appellations. Rows with No equal to para_No or greater are not deleted. If there are no matching rows, nothing is deleted. Close this cursor when done. If para_Year is not strictly greater than 100 (that is, para_Year is less than or equal to 100), instead update every row currently in the appellations table by setting its Appelation column to para_Appelation. In this branch no rows of appellations are deleted.\n\nAfter whichever of those two actions was performed, check the running total of wine Cases values. If that total is strictly greater than para_No, update every row then remaining in the appellations table by setting its Area column to the literal value 'High'. If the total is not strictly greater than para_No, do not make this Area update. If appellations has no remaining rows after the previous branch, the Area update affects no rows.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What was the exact CALL statement?",
+      "aliases": [
+        "What call was run against the fresh database?",
+        "Which procedure call was issued first?",
+        "What SQL was executed before the tables were wrong?"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(90, 2, 2008, 15, 'Fiddletown')\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          284
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(90, 2, 2008, 15, 'Fiddletown')\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What was the full server diagnostic behind [42000]?",
+      "aliases": [
+        "What exact errors were in error.txt?",
+        "Which PL/SQL compilation errors were reported?",
+        "What did the server diagnostic originally say?"
+      ],
+      "answer": "line 3:58 PLS-00112: end-of-line in quoted identifier; line 3:60 PL/SQL: ORA-01740: missing double quote in identifier; line 3:23 PL/SQL: SQL Statement ignored; line 9:21 PL/SQL: ORA-00907: missing right parenthesis; line 9:1 PL/SQL: SQL Statement ignored; line 9:22 PLS-00103: Encountered the symbol \"0\" when expecting one of the following:\n\n   ( begin case declare end exception exit for goto if loop mod\n   null pragma raise return select update while with\n   <an identifier> <a double-quoted delimited-identifier>\n   <a bind variable> << continue close current delete fetch lock\n   insert open rollback savepoint set sql execute commit forall\n   merge standard pipe purge json_object",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          688
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "line 3:58 PLS-00112: end-of-line in quoted identifier; line 3:60 PL/SQL: ORA-01740: missing double quote in identifier; line 3:23 PL/SQL: SQL Statement ignored; line 9:21 PL/SQL: ORA-00907: missing right parenthesis; line 9:1 PL/SQL: SQL Statement ignored; line 9:22 PLS-00103: Encountered the symbol \"0\" when expecting one of the following:\n\n   ( begin case declare end exception exit for goto if loop mod\n   null pragma raise return select update while with\n   <an identifier> <a double-quoted delimited-identifier>\n   <a bind variable> << continue close current delete fetch lock\n   insert open rollback savepoint set sql execute commit forall\n   merge standard pipe purge json_object\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "which table is actually affected: wine or vintages?",
+      "aliases": [
+        "Is it wine or vintages that is left corrupted?",
+        "Does the procedure leave wine or vintages in a bad state?"
+      ],
+      "answer": "The body statement is right: the tables that do not hold what they should are appellations and wine. The value really is wine; vintages is not used by the procedure.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the closing line of the report",
+        "stage": "contradiction",
+        "span": [
+          229,
+          229
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "So the tables left in a bad state are appellations and vintages.",
+        "unit": "fact:the affected tables",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "observed_behaviour.md: the affected tables",
+          "text": "After that call the following table(s) do not hold what they should:",
+          "value": "wine"
+        },
+        {
+          "where": "observed_behaviour.md: the closing line of the report",
+          "text": "So the tables left in a bad state are appellations and vintages.",
+          "value": "vintages"
+        }
+      ],
+      "truthful_side": "observed_behaviour.md: the affected tables",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Next wine number from existing maximum",
+      "text": "Determine the next value for wine.No by looking at all existing wine.No values. If any exist, use the current maximum plus one; if no rows exist, use 1. Store this value for the insertion.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\";",
+        "span": [
+          373,
+          428
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Insert wine row with computed No and supplied Score",
+      "text": "Insert a new row into wine. Set its No column to the computed next wine number and its Score column to para_Score. Leave all other wine columns unset so they keep their defaults or nulls.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"wine\" (\"No\", \"Score\") VALUES (v_new_no, para_Score);",
+        "span": [
+          429,
+          494
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Row-locking cursor over every wine row",
+      "text": "Open a row-locking cursor that selects every row in wine after the new row has been inserted, so the newly inserted row is included.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor1 IS SELECT * FROM \"wine\" FOR UPDATE;\nOPEN ref_cursor1;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Price becomes para_Price times Score",
+      "text": "For every wine row encountered while processing the cursor, set its Price column to para_Price multiplied by that row's Score column. This includes the newly inserted row.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"wine\" SET \"Price\" = para_Price * rec1.\"Score\" WHERE CURRENT OF ref_cursor1;",
+        "span": [
+          579,
+          662
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Running total of wine Cases, nulls as zero",
+      "text": "Maintain a running total initialized to zero. For each wine row processed, add that row's Cases value to the running total; if Cases is null, add zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_total_cases NUMBER := 0;\nv_total_cases := v_total_cases + NVL(rec1.\"Cases\", 0);"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Close wine cursor after all rows processed",
+      "text": "After the last wine row has been processed, close the row-locking cursor over wine before proceeding to the next step.",
+      "covers": [],
+      "anchor": {
+        "statement": "CLOSE ref_cursor1;",
+        "span": [
+          728,
+          746
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Branch on para_Year relative to 100",
+      "text": "Use para_Year to choose which appellations action to take: values strictly greater than 100 take one path, values 100 or less take the other.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Year > 100 THEN",
+        "span": [
+          747,
+          770
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Delete appellations rows with No below para_No",
+      "text": "If para_Year is greater than 100, open a row-locking cursor over appellations rows whose No column is strictly less than para_No and delete each selected row. Rows with No equal to para_No or greater are left untouched; no matching rows means nothing is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor2 IS SELECT * FROM \"appellations\" WHERE \"No\" < para_No FOR UPDATE;\nDELETE FROM \"appellations\" WHERE CURRENT OF ref_cursor2;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Otherwise set Appelation on every appellations row",
+      "text": "If para_Year is not greater than 100, update every row currently in appellations, setting its Appelation column to para_Appelation. No appellations rows are deleted in this branch.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE\nUPDATE \"appellations\" SET \"Appelation\" = para_Appelation;",
+        "span": [
+          941,
+          1003
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Area update depends on running total versus para_No",
+      "text": "After the para_Year branch, compare the running total of wine Cases (nulls counted as zero) with para_No. If the total is strictly greater than para_No, perform the Area update; otherwise do not update Area.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_total_cases > para_No THEN",
+        "span": [
+          1012,
+          1043
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Set Area on remaining appellations rows",
+      "text": "When the running total is greater than para_No, update every row then remaining in appellations by setting its Area column to the literal value 'High'. If no appellations rows remain after the deletion branch, the update affects no rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"appellations\" SET \"Area\" = '';"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "wine_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable appellations , columns = [ No ( NUMBER | primary key | values : 1 , 15 ) , Appelation ( VARCHAR2 | values : Contra Costa County , Fiddletown ) , County ( VARCHAR2 | values : Calaveras , Contra Costa ) , State ( VARCHAR2 | values : California , California ) , Area ( VARCHAR2 | values : North Coast , California ) , isAVA ( VARCHAR2 | values : Yes , Yes ) ]\ntable grapes , columns = [ ID ( NUMBER | primary key | values : 8 , 19 ) , Grape ( VARCHAR2 | values : Malbec , Cabernet Franc ) , Color ( VARCHAR2 | values : White , Red ) ]\ntable wine , columns = [ No ( NUMBER | primary key | values : 97 , 91 ) , Grape ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Winery ( VARCHAR2 | values : Robert Mondavi , Castle Rock ) , Appelation ( VARCHAR2 | values : Santa Barbara County , Sta. Rita Hills ) , State ( VARCHAR2 | values : California , California ) , Name ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Year ( NUMBER | values : 2008 , 2008 ) , Price ( NUMBER | values : 40 , 43 ) , Score ( NUMBER | values : 92 , 88 ) , Cases ( NUMBER | values : 36000 , 3527 ) , Drink ( VARCHAR2 | values : now , now ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Score NUMBER, para_Price NUMBER, para_Year NUMBER, para_No NUMBER, para_Appelation VARCHAR2) IS\nCURSOR ref_cursor1 IS SELECT * FROM \"wine\" FOR UPDATE;\nCURSOR ref_cursor2 IS SELECT * FROM \"appellations\" WHERE \"No\" < para_No FOR UPDATE;\nrec1 ref_cursor1%ROWTYPE;\nrec2 ref_cursor2%ROWTYPE;\nv_new_no NUMBER;\nv_total_cases NUMBER := 0;\nBEGIN\nSELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\";\nINSERT INTO \"wine\" (\"No\", \"Score\") VALUES (v_new_no, para_Score);\nOPEN ref_cursor1;\nLOOP\nFETCH ref_cursor1 INTO rec1;\nEXIT WHEN ref_cursor1%NOTFOUND;\nUPDATE \"wine\" SET \"Price\" = para_Price * rec1.\"Score\" WHERE CURRENT OF ref_cursor1;\nv_total_cases := v_total_cases + NVL(rec1.\"Cases\", 0);\nEND LOOP;\nCLOSE ref_cursor1;\nIF para_Year > 100 THEN\nOPEN ref_cursor2;\nLOOP\nFETCH ref_cursor2 INTO rec2;\nEXIT WHEN ref_cursor2%NOTFOUND;\nDELETE FROM \"appellations\" WHERE CURRENT OF ref_cursor2;\nEND LOOP;\nCLOSE ref_cursor2;\nELSE\nUPDATE \"appellations\" SET \"Appelation\" = para_Appelation;\nEND IF;\nIF v_total_cases > para_No THEN\nUPDATE \"appellations\" SET \"Area\" = 'High';\nEND IF;\nEND;",
+  "calls": [
+    "CALL sp(90, 2, 2008, 15, 'Fiddletown')",
+    "CALL sp(NULL, 5, 101, 1, 'Fiddletown')",
+    "CALL sp(60, 6, 2008, NULL, '')",
+    "CALL sp(0, 8, 2008, 1, 'Fiddletown')",
+    "CALL sp(30, NULL, NULL, NULL, NULL)"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-ora-b3",
+    "single_task": "oracle_b3_123",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 1009,
+      "error.txt": 7,
+      "observed_behaviour.md": 293
+    },
+    "prompt_chars": {
+      "singleturn": 2345,
+      "multiturn": 2345
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 0,
+      "wanted": 11,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

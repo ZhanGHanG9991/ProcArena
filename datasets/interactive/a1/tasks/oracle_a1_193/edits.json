@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 335,
+          "end": 840,
+          "original": "Use a numeric accumulator starting at 0 and a separate text variable declared but not initialized at declaration. All text comparisons are exact, case-sensitive VARCHAR2 equality. Rounding always means round to nearest integer, ties away from zero. Every effect below is evaluated against the current data at that moment and applies to every matching record; if none match, nothing changes. The effects must be done in this order because later effects use the accumulator and row set left by earlier ones.",
+          "replacement": "Use a numeric accumulator starting at 0 and a separate text variable declared but not initialized at declaration. All text comparisons use Oracle VARCHAR2 equality. Rounding uses Oracle ROUND semantics. Every effect below is evaluated against the current data at that moment and applies to every matching record; if none match, nothing changes. The effects must be done in this order because later effects use the accumulator and row set left by earlier ones.",
+          "result_start": 335,
+          "result_end": 794
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 841,
+          "end": 1176,
+          "original": "2. For club ranking records whose club identifier equals the third argument, add their gold medal count to the accumulator (0 if null). Then do the same for those same records' bronze medal count (0 if null). Then for player records whose club identifier equals the third argument, add their tries count to the accumulator (0 if null).",
+          "replacement": "2. For the club identified by the third argument, the accumulator's club-related increment is the total of the gold and bronze medal counts of its club ranking records and the tries counts of its player records, with null counts treated as zero.",
+          "result_start": 841,
+          "result_end": 1086
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 796,
+          "end": 840,
+          "original": "1. Set the accumulator to rounded(arg1 + 3).",
+          "replacement": "1. Set the accumulator to the Osterman opening.",
+          "result_start": 796,
+          "result_end": 843
+        },
+        {
+          "surface": "prompt",
+          "start": 2694,
+          "end": 2793,
+          "original": "17. Delete every competition record whose type equals the current text variable, which is complete.",
+          "replacement": "17. Run the Lundqvist sweep.",
+          "result_start": 2697,
+          "result_end": 2725
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1090,
+          "end": 1193,
+          "original": "3. Every competition record whose type equals the second argument gets its year set to the accumulator.",
+          "replacement": "3. Every competition record whose type equals the second argument has its year updated.",
+          "result_start": 1090,
+          "result_end": 1177
+        },
+        {
+          "surface": "prompt",
+          "start": 2566,
+          "end": 2696,
+          "original": "16. Every competition result record whose score equals the fourth argument gets its competition identifier set to the accumulator.",
+          "replacement": "16. Every competition result record whose score equals the fourth argument has its competition identifier updated.",
+          "result_start": 2550,
+          "result_end": 2664
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 2749,
+          "end": 2749,
+          "original": "",
+          "replacement": "\n\nStep 10 sets the accumulator to rounded(accumulator + 11).\n\n",
+          "result_start": 2749,
+          "result_end": 2811
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 992,
+          "end": 1193,
+          "original": "Owned share records gain the fourth argument, and the owner’s matching channel share becomes the total of those now-current share values; if that total is null or there are no non-null values, use `0`.",
+          "replacement": "Owned share records gain the fourth argument, and the owner’s matching channel share becomes the zero-defaulted PostgreSQL SUM of those now-current share values.",
+          "result_start": 992,
+          "result_end": 1153
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1154,
+          "end": 1415,
+          "original": "Finally, any broadcast for that programme with no matching share record for the same channel is marked with the branch status plus `_unshared`; this must be the last of these effects because it can replace the earlier time and doesn’t care who owns the channel.",
+          "replacement": "For that programme, missing same-channel share data gives a broadcast an owner-independent unshared time status that takes precedence over owner-based time.",
+          "result_start": 1154,
+          "result_end": 1310
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 645,
+          "end": 776,
+          "original": "If the third argument is absent, any channels rated exactly as the fourth argument are gone before the owner-based work is decided.",
+          "replacement": "If the third argument is absent, the Glazier pass happens before the owner-based work is decided.",
+          "result_start": 645,
+          "result_end": 742
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 382,
+          "end": 644,
+          "original": "At the hole, using the database as it stands after the branch just run, if the third argument is present, the programme currently numbered by the first argument must end up named as the branch status text, then exactly one `_` character, then the third argument.",
+          "replacement": "At the hole, using the database as it stands after the branch just run, if the third argument is present, the programme currently numbered by the first argument must end up named as the branch status text, then a separator, then the third argument.",
+          "result_start": 382,
+          "result_end": 630
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 1069,
+          "end": 1336,
+          "original": "-- TODO: finish the post-branch sync: handle the optional name cleanup for the current program or channel, push the branch status onto the owner’s broadcasts, roll broadcast share totals back to the owner’s channels, and flag broadcasts that do not have a share entry",
+          "replacement": "-- TODO: finish the post-branch sync: handle the optional name cleanup for the current program or channel, push the branch status onto the sponsor’s broadcasts, roll broadcast share totals back to the sponsor’s channels, and flag broadcasts that do not have a share entry",
+          "result_start": 1069,
+          "result_end": 1340
+        }
+      ]
+    }
+  ]
+}

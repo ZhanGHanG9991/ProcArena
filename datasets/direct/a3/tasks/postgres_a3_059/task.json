@@ -1,0 +1,65 @@
+{
+ "task_id": "postgres_a3_059",
+ "scenario": "a3",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please write the complete PostgreSQL PL/pgSQL stored procedure named sp with exactly this interface: sp(arg1 integer, arg2 integer, arg3 text, arg4 integer, arg5 text). The arguments are positional: arg1 is the years-worked value, arg2 is the journalist number / range selector, arg3 is the supplied person name, arg4 is the event number, and arg5 is the supplied venue. Only journalists, events, and news reports are in scope. The attached examples are worked cases to check against.\n\nApply the changes in the order described, since each step should see the results of the previous ones.\n\nStart by using arg1 as a multiplier for positive years worked: when arg1 is positive, multiply every positive years worked value by it.\n\nThen use arg2 to choose the event action and a remembered label. Below 5 deletes events with event number below arg4 and remembers 'range1'. Below 15 updates the event numbered arg4 to venue arg5 and remembers 'range2'. Below 25 tries to insert an event with number arg4 and venue arg5, updating the existing event's venue on unique-violation only, and remembers 'range3'. Below 35 takes the venue from the smallest-numbered event and appends it to every journalist's person name, remembering 'range4'. Anything else, including null, deletes positive-numbered events and remembers 'reset'.\n\nAfter that, if arg3 matches 'A%', set the person name of journalists whose years worked now equals arg1 to the remembered label plus arg3. Otherwise set the venue of event number arg4 to 'fallback'. If any journalist now has years worked equal to arg1, delete the event whose number equals arg1.\n\nUpdate news reports for event number arg4 so their work type becomes arg3 || ':' || arg5. Then set the venue of every remaining event covered by journalist number arg2 to arg5 || ':covered'.\n\nWhen arg5 is present and nonempty, check event number arg4; if its venue begins with arg5, append ':' and arg3 to its event title, treating null title or arg3 as empty.\n\nFinally, for news reports whose journalist and event still exist, append to work type either ':senior' when that journalist's years worked is greater than arg1, or ':junior' otherwise, treating a null current work type as empty.\n\nReturn the complete stored procedure and nothing else.",
+ "materials": [
+  {
+   "file": "examples.md",
+   "kind": "how the procedure is called"
+  }
+ ],
+ "db_context": {
+  "database": "news_report",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable event , columns = [ Event_ID ( integer | primary key | values : 1 , 1 ) , integer ( text | values : 7 October 2010 , 13 October 2008 ) , Venue ( text | values : Motagua , Motagua ) , Name ( text | values : Global Awarding , Global Awarding ) , Event_Attendance ( integer | values : 6650 , 1675 ) ]\ntable journalist , columns = [ journalist_ID ( integer | primary key | values : 5 , 8 ) , Name ( text | values : Jackie Waring , Tom Briggs ) , Nationality ( text | values : England , England ) , Age ( text | values : 43 , 29 ) , Years_working ( integer | values : 12 , 5 ) ]\ntable news_report , columns = [ journalist_ID ( integer | primary key | values : 4 , 6 ) , Event_ID ( integer | values : 5 , 1 ) , Work_Type ( text | values : Music , Music ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Years_working integer, para_journalist_ID integer, para_Name text, para_Event_ID integer, para_Venue text)\nLANGUAGE plpgsql AS $$\nDECLARE\n    tmp_int integer;\n    tmp_txt text;\n    tmp_event_venue text;\nBEGIN\n    tmp_int := para_Years_working;\n\n    IF tmp_int > 0 THEN\n        UPDATE \"journalist\"\n        SET \"Years_working\" = \"Years_working\" * tmp_int\n        WHERE \"Years_working\" > 0;\n    END IF;\n\n    IF para_journalist_ID < 5 THEN\n        DELETE FROM \"event\"\n        WHERE \"Event_ID\" < para_Event_ID;\n        tmp_txt := 'range1';\n    ELSIF para_journalist_ID < 15 THEN\n        UPDATE \"event\"\n        SET \"Venue\" = para_Venue\n        WHERE \"Event_ID\" = para_Event_ID;\n        tmp_txt := 'range2';\n    ELSIF para_journalist_ID < 25 THEN\n        BEGIN\n            INSERT INTO \"event\" (\"Event_ID\", \"Venue\")\n            VALUES (para_Event_ID, para_Venue);\n        EXCEPTION\n            WHEN unique_violation THEN\n                UPDATE \"event\"\n                SET \"Venue\" = para_Venue\n                WHERE \"Event_ID\" = para_Event_ID;\n        END;\n        tmp_txt := 'range3';\n    ELSIF para_journalist_ID < 35 THEN\n        SELECT \"Venue\"\n        INTO tmp_event_venue\n        FROM \"event\"\n        ORDER BY \"Event_ID\" ASC\n        LIMIT 1;\n\n        UPDATE \"journalist\"\n        SET \"Name\" = \"Name\" || tmp_event_venue;\n        tmp_txt := 'range4';\n    ELSE\n        DELETE FROM \"event\"\n        WHERE \"Event_ID\" > 0;\n        tmp_txt := 'reset';\n    END IF;\n\n    IF para_Name LIKE 'A%' THEN\n        UPDATE \"journalist\"\n        SET \"Name\" = tmp_txt || para_Name\n        WHERE \"Years_working\" = para_Years_working;\n    ELSE\n        UPDATE \"event\"\n        SET \"Venue\" = 'fallback'\n        WHERE \"Event_ID\" = para_Event_ID;\n    END IF;\n\n    IF EXISTS (SELECT 1 FROM \"journalist\" WHERE \"Years_working\" = para_Years_working) THEN\n        DELETE FROM \"event\"\n        WHERE \"Event_ID\" = para_Years_working;\n    END IF;\n\n    UPDATE \"news_report\"\n    SET \"Work_Type\" = para_Name || ':' || para_Venue\n    WHERE \"Event_ID\" = para_Event_ID;\n\n    UPDATE \"event\"\n    SET \"Venue\" = para_Venue || ':covered'\n    WHERE EXISTS (\n        SELECT 1\n        FROM \"news_report\"\n        WHERE \"news_report\".\"Event_ID\" = \"event\".\"Event_ID\"\n          AND \"news_report\".\"journalist_ID\" = para_journalist_ID\n    );\n\n    IF para_Venue IS NOT NULL AND length(para_Venue) > 0 THEN\n        UPDATE \"event\"\n        SET \"Name\" = COALESCE(\"Name\", '') || ':' || COALESCE(para_Name, '')\n        WHERE \"Event_ID\" = para_Event_ID\n          AND \"Venue\" IS NOT NULL\n          AND left(\"Venue\", length(para_Venue)) = para_Venue;\n    END IF;\n\n    UPDATE \"news_report\" AS nr\n    SET \"Work_Type\" = COALESCE(nr.\"Work_Type\", '') ||\n        CASE\n            WHEN j.\"Years_working\" > para_Years_working THEN ':senior'\n            ELSE ':junior'\n        END\n    FROM \"journalist\" AS j, \"event\" AS e\n    WHERE nr.\"journalist_ID\" = j.\"journalist_ID\"\n      AND nr.\"Event_ID\" = e.\"Event_ID\";\nEND;\n$$;",
+ "calls": [
+  "CALL sp(2, 6, 'Alice', 1, 'Motagua');",
+  "CALL sp(5, 4, 'Bob', 5, 'Studio');",
+  "CALL sp(0, 20, 'Andrew', 2, 'London');",
+  "CALL sp(1, 20, 'Carl', 2, 'Paris');",
+  "CALL sp(10, 30, 'Ann', 2, 'Rome');",
+  "CALL sp(0, 35, 'Zed', 2, 'Oslo');",
+  "CALL sp(0, 16, 'Alice', 1, 'Berlin');",
+  "CALL sp(1, 6, 'Bob', 1, 'Leeds');"
+ ],
+ "single_turn": {
+  "recipe": "a3",
+  "base_run": "r6-base-a3",
+  "base_task": "postgres_a3_059",
+  "identity": {
+   "check": "call_shape",
+   "passed": true
+  },
+  "hidden": {},
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 6318,
+   "singleturn": 3782
+  },
+  "material_chars": {
+   "examples.md": 467
+  },
+  "leakage": {
+   "gated": 10,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "examples.md": []
+   }
+  }
+ }
+}

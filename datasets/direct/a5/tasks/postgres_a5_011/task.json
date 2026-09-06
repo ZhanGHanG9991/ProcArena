@@ -1,0 +1,76 @@
+{
+  "task_id": "postgres_a5_011",
+  "scenario": "a5",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please write the PL/pgSQL stored procedure for the assets_maintenance database. Signature exactly:\n\nsp(arg1 integer, arg2 integer, arg3 integer, arg4 text, arg5 text, arg6 integer)\n\nUse the arguments by position: first = part fault, second = skill, third = part, fourth = charge amount text, fifth = incoming chargeable flag, sixth = company/contract cutoff.\n\nUse every existing procedure in components.sql for the pieces it already covers. Call them; don’t recreate or change them. For that existing-procedure choice, an even first argument is the full fault/skill/part/charge/company path; any other value, including null, is the fault/skill-only path. The part’s chargeable flag toggle must also be done through the attached component: original fifth argument exactly 'Y' means the chosen part’s flag becomes 'N'; every other value, including 'N', other text, or null, means it becomes 'Y'.\n\nOther required outcomes for a successful run:\n\n- On the non-even path, if the original fifth argument is exactly 'N', the chosen part’s own details become 'Updated by sp'.\n- If at least one asset has the chosen part and that asset’s maintenance contract number is strictly less than the sixth argument, the chosen part’s charge amount becomes '0'. Equality doesn’t count.\n- If a part-fault record matching the first and third arguments has any associated fault-log part entry with status exactly 'Return', every matching part-fault record gets details set to 'Return reviewed by sp'.\n- If the skill chosen by the second argument has a description containing the exact substring 'Mechanical' anywhere, including at the first character, every matching part-fault record gets short name 'MECH'.\n- If the original fifth argument is exactly 'Y', every staff member who recorded at least one fault log where that log has a part-fault entry matching the first argument, that part fault is for the third argument’s part, and the logged asset also has the third argument’s part, gets staff details set to 'Chargeable fault reviewed by sp'. Don’t require any status for this staff update.\n\nAll text checks are exact and case-sensitive. Don’t trim or normalise values. If an update/delete affects no rows, that’s fine. Don’t add exception handling, commits, rollbacks, retries, or error translation; normal PostgreSQL errors should stop the procedure. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "components.sql",
+      "kind": "existing component procedures"
+    }
+  ],
+  "db_context": {
+    "database": "assets_maintenance",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Asset_Parts , columns = [ asset_id ( integer | primary key | values : 4 , 15 ) , part_id ( integer | values : 3 , 2 ) ]\ntable Assets , columns = [ asset_id ( integer | primary key | values : 9 , 6 ) , maintenance_contract_id ( integer | values : 2 , 12 ) , supplier_company_id ( integer | values : 5 , 12 ) , asset_details ( text | values : dell laptop4 , system3 ) , asset_make ( text | values : DE , RU ) , asset_model ( text | values : 20 tl , 58 ub ) , asset_acquired_integer ( text | values : 2017-04-16 12:19:25 , 2017-09-07 08:13:15 ) , asset_disposed_integer ( text | values : 2018-03-16 05:46:55 , 2018-03-17 00:51:14 ) , other_asset_details ( text | values : Bad condition , Bad condition ) ]\ntable Engineer_Skills , columns = [ engineer_id ( integer | primary key | values : 2 , 6 ) , skill_id ( integer | values : 1 , 3 ) ]\ntable Engineer_Visits , columns = [ engineer_visit_id ( integer | primary key | values : 13 , 4 ) , contact_staff_id ( integer | values : 4 , 4 ) , engineer_id ( integer | values : 15 , 4 ) , fault_log_entry_id ( integer | values : 10 , 13 ) , fault_status ( text | values : Return , Waiting ) , visit_start_text ( text | values : 1994-07-27 22:35:48 , 1970-07-19 19:21:32 ) , visit_end_text ( text | values : 2007-11-12 04:24:01 , 2012-11-27 06:26:01 ) , other_visit_details ( text | values : nan , nan ) ]\ntable Fault_Log , columns = [ fault_log_entry_id ( integer | primary key | values : 3 , 1 ) , asset_id ( integer | values : 8 , 8 ) , recorded_by_staff_id ( integer | values : 9 , 9 ) , fault_log_entry_text ( text | values : 2018-03-03 10:41:52 , 2018-03-05 09:44:08 ) , fault_description ( text | values : failed parts , system error ) , other_fault_details ( text | values : nan , nan ) ]\ntable Parts , columns = [ part_id ( integer | primary key | values : 3 , 2 ) , part_name ( text | values : top , top ) , chargeable_yn ( text | values : 1 , 1 ) , chargeable_amount ( text | values : 4 , 9 ) , other_part_details ( text | values : nan , nan ) ]\ntable Fault_Log_Parts , columns = [ fault_log_entry_id ( integer | primary key | values : 3 , 4 ) , part_fault_id ( integer | values : 4 , 4 ) , fault_status ( text | values : Fixed , Return ) ]\ntable Maintenance_Contracts , columns = [ maintenance_contract_id ( integer | primary key | values : 15 , 14 ) , maintenance_contract_company_id ( integer | values : 14 , 15 ) , contract_start_integer ( text | values : 2017-05-04 13:39:18 , 2017-07-23 05:07:37 ) , contract_end_integer ( text | values : 2018-03-14 20:21:10 , 2018-03-20 14:02:54 ) , other_contract_details ( text | values : nan , nan ) ]\ntable Maintenance_Engineers , columns = [ engineer_id ( integer | primary key | values : 14 , 14 ) , company_id ( integer | values : 4 , 10 ) , first_name ( text | values : Naomi , Lorine ) , last_name ( text | values : Hahn , Harvey ) , other_details ( text | values : Skilled , Skilled ) ]\ntable Part_Faults , columns = [ part_fault_id ( integer | primary key | values : 12 , 2 ) , part_id ( integer | values : 1 , 2 ) , fault_short_name ( text | values : PW , PW ) , fault_description ( text | values : Package Wrong , Package Wrong ) , other_fault_details ( text | values : nan , nan ) ]\ntable Skills_Required_To_Fix , columns = [ part_fault_id ( integer | primary key | values : 15 , 1 ) , skill_id ( integer | values : 3 , 1 ) ]\ntable Skills , columns = [ skill_id ( integer | primary key | values : 1 , 2 ) , skill_code ( text | values : TV , TV ) , skill_description ( text | values : Mechanical , TV, Video ) ]\ntable Staff , columns = [ staff_id ( integer | primary key | values : 10 , 15 ) , staff_name ( text | values : Rodger , Christophe ) , gender ( text | values : 1 , 1 ) , other_staff_details ( text | values : Manager , Manager ) ]\ntable Third_Party_Companies , columns = [ company_id ( integer | primary key | values : 13 , 14 ) , company_type ( text | values : Maintenance Contractor , Supplier ) , company_name ( text | values : Dooley-Langosh , Rau, Ullrich and King ) , company_address ( text | values : 99335 Cummings Square Apt. 723 , 60743 Dion Harbors Suite 825 ) , other_company_details ( text | values : Niue , Egypt ) ]\nforeign keys : None",
+    "preamble": [
+      "CREATE OR REPLACE PROCEDURE sp_part1(para_part_fault_id integer, para_skill_id integer, para_part_id integer, para_chargeable_amount text, para_chargeable_yn text, para_company_id integer) LANGUAGE plpgsql AS\n$$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"Parts\" WHERE \"part_id\" > para_part_id;\n    rec RECORD;\nBEGIN\n    INSERT INTO \"Skills_Required_To_Fix\" (\"part_fault_id\", \"skill_id\") VALUES (para_part_fault_id, para_skill_id);\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"Parts\" SET \"chargeable_amount\" = para_chargeable_amount, \"chargeable_yn\" = para_chargeable_yn WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    IF para_part_fault_id % 2 = 0 THEN\n        DELETE FROM \"Maintenance_Engineers\" WHERE \"company_id\" < para_company_id;\n    END IF;\nEND;\n$$;",
+      "CREATE OR REPLACE PROCEDURE sp_part2(para_part_fault_id integer, para_skill_id integer) LANGUAGE plpgsql AS\n$$\nBEGIN\n    INSERT INTO \"Skills_Required_To_Fix\" (\"part_fault_id\", \"skill_id\") VALUES (para_part_fault_id, para_skill_id);\nEND;\n$$;",
+      "CREATE OR REPLACE PROCEDURE sp_part3(para_part_id integer, para_chargeable_yn text) LANGUAGE plpgsql AS\n$$\nBEGIN\n    UPDATE \"Parts\" SET \"chargeable_yn\" = para_chargeable_yn WHERE \"part_id\" = para_part_id;\nEND;\n$$;"
+    ]
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex",
+      "component_usage"
+    ],
+    "components": [
+      "sp_part1",
+      "sp_part2",
+      "sp_part3"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_fault_id integer, para_skill integer, para_part integer, para_charge text, para_charge_yn text, para_company integer) LANGUAGE plpgsql AS\n$$\nDECLARE\n    v_count integer;\nBEGIN\n    v_count := 0;\n    IF para_fault_id % 2 = 0 THEN\n        CALL sp_part1(para_fault_id, para_skill, para_part, para_charge, para_charge_yn, para_company);\n        v_count := v_count + 1;\n    ELSE\n        CALL sp_part2(para_fault_id, para_skill);\n    END IF;\n    IF para_charge_yn = 'Y' THEN\n        CALL sp_part3(para_part, 'N');\n    ELSE\n        CALL sp_part3(para_part, 'Y');\n    END IF;\n    IF v_count = 0 AND para_charge_yn = 'N' THEN\n        UPDATE \"Parts\" SET \"other_part_details\" = 'Updated by sp' WHERE \"part_id\" = para_part;\n    END IF;\n    IF EXISTS (\n        SELECT 1\n        FROM \"Asset_Parts\" ap\n        JOIN \"Assets\" a ON a.\"asset_id\" = ap.\"asset_id\"\n        WHERE ap.\"part_id\" = para_part\n          AND a.\"maintenance_contract_id\" < para_company\n    ) THEN\n        UPDATE \"Parts\"\n        SET \"chargeable_amount\" = '0'\n        WHERE \"part_id\" = para_part;\n    END IF;\n    IF EXISTS (\n        SELECT 1\n        FROM \"Part_Faults\" pf\n        JOIN \"Fault_Log_Parts\" flp ON flp.\"part_fault_id\" = pf.\"part_fault_id\"\n        WHERE pf.\"part_fault_id\" = para_fault_id\n          AND pf.\"part_id\" = para_part\n          AND flp.\"fault_status\" = 'Return'\n    ) THEN\n        UPDATE \"Part_Faults\"\n        SET \"other_fault_details\" = 'Return reviewed by sp'\n        WHERE \"part_fault_id\" = para_fault_id\n          AND \"part_id\" = para_part;\n    END IF;\n    IF EXISTS (\n        SELECT 1\n        FROM \"Skills\" s\n        WHERE s.\"skill_id\" = para_skill\n          AND POSITION('Mechanical' IN s.\"skill_description\") > 0\n    ) THEN\n        UPDATE \"Part_Faults\"\n        SET \"fault_short_name\" = 'MECH'\n        WHERE \"part_fault_id\" = para_fault_id\n          AND \"part_id\" = para_part;\n    END IF;\n    IF para_charge_yn = 'Y' THEN\n        UPDATE \"Staff\" st\n        SET \"other_staff_details\" = 'Chargeable fault reviewed by sp'\n        WHERE EXISTS (\n            SELECT 1\n            FROM \"Fault_Log\" fl\n            JOIN \"Fault_Log_Parts\" flp ON flp.\"fault_log_entry_id\" = fl.\"fault_log_entry_id\"\n            JOIN \"Part_Faults\" pf ON pf.\"part_fault_id\" = flp.\"part_fault_id\"\n            JOIN \"Asset_Parts\" ap ON ap.\"asset_id\" = fl.\"asset_id\"\n            WHERE fl.\"recorded_by_staff_id\" = st.\"staff_id\"\n              AND flp.\"part_fault_id\" = para_fault_id\n              AND pf.\"part_id\" = para_part\n              AND ap.\"part_id\" = para_part\n        );\n    END IF;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(2, 1, 2, '7', 'Y', 5);",
+    "CALL sp(3, 1, 3, '11', 'N', 14);",
+    "CALL sp(4, 2, 3, '13', 'N', 4);",
+    "CALL sp(6, 2, 2, '21', 'N', 14);",
+    "CALL sp(5, 2, 2, '33', 'Y', 12);"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "r4-base-a5",
+    "base_task": "postgres_a5_011",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "compose",
+      "components": [
+        "sp_part1",
+        "sp_part2",
+        "sp_part3"
+      ]
+    },
+    "hidden": {},
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 6740,
+      "singleturn": 2390
+    },
+    "material_chars": {
+      "components.sql": 1417
+    },
+    "leakage": {
+      "gated": 25,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

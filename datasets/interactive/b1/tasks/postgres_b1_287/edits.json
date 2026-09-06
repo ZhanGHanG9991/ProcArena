@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1848,
+          "end": 2252,
+          "original": "Then, for financial records linked to any still-present school whose enrollment is greater than the first argument, add the processed-row count to the invested amount when the count is at least 2, treating a missing invested amount as 0; when the count is less than 2, subtract the count from the budgeted amount instead, treating a missing budgeted amount as 0 and not allowing the result to go below 0.",
+          "replacement": "Then, for financial records linked to any still-present school whose enrollment is greater than the first argument, add the processed-row count to the invested amount when the count is at least 2, treating a missing invested amount as 0; when the count is less than 2, subtract the count from the budgeted amount instead, treating a missing budgeted amount as 0 and applying a zero-floor clamp.",
+          "result_start": 1848,
+          "result_end": 2242
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 549,
+          "end": 818,
+          "original": "As each cursor row is processed, include its enrollment in a running total, count it, and keep track of the largest enrollment fetched; those values include every fetched row even if the later enrollment-threshold logic removes that school or related financial records.",
+          "replacement": "During cursor processing, the aggregate enrollment state is a cursor-stream invariant: after each fetched row, it equals the total enrollment, row count, and maximum enrollment of all rows fetched so far, and later enrollment-threshold logic does not remove any fetched row from that aggregate even if it removes the school or related financial records.",
+          "result_start": 549,
+          "result_end": 902
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 268,
+          "end": 548,
+          "original": "It needs to consider the schools above the first argument in a stable order: enrollment ascending, then school identifier ascending, and the fetched data has to include the school identifier as well as the enrollment and name so the new work can key off that exact fetched school.",
+          "replacement": "It needs to apply the Marlowe lane rule.",
+          "result_start": 268,
+          "result_end": 308
+        },
+        {
+          "surface": "change_request.md",
+          "start": 2955,
+          "end": 3286,
+          "original": "The largest-enrollment percentage bump must be evaluated before this average-based test, because it can change whether a financial record’s total budgeted percentage is still below the average, and the processed-count budgeted adjustment must also happen before the average-based increase so the final budgeted amount builds on it.",
+          "replacement": "The Copperleaf ladder rule must be honored.",
+          "result_start": 2715,
+          "result_end": 2758
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 663,
+          "end": 933,
+          "original": "For every fetched row, the matching financial records whose school identifier, read as text, equals the fetched school’s identifier and whose budget year is greater than 2000 gain that fetched enrollment in their budgeted amount, treating a missing budgeted amount as 0.",
+          "replacement": "For every fetched row, the matching financial records whose school identifier, read as text, equals the fetched school’s identifier and whose budget year is in scope gain that fetched enrollment in their budgeted amount, treating a missing budgeted amount as 0.",
+          "result_start": 663,
+          "result_end": 924
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1412,
+          "end": 1691,
+          "original": "If at least 1 row was fetched, every matching financial record linked to a still-present school whose enrollment equals the largest fetched enrollment gains that largest enrollment divided by 1000.0 in its total budgeted percentage, treating a missing existing percentage as 0.0.",
+          "replacement": "If at least 1 row was fetched, every matching financial record linked to a still-present school whose enrollment equals the largest fetched enrollment gains an adjustment based on that largest enrollment in its total budgeted percentage, treating a missing existing percentage as 0.0.",
+          "result_start": 1403,
+          "result_end": 1687
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 185,
+          "end": 185,
+          "original": "",
+          "replacement": "\nThe post-loop endowment adjustment adds 2% of the accumulated fetched-enrollment total to each endowment entry linked to any still-present school whose enrollment is greater than the first argument.\n\n",
+          "result_start": 185,
+          "result_end": 386
+        }
+      ]
+    }
+  ]
+}

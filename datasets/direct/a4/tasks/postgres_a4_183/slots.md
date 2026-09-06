@@ -1,0 +1,19 @@
+## Slots
+
+These slots are the missing assignments, predicates, conditions, and loop logic for template.sql; keep the surrounding template unchanged.
+
+Use {SLOT_1}, {SLOT_2}, and {SLOT_3} to initialize the working energy target, low-toner threshold, and emission ceiling from arg1, arg2, and arg3, defaulting to 50.0, 20.0, and 1000.0. {SLOT_4} through {SLOT_9} enforce sane defaults: energy target and emission ceiling must be positive, and low-toner threshold must be above 0 and no more than 100; reset invalid values to those same defaults.
+
+{SLOT_10} matches only the fuzzy rule where the variable text is 'toner_level' and the membership level is 'low'. {SLOT_11} and {SLOT_12} re-check the adjusted low-toner threshold against the same range and restore 20.0 if needed.
+
+{SLOT_13} is the stale energy-history filter: readings strictly before the start of the day 180 days before the fleet as-of date and strictly below the working energy target. {SLOT_14} is for current printers that still need a carbon emission record. {SLOT_15} is for carbon records over the working emission ceiling whose printer is gone; records for existing printers stay.
+
+{SLOT_16} is the per-consumable maintenance pass. Work from the post-cleanup set of current printers that have a matching maker and consumable, ordered by printer then consumable; take the selected values from that snapshot, not from writes made by earlier iterations. For each consumable, use its last replacement time, or '1970-01-01', as the cutoff for average energy saved, maintenance count, and job totals. The job totals separate pages that are 'Completed', completed pages where color use is 'Color', completed pages where duplex is 1, and pages still 'Pending'; missing totals count as zero.
+
+Derive page capacity from the digits in the capacity text and use 250 if that does not yield a positive capacity. Equivalent usage is completed pages plus 2.0 times completed color pages plus 0.5 times pending pages; pending pages get no color or duplex adjustment. Add 10% when the paper tray holds under 200 sheets. Turn that into a percent of capacity and reduce the consumable level, floored at zero. If a non-empty next replacement date is already before the fleet as-of date, reduce the level another 5 points.
+
+Score efficiency from average energy saved, updated level, duplex pages, maintenance count, printer power use, and the Japan maker penalty: weights are 2.0, 0.5, 0.1, -0.3, -0.001, and -5.0 respectively, clamped to 0.0 through 100.0. Save the updated consumable level. Generated dates use 'YYYY-MM-DD'. If the level is below the low-toner threshold, set next replacement to fleet as-of date plus 14 days, insert the low-toner 'Repair' maintenance entry using the next-maintenance counter as its id, with maintenance date at the fleet as-of date, description 'Low toner replacement recommended for ' plus maker name, one space, and printer type, cost equal to 25 percent using 0.25 but not below 50.0, technician 'Auto Dispatch', and next maintenance date plus 2 days; then bump the counter and low-toner count. If it is not low, move existing 'Routine' maintenance for that printer to fleet as-of date plus 90 days.
+
+After each consumable, update that printer's carbon emission record, so later consumables for the same printer may overwrite earlier values. The factor is the remaining fraction after the efficiency percentage. Annual emissions are based on printer power at 0.00045, reduced by average energy saved at 0.00002, floored at zero, and capped at the working emission ceiling.
+
+{SLOT_17} is true if the pass created any low-toner maintenance entries.

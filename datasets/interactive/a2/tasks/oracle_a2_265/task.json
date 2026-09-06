@@ -1,0 +1,454 @@
+{
+  "task_id": "oracle_a2_265",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "multiturn_prompt": "This procedure performs the country and roller-coaster maintenance described in the attached design document; implement it exactly as specified there. The signature is `sp(arg1 IN PLS_INTEGER, arg2 IN BINARY_FLOAT, arg3 IN PLS_INTEGER, arg4 IN VARCHAR2)`: the first argument is the roller-coaster ID that selects the branch and supplies the initial working value; the second is the height used by the branch rules and converted into the text value those rules use; the third is the area threshold and the area used for the final-branch country insert; the fourth is the country name used for that insert. Use the exact case-sensitive quoted table and column names in the schema. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is a Mercer calibration?",
+      "aliases": [
+        "Mercer calibration",
+        "what does Mercer calibration do?",
+        "when is Mercer calibration applied?"
+      ],
+      "answer": "Oracle's normal rounding of a numeric value to the target numeric type.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Rounded value",
+        "stage": "jargon",
+        "span": [
+          1356,
+          1451
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Rounded value** | Oracle's normal rounding of a numeric value to the target numeric type. |",
+        "unit": "rule:Rounded value"
+      },
+      "retracted_claim": null,
+      "term": "Mercer calibration"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is a barn-door flag?",
+      "aliases": [
+        "barn-door flag",
+        "what does barn-door flag stand for?",
+        "which value is the barn-door flag?"
+      ],
+      "answer": "The literal status string 'Closed'.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Closed status",
+        "stage": "jargon",
+        "span": [
+          2485,
+          2519
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Closed status** | `'Closed'` |",
+        "unit": "rule:Closed status"
+      },
+      "retracted_claim": null,
+      "term": "barn-door flag"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is a shed hold?",
+      "aliases": [
+        "shed hold",
+        "what does shed hold mean?",
+        "which value is the shed hold?"
+      ],
+      "answer": "The literal status string 'Under maintenance'.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Maintenance status",
+        "stage": "jargon",
+        "span": [
+          3043,
+          3094
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Maintenance status** | `'Under maintenance'` |\n",
+        "unit": "rule:Maintenance status"
+      },
+      "retracted_claim": null,
+      "term": "shed hold"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What is the first-branch upper bound?",
+      "aliases": [
+        "What is the value of the first-branch upper bound?",
+        "What number is the first-branch threshold?"
+      ],
+      "answer": "The first-branch upper bound is 10.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "First-branch upper bound",
+        "stage": "mask",
+        "span": [
+          1422,
+          1459
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **First-branch upper bound** | 10 |",
+        "unit": "rule:First-branch upper bound"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What is the halving divisor?",
+      "aliases": [
+        "What number is the halving divisor?",
+        "By what value are coaster IDs divided in the 30-39 branch?"
+      ],
+      "answer": "The halving divisor is 2.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Halving divisor",
+        "stage": "mask",
+        "span": [
+          2748,
+          2775
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Halving divisor** | 2 |",
+        "unit": "rule:Halving divisor"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "What happens to all other fields of the new country?",
+      "aliases": [
+        "Are the new country's other fields set?",
+        "What are the new country's other fields set to?"
+      ],
+      "answer": "All other fields of the new country are left unset.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "1. Add a country whose area is the third argument and whose name is the f",
+        "stage": "mask",
+        "span": [
+          6632,
+          6769
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "1. Add a country whose area is the third argument and whose name is the fourth argument. Leave all other fields of the new country unset.",
+        "unit": "step:16"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the operating status literal is 'Operating' or 'Operational'",
+      "aliases": [
+        "What is the exact Operating status value?",
+        "Does the procedure use 'Operating' or 'Operational' for the operating status?",
+        "Which literal is meant by Operating status?"
+      ],
+      "answer": "The rule catalogue is correct: the Operating status is 'Operating'. 'Operational' is not a value used by the procedure.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          7338,
+          7338
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "The `Operating status` is `'Operational'`.\n\n",
+        "unit": "rule:Operating status",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: Operating status",
+          "text": "| **Operating status** | `'Operating'` |",
+          "value": "'Operating'"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "The `Operating status` is `'Operational'`.",
+          "value": "'Operational'"
+        }
+      ],
+      "truthful_side": "design_document.md: Operating status",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Initial working area from roller-coaster ID",
+      "text": "Before any branch runs, the roller-coaster ID argument is doubled and rounded to a whole number. That number is the update threshold in the first branch and the Area value inserted in the fourth branch.",
+      "covers": [],
+      "anchor": {
+        "statement": "var1 := ROUND(para_Roller_Coaster_ID * 2);",
+        "span": [
+          413,
+          455
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Initial text value from height",
+      "text": "The height argument is converted to its text representation. This text is used as the Name match in the first branch and as the replacement Name in the third branch.",
+      "covers": [],
+      "anchor": {
+        "statement": "var2 := TO_CHAR(para_Height, '', '');"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Maintenance path chosen by roller-coaster ID",
+      "text": "Exactly one of five paths runs. The roller-coaster ID argument selects it: below 10; at least 10 but below 20; at least 20 but below 30; at least 30 but below 40; or 40 and above.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Roller_Coaster_ID < 10 THEN\n    ELSIF para_Roller_Coaster_ID < 20 THEN\n    ELSIF para_Roller_Coaster_ID < 30 THEN\n    ELSIF para_Roller_Coaster_ID < 40 THEN\n    ELSE"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "First branch: increase selected roller-coaster IDs",
+      "text": "When the roller-coaster ID argument is below 10, any roller coaster whose current Roller_Coaster_ID is lower than the doubled, rounded ID has that ID increased by the height argument and rounded to a whole number.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\"\n        SET \"Roller_Coaster_ID\" = ROUND(\"Roller_Coaster_ID\" + para_Height)\n        WHERE \"Roller_Coaster_ID\" < var1;",
+        "span": [
+          609,
+          749
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "First branch: delete matching country",
+      "text": "In the same first branch, country rows are deleted when their Area equals the area argument and their Name matches the text form of the height argument as a pattern.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"country\"\n        WHERE \"Area\" = para_Area\n          AND \"Name\" LIKE var2;",
+        "span": [
+          759,
+          845
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Second branch: country Area drives coaster Height",
+      "text": "When the roller-coaster ID argument is at least 10 but below 20, the procedure uses every country whose Area is greater than the area argument as a source row. For each such country, the roller coaster whose Roller_Coaster_ID equals that country's Area gets its Height set to that country's Name.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur IS\n        SELECT \"Area\", \"Name\"\n        FROM \"country\"\n        WHERE \"Area\" > para_Area;\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur%NOTFOUND;\n"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Second branch: population becomes qualifying area sum",
+      "text": "In the same second branch, after those per-country updates, all countries whose Area is greater than the area argument have their Population set to the total of the Area values of those same qualifying countries.",
+      "covers": [],
+      "anchor": {
+        "statement": "var3 := var3 + rec.\"Area\";\n        END LOOP;\n        CLOSE cur;\n        UPDATE \"country\"\n        SET \"Population\" = var3\n        WHERE \"Area\" > para_Area;",
+        "span": [
+          1164,
+          1318
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Third branch: rename lower-area countries",
+      "text": "When the roller-coaster ID argument is at least 20 but below 30, every country whose Area is less than the area argument gets its Name replaced by the text form of the height argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"country\"\n        SET \"Name\" = var2\n        WHERE \"Area\" < para_Area;",
+        "span": [
+          1757,
+          1833
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Third branch: delete countries with area divisible by five",
+      "text": "In the third branch, any country whose Area is evenly divisible by 5 is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"country\"\n        WHERE MOD(\"Area\", 5) = 0;",
+        "span": [
+          2053,
+          2108
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Fourth branch: height threshold changes all coaster IDs",
+      "text": "When the roller-coaster ID argument is at least 30 but below 40, the height argument decides the ID change. If the height is greater than 50, each roller-coaster ID is divided by 2, truncated, and rounded; otherwise it is multiplied by 3 and rounded.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Height > 50 THEN\n            UPDATE \"roller_coaster\"\n            SET \"Roller_Coaster_ID\" =\n                ROUND(TRUNC(\"Roller_Coaster_ID\" / 2));\n        ELSE\n            UPDATE \"roller_coaste",
+        "span": [
+          2161,
+          2465
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Fourth branch: delete unnamed countries",
+      "text": "In the fourth branch, any country with no Name is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"country\"\n        WHERE \"Name\" IS NULL;",
+        "span": [
+          2475,
+          2526
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Fourth branch: insert unnamed country with initial area",
+      "text": "In the fourth branch, a new country is inserted with Area equal to the initial doubled, rounded roller-coaster ID value and an empty Name.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"country\" (\"Area\", \"Name\")\n        VALUES (var1, '');"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : Austria , Finland ) , Population ( NUMBER | values : 8206524 , 5261008 ) , Area ( NUMBER | values : 83871 , 338145 ) , Languages ( VARCHAR2 | values : German , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : Boardwalk Bullet , Dauling Dragon ) , Park ( VARCHAR2 | values : Kemah Boardwalk , Happy Valley ) , Country_ID ( NUMBER | values : 1 ) , Length ( NUMBER | values : 3236 , 3914 ) , Height ( NUMBER | values : 96 , 105 ) , Speed ( VARCHAR2 | values : 51 , 55 ) , Opened ( VARCHAR2 | values : August 31, 2007 , 2012 ) , Status ( VARCHAR2 | values : Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Roller_Coaster_ID IN PLS_INTEGER,\n    para_Height            IN BINARY_FLOAT,\n    para_Area              IN PLS_INTEGER,\n    para_Name              IN VARCHAR2\n) IS\n    CURSOR cur IS\n        SELECT \"Area\", \"Name\"\n        FROM \"country\"\n        WHERE \"Area\" > para_Area;\n\n    rec  cur%ROWTYPE;\n    var1 PLS_INTEGER;\n    var2 VARCHAR2(4000);\n    var3 NUMBER := 0;\nBEGIN\n    var1 := ROUND(para_Roller_Coaster_ID * 2);\n    var2 := TO_CHAR(\n        para_Height,\n        'TM9',\n        'NLS_NUMERIC_CHARACTERS=''.,'''\n    );\n\n    IF para_Roller_Coaster_ID < 10 THEN\n        UPDATE \"roller_coaster\"\n        SET \"Roller_Coaster_ID\" = ROUND(\"Roller_Coaster_ID\" + para_Height)\n        WHERE \"Roller_Coaster_ID\" < var1;\n\n        DELETE FROM \"country\"\n        WHERE \"Area\" = para_Area\n          AND \"Name\" LIKE var2;\n\n        UPDATE \"roller_coaster\"\n        SET \"Speed\" = CONCAT(\"Speed\", ' mph')\n        WHERE \"Status\" = 'Operating';\n\n        UPDATE \"roller_coaster\"\n        SET \"Status\" = 'Closed'\n        WHERE \"Status\" = 'Operating'\n          AND \"Height\" < para_Height;\n\n        UPDATE \"roller_coaster\"\n        SET \"Opened\" = CONCAT(\"Opened\", ' (renovated)')\n        WHERE \"Status\" = 'Closed';\n\n    ELSIF para_Roller_Coaster_ID < 20 THEN\n        OPEN cur;\n\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur%NOTFOUND;\n\n            UPDATE \"roller_coaster\"\n            SET \"Height\" = rec.\"Name\"\n            WHERE \"Roller_Coaster_ID\" = rec.\"Area\";\n\n            var1 := ROUND(var1 + 1);\n            var3 := var3 + rec.\"Area\";\n        END LOOP;\n\n        CLOSE cur;\n\n        UPDATE \"country\"\n        SET \"Population\" = var3\n        WHERE \"Area\" > para_Area;\n\n    ELSIF para_Roller_Coaster_ID < 30 THEN\n        UPDATE \"country\"\n        SET \"Name\" = var2\n        WHERE \"Area\" < para_Area;\n\n        UPDATE \"country\"\n        SET \"Languages\" = CONCAT(\"Languages\", ', multilingual')\n        WHERE \"Area\" < para_Area;\n\n        UPDATE \"roller_coaster\"\n        SET \"Height\" = CONCAT(\"Height\", '_updated');\n\n        DELETE FROM \"country\"\n        WHERE MOD(\"Area\", 5) = 0;\n\n    ELSIF para_Roller_Coaster_ID < 40 THEN\n        IF para_Height > 50 THEN\n            UPDATE \"roller_coaster\"\n            SET \"Roller_Coaster_ID\" =\n                ROUND(TRUNC(\"Roller_Coaster_ID\" / 2));\n        ELSE\n            UPDATE \"roller_coaster\"\n            SET \"Roller_Coaster_ID\" =\n                ROUND(\"Roller_Coaster_ID\" * 3);\n        END IF;\n\n        DELETE FROM \"country\"\n        WHERE \"Name\" IS NULL;\n\n        INSERT INTO \"country\" (\"Area\", \"Name\")\n        VALUES (var1, 'fallback');\n\n    ELSE\n        INSERT INTO \"country\" (\"Area\", \"Name\")\n        VALUES (para_Area, para_Name);\n\n        UPDATE \"roller_coaster\"\n        SET \"Height\" = 'final_state'\n        WHERE \"Roller_Coaster_ID\" > 100;\n    END IF;\n\n    UPDATE \"roller_coaster\"\n    SET \"Status\" = 'Under maintenance'\n    WHERE \"Status\" = 'Operating'\n      AND \"Length\" > 100;\nEND sp;",
+  "calls": [
+    "CALL sp(0, 200, NULL, 'x');",
+    "CALL sp(10, NULL, 1000, 'y');",
+    "CALL sp(0, 105, NULL, 'test');",
+    "CALL sp(9, -5, 500000, NULL);",
+    "CALL sp(10, -5, 83871, NULL);",
+    "CALL sp(1, -5, NULL, NULL);",
+    "CALL sp(2, -5, 500000, NULL);",
+    "CALL sp(9, -6, 500000, NULL);"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-ora-a2",
+    "single_task": "oracle_a2_265",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 3,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 3,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 8144
+    },
+    "prompt_chars": {
+      "singleturn": 734,
+      "multiturn": 734
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

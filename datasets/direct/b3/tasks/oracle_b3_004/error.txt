@@ -1,0 +1,3 @@
+line 2:85 PLS-00112: end-of-line in quoted identifier; line 2:74 PL/SQL: ORA-00933: SQL command not properly ended; line 2:27 PL/SQL: SQL Statement ignored; line 10:32 PLS-00103: Encountered the symbol "-" when expecting one of the following:
+
+   := . ( @ % ;

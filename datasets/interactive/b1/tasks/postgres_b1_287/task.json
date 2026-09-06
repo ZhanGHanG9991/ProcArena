@@ -1,0 +1,447 @@
+{
+  "task_id": "postgres_b1_287",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please update the attached PostgreSQL PL/pgSQL procedure by applying change_request.md to current_procedure.sql. The interface stays fixed and the argument names are just placeholders: it must be exactly sp(arg1 integer, arg2 text, arg3 real, arg4 text). The first argument is the student-count cutoff, the second is the final school name text, the third is the invested-percentage value used for the final cleanup, and the fourth is the final investment log text. Don’t rename it, change the argument order, add parameters, or change the types. Return the complete stored procedure definition and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does a zero-floor clamp do here?",
+      "aliases": [
+        "zero-floor clamp",
+        "What does clamping the budgeted amount at zero mean?",
+        "What is the zero floor on the subtraction result?"
+      ],
+      "answer": "The subtraction result is not allowed to go below 0.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Then, for financial records linked to any still-present school whose e",
+        "stage": "commonsense",
+        "span": [
+          1848,
+          2252
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then, for financial records linked to any still-present school whose enrollment is greater than the first argument, add the processed-row count to the invested amount when the count is at least 2, treating a missing invested amount as 0; when the count is less than 2, subtract the count from the budgeted amount instead, treating a missing budgeted amount as 0 and not allowing the result to go below 0.",
+        "unit": "step:7",
+        "concept": "zero-floor clamp"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How are the aggregate enrollment values maintained during cursor processing, and do rows later removed by the enrollment-threshold logic still count?",
+      "aliases": [
+        "Which fetched rows contribute to the running total, processed-row count, and largest fetched enrollment?",
+        "Are the post-loop aggregate enrollment values based on all fetched cursor rows or only on schools and financial records that survive the later threshold logic?",
+        "What concrete updates keep the cursor aggregate enrollment state equal to the fetched-row stream?"
+      ],
+      "answer": "For each fetched cursor row, add that row’s enrollment to the running total, increment the processed-row count by one, and update the largest enrollment fetched to be the maximum of the current largest value and that row’s enrollment. Perform those updates for every fetched row, including any row whose school or related financial records are later removed by the enrollment-threshold logic.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "As each cursor row is processed, include its enrollment in a running t",
+        "stage": "reasoning",
+        "span": [
+          549,
+          818
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "As each cursor row is processed, include its enrollment in a running total, count it, and keep track of the largest enrollment fetched; those values include every fetched row even if the later enrollment-threshold logic removes that school or related financial records.",
+        "unit": "step:2",
+        "invariant": "During cursor processing, the aggregate enrollment state is a cursor-stream invariant: after each fetched row, it equals the total enrollment, row count, and maximum enrollment of all rows fetched so far, and later enrollment-threshold logic does not remove any fetched row from that aggregate even if it removes the school or related financial records."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Marlowe lane rule",
+      "aliases": [
+        "Marlowe lane rule",
+        "what does the Marlowe lane rule require",
+        "how does the Marlowe lane rule change cursor processing"
+      ],
+      "answer": "The Marlowe lane rule means the cursor considers the schools above the first argument in a stable order: enrollment ascending, then school identifier ascending, and the fetched data includes the school identifier as well as the enrollment and name so the new work can key off that exact fetched school.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "It needs to consider the schools above the first argument in a stable ",
+        "stage": "jargon",
+        "span": [
+          268,
+          548
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "It needs to consider the schools above the first argument in a stable order: enrollment ascending, then school identifier ascending, and the fetched data has to include the school identifier as well as the enrollment and name so the new work can key off that exact fetched school.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "Marlowe lane rule"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Copperleaf ladder rule",
+      "aliases": [
+        "Copperleaf ladder rule",
+        "what does the Copperleaf ladder rule require",
+        "what ordering does the Copperleaf ladder rule enforce"
+      ],
+      "answer": "The Copperleaf ladder rule means the largest-enrollment percentage bump must be evaluated before this average-based test, because it can change whether a financial record's total budgeted percentage is still below the average, and the processed-count budgeted adjustment must also happen before the average-based increase so the final budgeted amount builds on it.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "The largest-enrollment percentage bump must be evaluated before this a",
+        "stage": "jargon",
+        "span": [
+          2955,
+          3286
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The largest-enrollment percentage bump must be evaluated before this average-based test, because it can change whether a financial record’s total budgeted percentage is still below the average, and the processed-count budgeted adjustment must also happen before the average-based increase so the final budgeted amount builds on it.",
+        "unit": "step:10"
+      },
+      "retracted_claim": null,
+      "term": "Copperleaf ladder rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which budget years are in scope for the per-fetched-row financial-record budgeted amount increase",
+      "aliases": [
+        "what is the budget year cutoff for the per-row financial records update",
+        "which budget year condition applies to matching financial records during cursor processing",
+        "what budget year comparison limits the per-fetched-row budgeted amount adjustment"
+      ],
+      "answer": "The financial record’s budget year must be greater than 2000.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "For every fetched row, the matching financial records whose school ide",
+        "stage": "mask",
+        "span": [
+          663,
+          933
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For every fetched row, the matching financial records whose school identifier, read as text, equals the fetched school’s identifier and whose budget year is greater than 2000 gain that fetched enrollment in their budgeted amount, treating a missing budgeted amount as 0.",
+        "unit": "step:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what adjustment based on the largest fetched enrollment is added to total budgeted percentage",
+      "aliases": [
+        "how much is added to total budgeted percentage for records at the largest fetched enrollment",
+        "what is the magnitude of the largest-enrollment total budgeted percentage increase",
+        "what value do qualifying financial records gain in total budgeted percentage after the cursor is closed"
+      ],
+      "answer": "The adjustment is the largest fetched enrollment divided by 1000.0.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "If at least 1 row was fetched, every matching financial record linked ",
+        "stage": "mask",
+        "span": [
+          1412,
+          1691
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If at least 1 row was fetched, every matching financial record linked to a still-present school whose enrollment equals the largest fetched enrollment gains that largest enrollment divided by 1000.0 in its total budgeted percentage, treating a missing existing percentage as 0.0.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the post-loop endowment adjustment is 1% or 2%",
+      "aliases": [
+        "what percentage of the accumulated fetched-enrollment total the endowment entries gain",
+        "whether endowments gain 1% or 2% of the accumulated fetched-enrollment total"
+      ],
+      "answer": "The correct value is 1%; each qualifying endowment entry gains 1% of the accumulated fetched-enrollment total.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          185,
+          185
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nThe post-loop endowment adjustment adds 2% of the accumulated fetched-enrollment total to each endowment entry linked to any still-present school whose enrollment is greater than the first argument.\n\n",
+        "unit": "step:8",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: The 1% endowment adjustment comes after that: each endowment entry lin",
+          "text": "The 1% endowment adjustment comes after that: each endowment entry linked to any still-present school whose enrollment is greater than the first argument gains 1% of the accumulated fetched-enrollment total.",
+          "value": "1%"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "The post-loop endowment adjustment adds 2% of the accumulated fetched-enrollment total to each endowment entry linked to any still-present school whose enrollment is greater than the first argument.",
+          "value": "2%"
+        }
+      ],
+      "truthful_side": "change_request.md: The 1% endowment adjustment comes after that: each endowment entry lin",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Clear all school names initially",
+      "text": "Set the School_name column to an empty string for every row in the School table.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"School\" SET \"School_name\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Remove budget rows with null Budget_invested_percent",
+      "text": "Delete all budget records where the Budget_invested_percent column is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL;",
+        "span": [
+          578,
+          639
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Select up to ten schools above the enrollment cutoff",
+      "text": "Fetch at most ten schools whose Enrollment exceeds the first parameter, ordered by ascending Enrollment then School_id.",
+      "covers": [],
+      "anchor": {
+        "statement": "cur CURSOR FOR SELECT \"Enrollment\", \"School_name\", \"School_id\" FROM \"School\" WHERE \"Enrollment\" > para_Enrollment ORDER BY \"Enrollment\" ASC, \"School_id\" ASC LIMIT 10;",
+        "span": [
+          361,
+          527
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Add enrollment to endowment for the first processed school",
+      "text": "For the first school in the sorted result set, add its Enrollment value to the amount column of every endowment record for that school.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF first_row THEN\n  UPDATE \"endowment\" SET \"amount\" = \"amount\" + rec_id::real WHERE \"School_id\"::text = rec_school_id;\n  first_row := FALSE;\nEND IF;",
+        "span": [
+          1059,
+          1207
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Add max enrollment proportion to budget's percent budgeted",
+      "text": "After the loop, if any school was processed, add the largest processed Enrollment divided by 1000 to the total_budget_percent_budgeted column of every budget record belonging to the school that has that maximum Enrollment.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "IF max_processed_enrollment IS NOT NULL THEN\n  UPDATE \"budget\" b SET \"total_budget_percent_budgeted\" = COALESCE(b.\"total_budget_percent_budgeted\", 0.0::real) + (max_processed_enrollment::real / 1000.0",
+        "span": [
+          1756,
+          2100
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Adjust Invested or Budgeted based on count of processed schools",
+      "text": "After the loop, if at least two schools were processed, add the number of processed schools to the Invested column of all budget records for schools with Enrollment greater than the cutoff. Otherwise, subtract that number from the Budgeted column of those same budget records, with a floor of zero.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "IF processed_count >= 2 THEN\n  UPDATE \"budget\" b SET \"Invested\" = COALESCE(\"Invested\", 0) + processed_count WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enro",
+        "span": [
+          2099,
+          2551
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Add one percent of enrollment sum to endowment",
+      "text": "After the loop, add 1% of the total sum of processed Enrollments to the amount column of all endowment records for schools with Enrollment greater than the cutoff.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"endowment\" e SET \"amount\" = \"amount\" + (enrollment_sum * 0.01) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = e.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment);",
+        "span": [
+          2548,
+          2738
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Add average enrollment to Budgeted where percent budgeted is low",
+      "text": "If any schools were processed, add the floor of the average enrollment (sum divided by count) to the Budgeted column of budget records that have total_budget_percent_budgeted less than that average and belong to schools with Enrollment greater than the cutoff.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "IF processed_count > 0 THEN\n  UPDATE \"budget\" b SET \"Budgeted\" = COALESCE(b.\"Budgeted\", 0) + floor((enrollment_sum / processed_count::real)::double precision)::integer WHERE b.\"total_budget_percent_bu",
+        "span": [
+          2739,
+          3115
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Finalize school names and delete by cutoff enrollment",
+      "text": "After all other operations, clear all school names to empty, delete schools with null or empty names, then set all school names to the value of the second parameter. Finally, delete any school whose Enrollment equals the first parameter.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"School\" SET \"School_name\" = '';\nDELETE FROM \"School\" WHERE \"School_name\" IS NULL;\nUPDATE \"School\" SET \"School_name\" = '';\nDELETE FROM \"School\" WHERE \"School_name\" LIKE '';\nUPDATE \"School\" SET "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Finalize budget's Budget_invested_percent and delete by invested percent",
+      "text": "After all other operations, clear all budget's Budget_invested_percent to empty, delete budget rows with null or empty values in that column, then set all budget's Budget_invested_percent to the value of the fourth parameter. Finally, delete any budget row where total_budget_percent_invested equals the third parameter.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"budget\" SET \"Budget_invested_percent\" = '';\nDELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL;\nUPDATE \"budget\" SET \"Budget_invested_percent\" = '';\nDELETE FROM \"budget\" WHERE \"Budget"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_finance",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable School , columns = [ School_id ( text | primary key | values : 3 , 2 ) , School_name ( text | values : Glenn , Bremen ) , Location ( text | values : Elkhart , Lakeville ) , Mascot ( text | values : Jimmies , Cavaliers ) , Enrollment ( integer | values : 379 , 316 ) , IHSAA_Class ( text | values : AAA , A ) , IHSAA_Football_Class ( text | values : AA , AAA ) , County ( text | values : 50 Marshall , 20 Elkhart ) ]\ntable budget , columns = [ School_id ( integer | primary key | values : 2 , 2 ) , Year ( integer | values : 2001 , 2005 ) , Budgeted ( integer | values : 74849 , 3666 ) , total_budget_percent_budgeted ( real | values : 1.3 , 2.0 ) , Invested ( integer | values : 146102 , 8335 ) , total_budget_percent_invested ( real | values : 2.7 , 2.0 ) , Budget_invested_percent ( text | values : 228.8 , 122.5 ) ]\ntable endowment , columns = [ endowment_id ( integer | primary key | values : 7 , 11 ) , School_id ( integer | values : 1 , 4 ) , donator_name ( text | values : San Cristóbal , La Vega ) , amount ( real | values : 8.85 , 9.55 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Enrollment integer, para_School_name text, para_total_budget_percent_invested real, para_Budget_invested_percent text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; rec_school_id text; first_row boolean := TRUE; enrollment_sum real := 0; processed_count integer := 0; max_processed_enrollment integer := NULL; cur CURSOR FOR SELECT \"Enrollment\", \"School_name\", \"School_id\" FROM \"School\" WHERE \"Enrollment\" > para_Enrollment ORDER BY \"Enrollment\" ASC, \"School_id\" ASC LIMIT 10; BEGIN UPDATE \"School\" SET \"School_name\" = 'init'; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val, rec_school_id; EXIT WHEN NOT FOUND; enrollment_sum := enrollment_sum + rec_id::real; processed_count := processed_count + 1; IF max_processed_enrollment IS NULL OR rec_id > max_processed_enrollment THEN max_processed_enrollment := rec_id; END IF; UPDATE \"budget\" SET \"Budgeted\" = COALESCE(\"Budgeted\", 0) + rec_id WHERE \"School_id\"::text = rec_school_id AND \"Year\" > 2000; IF first_row THEN UPDATE \"endowment\" SET \"amount\" = \"amount\" + rec_id::real WHERE \"School_id\"::text = rec_school_id; first_row := FALSE; END IF; IF rec_id > 1000 THEN DELETE FROM \"School\" WHERE \"Enrollment\" = rec_id; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"School\" SET \"School_name\" = rec_val || '_updated' WHERE \"Enrollment\" = rec_id; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'UPDATED_LOG' WHERE \"total_budget_percent_invested\" = rec_id; ELSE UPDATE \"School\" SET \"School_name\" = rec_val || '_checked' WHERE \"Enrollment\" = rec_id; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = rec_id; END IF; END LOOP; CLOSE cur; IF max_processed_enrollment IS NOT NULL THEN UPDATE \"budget\" b SET \"total_budget_percent_budgeted\" = COALESCE(b.\"total_budget_percent_budgeted\", 0.0::real) + (max_processed_enrollment::real / 1000.0::real) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" = max_processed_enrollment); END IF; IF processed_count >= 2 THEN UPDATE \"budget\" b SET \"Invested\" = COALESCE(\"Invested\", 0) + processed_count WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); ELSE UPDATE \"budget\" b SET \"Budgeted\" = GREATEST(COALESCE(\"Budgeted\", 0) - processed_count, 0) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); END IF; UPDATE \"endowment\" e SET \"amount\" = \"amount\" + (enrollment_sum * 0.01) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = e.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); IF processed_count > 0 THEN UPDATE \"budget\" b SET \"Budgeted\" = COALESCE(b.\"Budgeted\", 0) + floor((enrollment_sum / processed_count::real)::double precision)::integer WHERE b.\"total_budget_percent_budgeted\" < (enrollment_sum / processed_count::real) AND EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); END IF; UPDATE \"School\" SET \"School_name\" = 'finished'; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'finished_log'; DELETE FROM \"School\" WHERE \"School_name\" IS NULL; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL; UPDATE \"School\" SET \"School_name\" = 'final_pass'; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'final_pass_log'; DELETE FROM \"School\" WHERE \"School_name\" LIKE '%error%'; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" LIKE '%error%'; UPDATE \"School\" SET \"School_name\" = para_School_name; UPDATE \"budget\" SET \"Budget_invested_percent\" = para_Budget_invested_percent; DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = para_total_budget_percent_invested; END; $$;",
+  "calls": [
+    "CALL sp(100, 'Glenn', 999.9::real, '228.8');",
+    "CALL sp(316, 'Bremen', 999.9::real, '122.5');",
+    "CALL sp(379, 'Glenn', 999.9::real, 'final_check');",
+    "CALL sp(316, 'Bremen', 2.0::real, 'delete_two_point_zero');",
+    "CALL sp(379, 'Glenn', 2.7::real, 'delete_two_point_seven');"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-b1",
+    "single_task": "postgres_b1_287",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 1821,
+      "change_request.md": 2955
+    },
+    "prompt_chars": {
+      "singleturn": 611,
+      "multiturn": 611
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N4: the text names '2000', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the text is 461 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

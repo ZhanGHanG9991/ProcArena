@@ -1,0 +1,83 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1537,
+          "end": 1686,
+          "original": "No COMMIT/ROLLBACK and no exception handler. Standard null behaviour applies: nulls fail these comparisons, and a null total takes the insert branch.",
+          "replacement": "No COMMIT/ROLLBACK and no exception handler. Standard SQL NULL semantics apply.",
+          "result_start": 1537,
+          "result_end": 1616
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 374,
+          "end": 535,
+          "original": "- Capture the total of all secretary votes currently in the voting records before any row is removed; use that captured total for the conditional decision below.",
+          "replacement": "- The conditional decision below uses the total of secretary votes as it stood before any row was removed.",
+          "result_start": 374,
+          "result_end": 480
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 607,
+          "end": 823,
+          "original": "- Delete voting records whose class-president vote equals the third argument and that class-president vote is not a real student ID. Use the class-president vote itself for this check, not the voter's own student ID.",
+          "replacement": "- Delete voting records that fall under the Kelby exclusion with respect to their class-president vote.",
+          "result_start": 607,
+          "result_end": 710
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 711,
+          "end": 1146,
+          "original": "- If the captured total is strictly greater than the first argument, delete all voting records whose class-senator vote is strictly less than the second argument. If the total is null or is not strictly greater, insert one voting record and set only its secretary vote to twice the first argument, its class-senator vote to the second argument, and its president vote to the third argument; every other field of that row is left unset.",
+          "replacement": "- If the captured total is large enough, delete all voting records whose class-senator vote is strictly less than the second argument. If the total is null or is not large enough, insert one voting record and set only its secretary vote to twice the first argument, its class-senator vote to the second argument, and its president vote to the third argument; every other field of that row is left unset.",
+          "result_start": 711,
+          "result_end": 1114
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 570,
+          "end": 577,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 570,
+          "result_end": 575
+        },
+        {
+          "surface": "prompt",
+          "start": 595,
+          "end": 602,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 593,
+          "result_end": 598
+        }
+      ]
+    }
+  ]
+}

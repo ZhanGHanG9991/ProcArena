@@ -1,0 +1,23 @@
+[project]
+name = "procarena"
+version = "0.1.0"
+description = "Construction pipelines for the ProcArena text-to-PL/SQL benchmark"
+requires-python = ">=3.10"
+dependencies = [
+    # DeepSeek is addressed through its OpenAI-compatible Chat Completions API.
+    "openai>=1.40",
+    # PostgreSQL driver. psycopg 3: every observation runs inside a transaction that is
+    # rolled back, which needs psycopg's explicit transaction control.
+    "psycopg[binary]>=3.1",
+    # Oracle driver. Pinned to 2.x for the same reason the legacy tree pinned it: 4.x is
+    # an unvalidated major bump. 2.x thin mode needs `cryptography` at runtime and does
+    # not declare it itself, so it is named here or every connect() raises DPY-3016.
+    "oracledb>=2.0,<3",
+    "cryptography>=42.0",
+]
+
+[dependency-groups]
+dev = ["pyflakes>=3.0", "pytest>=8.0"]
+
+[tool.uv]
+package = false

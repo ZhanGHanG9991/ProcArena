@@ -1,0 +1,84 @@
+{
+  "task_id": "oracle_b1_252",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Please take the attached current procedure and apply the attached change request. Keep the procedure name and exact signature sp(arg1 NUMBER, arg2 VARCHAR2); the first argument is the member ID, the second is the name value. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure"
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request"
+    }
+  ],
+  "db_context": {
+    "database": "shop_membership",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable branch , columns = [ Branch_ID ( NUMBER | primary key | values : 5 , 2 ) , Name ( VARCHAR2 | values : Brooke Greville , Stanley ) , Open_year ( VARCHAR2 | values : 2009 , 2012 ) , Address_road ( VARCHAR2 | values : Oaks Crescent , Glebe Street ) , City ( VARCHAR2 | values : London , Oxford ) , membership_amount ( VARCHAR2 | values : 56 , 31 ) ]\ntable member , columns = [ Member_ID ( NUMBER | primary key | values : 10 , 10 ) , Card_Number ( VARCHAR2 | values : MLB4 , FS10 ) , Name ( VARCHAR2 | values : Micah Johnson , Matt Lentz ) , Hometown ( VARCHAR2 | values : Simpsonville, South Carolina , Red Jacket, West Virginia ) , Level ( NUMBER | values : 6 , 6 ) ]\ntable membership_register_branch , columns = [ Member_ID ( NUMBER | primary key | values : 2 , 2 ) , Branch_ID ( VARCHAR2 | values : 5 , 2 ) , Register_Year ( VARCHAR2 | values : 2016 , 2016 ) ]\ntable purchase , columns = [ Member_ID ( NUMBER | primary key | values : 1 , 2 ) , Branch_ID ( VARCHAR2 | values : 2 , 1 ) , Year ( VARCHAR2 | values : 2017 , 2017 ) , Total_pounds ( NUMBER | values : 343.76 , 402.1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Member_ID NUMBER, para_Name VARCHAR2) IS\n    CURSOR ref_cursor IS\n        SELECT * FROM \"member\" WHERE \"Member_ID\" > para_Member_ID FOR UPDATE;\n    rec \"member\"%ROWTYPE;\n    v_year VARCHAR2(4000);\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF rec.\"Level\" = 6 THEN\n            UPDATE \"member\" SET \"Name\" = para_Name || ' ' || rec.\"Name\" WHERE CURRENT OF ref_cursor;\n        ELSE\n            UPDATE \"member\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n        END IF;\n        IF rec.\"Hometown\" LIKE '%South Carolina%' THEN\n            UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 20 WHERE \"Member_ID\" = rec.\"Member_ID\";\n        ELSE\n            UPDATE \"purchase\" SET \"Total_pounds\" = \"Total_pounds\" + 10 WHERE \"Member_ID\" = rec.\"Member_ID\";\n        END IF;\n        BEGIN\n            SELECT \"Year\" INTO v_year\n              FROM \"purchase\"\n             WHERE \"Member_ID\" = rec.\"Member_ID\"\n               AND \"Total_pounds\" > 400;\n            UPDATE \"membership_register_branch\"\n               SET \"Register_Year\" = v_year\n             WHERE \"Member_ID\" = rec.\"Member_ID\";\n        EXCEPTION\n            WHEN NO_DATA_FOUND THEN NULL;\n        END;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    UPDATE \"purchase\" p\n       SET \"Total_pounds\" = \"Total_pounds\" + 30\n     WHERE p.\"Member_ID\" > para_Member_ID\n       AND EXISTS (\n           SELECT 1\n             FROM \"member\" m\n            WHERE m.\"Member_ID\" = p.\"Member_ID\"\n              AND m.\"Hometown\" LIKE '%South Carolina%'\n       );\n\n    UPDATE \"branch\" b\n       SET \"membership_amount\" = CASE\n           WHEN EXISTS (\n               SELECT 1\n                 FROM \"purchase\" p\n                WHERE p.\"Branch_ID\" = TO_CHAR(b.\"Branch_ID\")\n                  AND p.\"Member_ID\" > para_Member_ID\n                  AND p.\"Total_pounds\" > 400\n           ) THEN '100'\n           ELSE '50'\n       END;\nEND;",
+  "calls": [
+    "CALL sp(5, 'Z');",
+    "CALL sp(5, NULL);",
+    "CALL sp(5, '');",
+    "CALL sp(5, 'A');",
+    "CALL sp(5, '0');"
+  ],
+  "single_turn": {
+    "recipe": "b1",
+    "base_run": "o1-base-b1",
+    "base_task": "oracle_b1_252",
+    "identity": {
+      "check": "anchor_runs",
+      "passed": true,
+      "anchor": "plsql",
+      "steps": 6
+    },
+    "hidden": {
+      "anchor": "CREATE OR REPLACE PROCEDURE sp(para_Member_ID NUMBER, para_Name VARCHAR2) IS CURSOR ref_cursor IS SELECT * FROM \"member\" WHERE \"Member_ID\" > para_Member_ID FOR UPDATE; rec \"member\"%ROWTYPE; BEGIN OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; UPDATE \"member\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; END;",
+      "steps": [
+        "1. While iterating over the fetched rows, add a case split on the fetched row's Level: if Level is 6, set Name to the concatenation of para_Name, a single space, and the existing Name value from rec; otherwise set Name to para_Name, preserving the original update behavior.",
+        "2. For each member row updated in the cursor loop (Member_ID > para_Member_ID), after performing the existing Name update in either branch, also add 10 to Total_pounds for every purchase row whose Member_ID equals that member's Member_ID.",
+        "3. For a fetched member whose Hometown contains the substring 'South Carolina', increase that member's purchase Total_pounds by 20 instead of 10; for all other fetched members, keep the existing 10-pound increase.",
+        "4. For each fetched member, after the existing `purchase.Total_pounds` update, if that member's updated `purchase.Total_pounds` is greater than 400, set the matching `membership_register_branch.Register_Year` to that purchase row's `purchase.Year`; if no purchase row with `Total_pounds` greater than 400 exists, leave `membership_register_branch` unchanged for that member.",
+        "5. After the cursor loop, set branch.membership_amount to '100' for every branch that has at least one purchase row with Branch_ID matching the branch, Member_ID greater than para_Member_ID, and Total_pounds greater than 400; set it to '50' for every other branch.",
+        "6. After the cursor loop and before the branch membership_amount update, add 30 to Total_pounds for every purchase row whose Member_ID is greater than para_Member_ID and for which a member row with the same Member_ID has Hometown LIKE '%South Carolina%'."
+      ]
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T4"
+    },
+    "prompt_chars": {
+      "wellrounded": 3856,
+      "singleturn": 280
+    },
+    "material_chars": {
+      "current_procedure.sql": 376,
+      "change_request.md": 1634
+    },
+    "leakage": {
+      "gated": 8,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "change_request.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "change_request.md",
+    "level": 1,
+    "passes": 1
+  }
+}

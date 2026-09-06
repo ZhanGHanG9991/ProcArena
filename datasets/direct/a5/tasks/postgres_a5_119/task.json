@@ -1,0 +1,67 @@
+{
+  "task_id": "postgres_a5_119",
+  "scenario": "a5",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please create or replace the PostgreSQL stored procedure `sp(arg1 text, arg2 real, arg3 real)`. The first argument is the device-type filter: null or `全部` means all devices, otherwise only that exact type. The second argument is the efficiency-ratio input for the run. The third argument is the emission cap input.\n\nUse the attached set of existing database procedures as the building blocks for the device classification pass. Don’t reimplement them or modify them. The run needs to cover policy targets, device classification, carbon-emission recording, maintenance state, savings adjustment, data cleanup, forecast confidence changes, and the required notices.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures"
+    }
+  ],
+  "db_context": {
+    "database": "lc_energymanagementdb",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable energyconsumption , columns = [ consumptionid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , energyconsumed ( numeric | values : 50.0 , 200.0 , 500.0 ) , powerusage ( numeric | values : 100.0 , 500.0 , 1000.0 ) , voltage ( numeric | values : 220.0 , 380.0 , 400.0 ) , current ( numeric | values : 0.5 , 1.3 , 2.5 ) , temperature ( numeric | values : 25.0 , 20.0 , 30.0 ) , humidity ( numeric | values : 50.0 , 60.0 , 40.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\ntable energydevices , columns = [ deviceid ( integer | primary key | values : 1 , 2 , 3 ) , devicename ( character varying | values : Solar Panel 1 , Wind Turbine 1 , Gas Generator 1 ) , devicetype ( text | values : 太阳能 , 风能 , 化石燃料 ) , powerrating ( numeric | values : 100.0 , 500.0 , 1000.0 ) , efficiency ( numeric | values : 95.0 , 90.0 , 85.0 ) , installationdate ( timestamp without time zone | values : 2023-01-15T10:00:00 , 2023-02-20T11:00:00 , 2023-03-10T12:00:00 ) , status ( text | values : 运行中 , 运行中 , 维修中 ) , location ( character varying | values : Sun City, USA , Wind Town, Canada , Energy City, UK ) , manufacturerid ( integer | values : 1 , 2 , 3 ) , lastmaintenancedate ( timestamp without time zone | values : 2023-06-15T14:00:00 , 2023-07-20T15:00:00 , 2023-08-10T16:00:00 ) , nextmaintenancedate ( timestamp without time zone | values : 2023-12-15T14:00:00 , 2024-01-20T15:00:00 , 2024-02-10T16:00:00 ) , humidity ( double precision | values : None , None , 10.0 ) , voltage ( numeric | values : None , None , 100.0 ) , current ( numeric | values : None , None , 20.0 ) ]\ntable energyefficiency , columns = [ efficiencyid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , efficiency ( numeric | values : 95.0 , 90.0 , 85.0 ) , energysaved ( numeric | values : 5.0 , 50.0 , 150.0 ) , costsavings ( numeric | values : 50.0 , 500.0 , 1500.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\ntable energyforecasts , columns = [ forecastid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , forecasttype ( text | values : 能耗预测 , 发电量预测 , 能耗预测 ) , forecastvalue ( numeric | values : 55.0 , 550.0 , 600.0 ) , confidencelevel ( numeric | values : 95.0 , 90.0 , 85.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\ntable energypolicies , columns = [ policyid ( integer | primary key | values : 1 , 2 ) , policyname ( character varying | values : 绿色能源政策 , 碳排放限制政策 ) , description ( text | values : 提高可再生能源使用比例 , 限制化石燃料的碳排放 ) , effectivedate ( timestamp without time zone | values : 2023-01-01T00:00:00 , 2023-01-01T00:00:00 ) , expirydate ( timestamp without time zone | values : 2025-12-31T23:59:59 , 2025-12-31T23:59:59 ) , targetefficiency ( numeric | values : 95.0 , 85.0 ) , targetcarbonfootprint ( numeric | values : 0.0 , 100.0 ) , status ( text | values : 启用 , 启用 ) ]\ntable environmentalimpact , columns = [ impactid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , carbonfootprint ( numeric | values : 0.0 , 0.0 , 200.0 ) , energysource ( text | values : 太阳能 , 风能 , 化石燃料 ) , pollutionlevel ( numeric | values : 0.0 , 0.0 , 50.0 ) , waterusage ( numeric | values : 0.0 , 0.0 , 10.0 ) , landusage ( numeric | values : 10.0 , 50.0 , 100.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_device_type text, para_efficiency_ratio real, para_emission_cap real ) LANGUAGE plpgsql AS $$ DECLARE v_policy_efficiency numeric := 95.0; v_policy_carbon numeric := 100.0; v_device_id integer; v_device_name text; v_device_type text; v_rated_efficiency numeric := 0; v_next_maintenance timestamp; v_avg_eff numeric := 0; v_avg_power numeric := 0; v_avg_carbon numeric := 0; v_count bigint := 0; v_overdue_days integer := 0; v_renewable boolean := false; v_perf_class text := ''; v_multiplier real := 1.0; v_emission_factor numeric := 0; v_annual_emissions numeric := 0; v_emission_id integer := 0; v_as_of_date date := DATE '1970-01-01'; v_low_quality_count bigint := 0; rec record; BEGIN SELECT COALESCE(MAX(snapshot_date), DATE '1970-01-01') INTO v_as_of_date FROM ( SELECT \"timestamp\"::date AS snapshot_date FROM \"energyconsumption\" UNION ALL SELECT \"timestamp\"::date FROM \"energyefficiency\" UNION ALL SELECT \"timestamp\"::date FROM \"environmentalimpact\" UNION ALL SELECT \"timestamp\"::date FROM \"energyforecasts\" ) AS snapshot_dates; SELECT COALESCE(MAX(\"targetefficiency\"), 95.0), COALESCE(MAX(\"targetcarbonfootprint\"), 100.0) INTO v_policy_efficiency, v_policy_carbon FROM \"energypolicies\" WHERE \"status\" = '启用'; SELECT COALESCE(MAX(\"id\"), 0) INTO v_emission_id FROM \"carbon_emissions\"; FOR rec IN SELECT \"deviceid\", \"devicename\", \"devicetype\", \"efficiency\", \"nextmaintenancedate\" FROM \"energydevices\" WHERE (para_device_type IS NULL OR para_device_type = '全部' OR \"devicetype\" = para_device_type) ORDER BY \"deviceid\" LOOP v_device_id := rec.deviceid; v_device_name := rec.devicename; v_device_type := rec.devicetype; v_rated_efficiency := rec.efficiency; v_next_maintenance := rec.nextmaintenancedate; IF v_device_type = '化石燃料' THEN v_renewable := false; ELSE v_renewable := true; END IF; SELECT COALESCE(AVG(\"efficiency\"), v_rated_efficiency), COALESCE(COUNT(*), 0)::bigint INTO v_avg_eff, v_count FROM \"energyefficiency\" WHERE \"deviceid\" = v_device_id; SELECT COALESCE(AVG(\"powerusage\"), 0.0) INTO v_avg_power FROM \"energyconsumption\" WHERE \"deviceid\" = v_device_id; SELECT COALESCE(AVG(\"carbonfootprint\"), 0.0) INTO v_avg_carbon FROM \"environmentalimpact\" WHERE \"deviceid\" = v_device_id; SELECT COUNT(*) INTO v_low_quality_count FROM ( SELECT 1 AS low_quality_marker FROM \"energyefficiency\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '低' UNION ALL SELECT 1 FROM \"energyconsumption\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '低' UNION ALL SELECT 1 FROM \"environmentalimpact\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '低' ) AS low_quality_rows; v_overdue_days := 0; IF v_next_maintenance IS NOT NULL AND v_next_maintenance::date < v_as_of_date THEN v_overdue_days := v_as_of_date - v_next_maintenance::date; END IF; v_perf_class := CASE WHEN NOT v_renewable AND v_avg_eff >= v_policy_efficiency * para_efficiency_ratio AND v_avg_carbon <= para_emission_cap AND v_avg_carbon <= v_policy_carbon THEN '达标' WHEN NOT v_renewable AND v_avg_eff >= v_policy_efficiency * 0.7 AND v_avg_carbon <= para_emission_cap * 1.5 AND v_avg_carbon <= v_policy_carbon * 1.5 THEN '黄牌' WHEN NOT v_renewable THEN '红线' WHEN v_avg_eff >= v_policy_efficiency * para_efficiency_ratio AND v_overdue_days <= 30 THEN '优秀' WHEN v_avg_eff >= v_policy_efficiency * 0.75 AND v_overdue_days <= 90 THEN '良好' ELSE '需改进' END; IF v_low_quality_count > 0 THEN v_perf_class := CASE WHEN v_perf_class = '优秀' THEN '良好' WHEN v_perf_class = '良好' THEN '需改进' WHEN v_perf_class = '达标' THEN '黄牌' WHEN v_perf_class = '黄牌' THEN '红线' ELSE v_perf_class END; END IF; v_multiplier := CASE WHEN v_perf_class = '优秀' THEN 1.2 WHEN v_perf_class IN ('良好', '达标') THEN 1.0 WHEN v_perf_class = '黄牌' THEN 0.85 WHEN v_perf_class = '需改进' THEN 0.8 ELSE 0.5 END; IF v_renewable THEN v_emission_factor := 0.01; v_annual_emissions := v_avg_power * 24.0 * 365.0 / 1000.0 * v_emission_factor / 1000.0; ELSE v_emission_factor := 0.5 / NULLIF(v_avg_eff / 100.0, 0); IF v_emission_factor IS NULL THEN v_emission_factor := 0.6; END IF; v_annual_emissions := v_avg_power * 24.0 * 365.0 / 1000.0 * v_emission_factor / 1000.0; END IF; v_emission_id := v_emission_id + 1; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") VALUES (v_emission_id, v_emission_factor, v_annual_emissions); UPDATE \"energydevices\" SET \"status\" = CASE WHEN v_perf_class IN ('优秀', '达标') THEN '运行中' WHEN v_perf_class IN ('良好', '黄牌') THEN '运行中' ELSE '维修中' END, \"nextmaintenancedate\" = CASE WHEN v_perf_class IN ('红线', '需改进') THEN v_as_of_date + INTERVAL '30 days' ELSE \"nextmaintenancedate\" END WHERE \"deviceid\" = v_device_id; UPDATE \"energyefficiency\" SET \"costsavings\" = \"costsavings\" * v_multiplier WHERE \"deviceid\" = v_device_id; DELETE FROM \"energy_data\" WHERE \"device_id\" = v_device_id AND \"energy_saved\" < COALESCE(v_avg_eff * 0.1, 0.0) AND v_perf_class IN ('红线', '需改进', '黄牌'); IF v_perf_class = '红线' THEN UPDATE \"energyforecasts\" SET \"confidencelevel\" = \"confidencelevel\" * 0.7 WHERE \"deviceid\" = v_device_id AND \"forecasttype\" <> '能耗预测'; END IF; IF v_count > 0 THEN RAISE NOTICE 'Device % (%) classified as %; avg efficiency=%, avg power=%, overdue days=%', v_device_id, v_device_name, v_perf_class, round(v_avg_eff, 2), round(v_avg_power, 2), v_overdue_days; END IF; END LOOP; UPDATE \"energyforecasts\" SET \"confidencelevel\" = \"confidencelevel\" * CASE WHEN \"deviceid\" IN ( SELECT \"deviceid\" FROM \"energydevices\" WHERE \"status\" = '维修中' ) THEN 0.8 ELSE 1.0 END WHERE \"forecasttype\" = '能耗预测'; SELECT COUNT(*), COALESCE(AVG(\"annual_emissions_tonnes\"), 0) INTO v_count, v_avg_carbon FROM \"carbon_emissions\"; RAISE NOTICE 'Classification pass complete. Carbon emission rows=%; average annual emissions=%.', v_count, round(v_avg_carbon, 2); END; $$;",
+  "calls": [
+    "CALL sp('不存在', 1.0::real, 100.0::real);",
+    "CALL sp('太阳能', 1.0::real, 0.0::real);",
+    "CALL sp('风能', 1.0::real, 0.0::real);",
+    "CALL sp('化石燃料', 0.8::real, 200.0::real);",
+    "CALL sp('全部', 0.947368::real, 200.0::real);",
+    "CALL sp(NULL::text, 2.0::real, 50.0::real);",
+    "CALL sp('太阳能', 2.0::real, 0.0::real);",
+    "CALL sp('风能', 2.0::real, 0.0::real);"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "x1-base-a5",
+    "base_task": "postgres_a5_119",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "builtin",
+      "components": 6
+    },
+    "hidden": {},
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 10711,
+      "singleturn": 720
+    },
+    "material_chars": {
+      "builtins.md": 98
+    },
+    "leakage": {
+      "gated": 9,
+      "enforced": false,
+      "prompt": [],
+      "materials": {
+        "builtins.md": []
+      }
+    }
+  }
+}

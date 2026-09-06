@@ -1,0 +1,5 @@
+line 2:18 PLS-00103: Encountered the symbol "IS" when expecting one of the following:
+
+   := . ( @ % ; not null range default character; line 8:1 PLS-00103: Encountered the symbol "FETCH" when expecting one of the following:
+
+   . ( % ; for

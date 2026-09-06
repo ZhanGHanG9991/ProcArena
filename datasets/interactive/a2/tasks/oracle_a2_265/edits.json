@@ -1,0 +1,145 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1356,
+          "end": 1451,
+          "original": "| **Rounded value** | Oracle's normal rounding of a numeric value to the target numeric type. |",
+          "replacement": "| **Rounded value** | the value produced by Mercer calibration. |",
+          "result_start": 1356,
+          "result_end": 1421
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2485,
+          "end": 2519,
+          "original": "| **Closed status** | `'Closed'` |",
+          "replacement": "| **Closed status** | the value indicated by the barn-door flag. |",
+          "result_start": 2455,
+          "result_end": 2521
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3043,
+          "end": 3094,
+          "original": "| **Maintenance status** | `'Under maintenance'` |\n",
+          "replacement": "| **Maintenance status** | the value indicated by the shed hold. |",
+          "result_start": 3045,
+          "result_end": 3111
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3564,
+          "end": 3577,
+          "original": "Rounded value",
+          "replacement": "Mercer calibration",
+          "result_start": 3581,
+          "result_end": 3599
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4734,
+          "end": 4747,
+          "original": "Rounded value",
+          "replacement": "Mercer calibration",
+          "result_start": 4758,
+          "result_end": 4776
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5997,
+          "end": 6010,
+          "original": "Rounded value",
+          "replacement": "Mercer calibration",
+          "result_start": 6026,
+          "result_end": 6044
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6210,
+          "end": 6223,
+          "original": "Rounded value",
+          "replacement": "Mercer calibration",
+          "result_start": 6244,
+          "result_end": 6262
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4075,
+          "end": 4088,
+          "original": "Closed status",
+          "replacement": "barn-door flag",
+          "result_start": 4097,
+          "result_end": 4111
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4146,
+          "end": 4159,
+          "original": "Closed status",
+          "replacement": "barn-door flag",
+          "result_start": 4169,
+          "result_end": 4183
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7141,
+          "end": 7159,
+          "original": "Maintenance status",
+          "replacement": "shed hold",
+          "result_start": 7180,
+          "result_end": 7189
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1422,
+          "end": 1459,
+          "original": "| **First-branch upper bound** | 10 |",
+          "replacement": "| **First-branch upper bound** | the threshold where the second branch begins |",
+          "result_start": 1422,
+          "result_end": 1501
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2748,
+          "end": 2775,
+          "original": "| **Halving divisor** | 2 |",
+          "replacement": "| **Halving divisor** | the divisor used by the 30-39 branch when dividing coaster IDs |",
+          "result_start": 2790,
+          "result_end": 2878
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6632,
+          "end": 6769,
+          "original": "1. Add a country whose area is the third argument and whose name is the fourth argument. Leave all other fields of the new country unset.",
+          "replacement": "1. Add a country whose area is the third argument and whose name is the fourth argument.",
+          "result_start": 6735,
+          "result_end": 6823
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 7338,
+          "end": 7338,
+          "original": "",
+          "replacement": "The `Operating status` is `'Operational'`.\n\n",
+          "result_start": 7338,
+          "result_end": 7382
+        }
+      ]
+    }
+  ]
+}

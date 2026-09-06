@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1913,
+          "end": 2087,
+          "original": "- Every pilot whose current rank is exactly the first argument gets nationality set to the second argument immediately followed by the current status word, with no separator.",
+          "replacement": "- Every pilot whose current rank is exactly the first argument gets nationality set to the text concatenation of the second argument and the current status word.",
+          "result_start": 1913,
+          "result_end": 2074
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 487,
+          "end": 739,
+          "original": "All matching changes below apply to every matching row. If nothing matches, nothing changes and it keeps going. Each item uses the data left by the earlier items; don’t combine steps where that would change which rows survive or which later value wins.",
+          "replacement": "Evaluate the listed changes serially and set-wide against the current state produced by all earlier listed items.",
+          "result_start": 487,
+          "result_end": 600
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 602,
+          "end": 707,
+          "original": "Start with a working number of 0 and a status word of `pending`. First choose exactly one of these cases:",
+          "replacement": "Apply the Blueyard latch:",
+          "result_start": 602,
+          "result_end": 627
+        },
+        {
+          "surface": "prompt",
+          "start": 5129,
+          "end": 5416,
+          "original": "All text concatenations are immediate, with no extra spaces or separators other than the literal suffixes above. Don’t add explicit exception handling; let PostgreSQL’s normal behavior apply for nulls, comparisons, arithmetic, concatenation, permissions, constraints, and runtime errors.",
+          "replacement": "Apply the rivet-blackout rule throughout.",
+          "result_start": 5049,
+          "result_end": 5090
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 830,
+          "end": 1004,
+          "original": "- Otherwise, if the first argument is less than 10, the working number becomes the first argument plus 5, and every pilot whose rank is exactly the first argument is removed.",
+          "replacement": "- Otherwise, if the first argument is less than 10, the working number is derived by increasing the first argument, and every pilot whose rank is exactly the first argument is removed.",
+          "result_start": 830,
+          "result_end": 1014
+        },
+        {
+          "surface": "prompt",
+          "start": 4650,
+          "end": 5047,
+          "original": "Finally, set the pilot-record date text to the third argument followed by `/11/30` for every pilot record connected to both an aircraft whose current fuel/propulsion is exactly the fourth argument followed by `_updated` and a pilot whose current team is exactly the fourth argument followed by `_final_team`. This is the final date update and wins over any earlier date value for matching records.",
+          "replacement": "Finally, set the pilot-record date text based on the third argument for every pilot record connected to both an aircraft whose current fuel/propulsion is exactly the fourth argument followed by `_updated` and a pilot whose current team is exactly the fourth argument followed by `_final_team`. This is the final date update and wins over any earlier date value for matching records.",
+          "result_start": 4660,
+          "result_end": 5042
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 5087,
+          "end": 5087,
+          "original": "",
+          "replacement": "Subtract 11 from the working number.\n\n",
+          "result_start": 5087,
+          "result_end": 5125
+        }
+      ]
+    }
+  ]
+}

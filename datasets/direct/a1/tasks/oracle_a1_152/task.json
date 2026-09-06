@@ -1,0 +1,61 @@
+{
+  "task_id": "oracle_a1_152",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create an Oracle PL/SQL stored procedure named sp with exactly four input parameters, in this order: sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN NUMBER, arg4 IN VARCHAR2). The parameter names are placeholders; refer to the first, second, third and fourth arguments by position. First argument is net worth in millions, second is citizenship text, third is performer ID, fourth is recording title. No output params, no return value.\n\nUse a running value starting at 0 and a total-sales total starting at 0. Rounded means Oracle ROUND to nearest integer. Do the steps in order.\n\nSet running value to first argument + 10, rounded, then update every performer with citizenship equal to the second argument so net worth is the running value. Double the running value, rounded. For each recording whose performer link equals the third argument, add its sales figure to total-sales; if sales is greater than the first argument add 1 to running value, otherwise subtract 1; round the result, then delete that recording.\n\nSubtract 5 from running value, rounded. For recordings whose performer link is the third argument, set title to fourth argument followed by _update. Add the first argument to running value, rounded. For performers whose current net worth equals the first argument, set citizenship to second argument followed by _step1.\n\nSet running value to truncate(running value / 3) toward zero, then round. Delete performers whose current net worth is less than running value. Save status text exactly processing. For recordings whose current title is the fourth argument, set performer link to third argument + running value.\n\nAdd 15 to running value, rounded, then for performers whose citizenship is the second argument set net worth to running value. Subtract the first argument from running value, rounded. Delete recordings whose current title is fourth argument followed by _old. Multiply running value by the first argument, rounded. For performers whose current net worth equals the first argument, set citizenship to the saved status text processing.\n\nAdd 7 to running value, rounded. For recordings whose current title is the fourth argument, set performer link to running value. Delete performers whose current citizenship is second argument followed by _step1. Subtract 12 from running value, rounded. If the third argument is even, modulo 2 is 0, set titles for recordings whose performer link is the third argument to fourth argument followed by processing; otherwise set them to fourth argument followed by _done.\n\nFor the performer whose ID is the third argument, set net worth to current net worth + total-sales total. Finally, for every performer whose current net worth is greater than or equal to the running value, increase birth year by 1. That's it.\n\nDo not issue COMMIT or ROLLBACK, and do not catch exceptions; let database errors propagate. Return only the complete stored procedure as your output, with nothing else.",
+  "materials": [],
+  "db_context": {
+    "database": "singer",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable singer , columns = [ Singer_ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : Liliane Bettencourt , Christy Walton ) , Birth_Year ( NUMBER | values : 1944 , 1948 ) , Net_Worth_Millions ( NUMBER | values : 30 , 28.8 ) , Citizenship ( VARCHAR2 | values : France , United States ) ]\ntable song , columns = [ Song_ID ( NUMBER | primary key | values : 1 , 2 ) , Title ( VARCHAR2 | values : Do They Know It's Christmas , F**k It (I Don't Want You Back) ) , Singer_ID ( NUMBER | values : 1 ) , Sales ( NUMBER | values : 1094000 , 552407 ) , Highest_Position ( NUMBER | values : 1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Net_Worth_Millions IN NUMBER,\n    para_Citizenship        IN VARCHAR2,\n    para_Singer_ID          IN NUMBER,\n    para_Title              IN VARCHAR2\n) IS\n    calc_result NUMBER(10) := 0;\n    status_msg  VARCHAR2(4000);\n    total_sales NUMBER := 0;\n\n    CURSOR cur_song IS\n        SELECT \"Song_ID\" AS song_id, \"Sales\" AS sales\n        FROM \"song\"\n        WHERE \"Singer_ID\" = para_Singer_ID\n        FOR UPDATE;\n    song_rec cur_song%ROWTYPE;\nBEGIN\n    calc_result := ROUND(para_Net_Worth_Millions + 10);\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = calc_result\n    WHERE \"Citizenship\" = para_Citizenship;\n\n    calc_result := ROUND(calc_result * 2);\n\n    OPEN cur_song;\n    LOOP\n        FETCH cur_song INTO song_rec;\n        EXIT WHEN cur_song%NOTFOUND;\n        total_sales := total_sales + NVL(song_rec.sales, 0);\n\n        IF NVL(song_rec.sales, 0) > para_Net_Worth_Millions THEN\n            calc_result := ROUND(calc_result + 1);\n        ELSE\n            calc_result := ROUND(calc_result - 1);\n        END IF;\n\n        DELETE FROM \"song\" WHERE CURRENT OF cur_song;\n    END LOOP;\n    CLOSE cur_song;\n\n    calc_result := ROUND(calc_result - 5);\n\n    UPDATE \"song\"\n    SET \"Title\" = para_Title || '_update'\n    WHERE \"Singer_ID\" = para_Singer_ID;\n\n    calc_result := ROUND(calc_result + para_Net_Worth_Millions);\n\n    UPDATE \"singer\"\n    SET \"Citizenship\" = para_Citizenship || '_step1'\n    WHERE \"Net_Worth_Millions\" = para_Net_Worth_Millions;\n\n    calc_result := ROUND(TRUNC(calc_result / 3));\n\n    DELETE FROM \"singer\"\n    WHERE \"Net_Worth_Millions\" < calc_result;\n\n    status_msg := 'processing';\n\n    UPDATE \"song\"\n    SET \"Singer_ID\" = para_Singer_ID + calc_result\n    WHERE \"Title\" = para_Title;\n\n    calc_result := ROUND(calc_result + 15);\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = calc_result\n    WHERE \"Citizenship\" = para_Citizenship;\n\n    calc_result := ROUND(calc_result - para_Net_Worth_Millions);\n\n    DELETE FROM \"song\"\n    WHERE \"Title\" = para_Title || '_old';\n\n    calc_result := ROUND(calc_result * para_Net_Worth_Millions);\n\n    UPDATE \"singer\"\n    SET \"Citizenship\" = status_msg\n    WHERE \"Net_Worth_Millions\" = para_Net_Worth_Millions;\n\n    calc_result := ROUND(calc_result + 7);\n\n    UPDATE \"song\"\n    SET \"Singer_ID\" = calc_result\n    WHERE \"Title\" = para_Title;\n\n    DELETE FROM \"singer\"\n    WHERE \"Citizenship\" = para_Citizenship || '_step1';\n\n    calc_result := ROUND(calc_result - 12);\n\n    IF MOD(para_Singer_ID, 2) = 0 THEN\n        UPDATE \"song\"\n        SET \"Title\" = para_Title || status_msg\n        WHERE \"Singer_ID\" = para_Singer_ID;\n    ELSE\n        UPDATE \"song\"\n        SET \"Title\" = para_Title || '_done'\n        WHERE \"Singer_ID\" = para_Singer_ID;\n    END IF;\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = NVL(\"Net_Worth_Millions\", 0) + total_sales\n    WHERE \"Singer_ID\" = para_Singer_ID;\n\n    UPDATE \"singer\"\n    SET \"Birth_Year\" = \"Birth_Year\" + 1\n    WHERE \"Net_Worth_Millions\" >= calc_result;\nEND sp;",
+  "calls": [
+    "CALL sp(552407, 'France', 1, 'Do They Know')",
+    "CALL sp(NULL, 'France', 1, 'Novel')",
+    "CALL sp(NULL, 'France', NULL, 'Song')",
+    "CALL sp(0, NULL, 1, 'Song')",
+    "CALL sp(0, 'France', 1, NULL)",
+    "CALL sp(5, 'France', 4, 'Song')",
+    "CALL sp(-10, 'France', 1, 'Song')",
+    "CALL sp(5, 'France', 1, '')"
+  ],
+  "single_turn": {
+    "recipe": "a1",
+    "base_run": "o1-base-a1",
+    "base_task": "oracle_a1_152",
+    "identity": {
+      "check": "no_material",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4694,
+      "singleturn": 3876
+    },
+    "material_chars": {},
+    "leakage": {
+      "gated": 8,
+      "enforced": true,
+      "prompt": [],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

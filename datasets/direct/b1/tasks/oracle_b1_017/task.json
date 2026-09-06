@@ -1,0 +1,82 @@
+{
+  "task_id": "oracle_b1_017",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "singleturn_prompt": "Here is the current procedure. Apply the attached change request to it and return the complete updated stored procedure, nothing else. Keep the interface exactly as sp(arg1 IN BINARY_FLOAT, arg2 IN BINARY_FLOAT, arg3 IN NUMBER, arg4 IN VARCHAR2); treat those argument names as placeholders. The first argument is the highest position, the second is the sales value, the third is the singer id, and the fourth is the citizenship. The change request describes the required behavior, so make sure the final procedure does all of it.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure"
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request"
+    }
+  ],
+  "db_context": {
+    "database": "singer",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable singer , columns = [ Singer_ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : Liliane Bettencourt , Christy Walton ) , Birth_Year ( NUMBER | values : 1944 , 1948 ) , Net_Worth_Millions ( NUMBER | values : 30 , 28.8 ) , Citizenship ( VARCHAR2 | values : France , United States ) ]\ntable song , columns = [ Song_ID ( NUMBER | primary key | values : 1 , 2 ) , Title ( VARCHAR2 | values : Do They Know It's Christmas , F**k It (I Don't Want You Back) ) , Singer_ID ( NUMBER | values : 1 ) , Sales ( NUMBER | values : 1094000 , 552407 ) , Highest_Position ( NUMBER | values : 1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Highest_Position IN BINARY_FLOAT,\n    para_Sales           IN BINARY_FLOAT,\n    para_Singer_ID       IN NUMBER,\n    para_Citizenship     IN VARCHAR2\n) IS\n    CURSOR cur IS\n        SELECT \"Singer_ID\", \"Citizenship\"\n        FROM \"singer\"\n        WHERE \"Singer_ID\" > para_Singer_ID;\n\n    rec  cur%ROWTYPE;\n    var1 NUMBER(10);\n    var2 VARCHAR2(4000);\nBEGIN\n    var1 := ROUND(para_Highest_Position * 2);\n    var2 := CAST(para_Sales AS VARCHAR2);\n\n    IF para_Highest_Position < 10 THEN\n        UPDATE \"song\"\n        SET \"Highest_Position\" = \"Highest_Position\" + para_Sales\n        WHERE \"Highest_Position\" < var1;\n\n        DELETE FROM \"singer\"\n        WHERE \"Singer_ID\" = para_Singer_ID\n          AND \"Citizenship\" LIKE var2;\n\n        UPDATE \"singer\"\n        SET \"Citizenship\" = CONCAT('0_', \"Citizenship\")\n        WHERE \"Singer_ID\" > para_Singer_ID;\n\n        UPDATE \"song\"\n        SET \"Title\" = CONCAT('0_', \"Title\");\n\n    ELSIF para_Highest_Position < 20 THEN\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur%NOTFOUND;\n\n            UPDATE \"song\"\n            SET \"Sales\" = rec.\"Citizenship\"\n            WHERE \"Highest_Position\" = rec.\"Singer_ID\";\n\n            UPDATE \"song\"\n            SET \"Title\" = rec.\"Citizenship\" || '_' || \"Title\"\n            WHERE \"Highest_Position\" = rec.\"Singer_ID\";\n\n            UPDATE \"singer\"\n            SET \"Citizenship\" = CONCAT(rec.\"Citizenship\", '_seen')\n            WHERE \"Singer_ID\" = rec.\"Singer_ID\";\n\n            var1 := ROUND(var1 + 1);\n        END LOOP;\n        CLOSE cur;\n\n        UPDATE \"singer\"\n        SET \"Citizenship\" = 'fallback'\n        WHERE \"Singer_ID\" < para_Singer_ID;\n\n    ELSIF para_Highest_Position < 30 THEN\n        UPDATE \"singer\"\n        SET \"Citizenship\" = var2\n        WHERE \"Singer_ID\" < para_Singer_ID;\n\n        UPDATE \"song\"\n        SET \"Sales\" = CONCAT(\"Sales\", '_updated');\n\n        DELETE FROM \"singer\"\n        WHERE MOD(\"Singer_ID\", 5) = 0;\n\n    ELSIF para_Highest_Position < 40 THEN\n        IF para_Sales > 50 THEN\n            UPDATE \"song\"\n            SET \"Highest_Position\" = \"Highest_Position\" / 2;\n        ELSE\n            UPDATE \"song\"\n            SET \"Highest_Position\" = \"Highest_Position\" * 3;\n        END IF;\n\n        DELETE FROM \"singer\"\n        WHERE \"Citizenship\" IS NULL;\n\n        INSERT INTO \"singer\" (\"Singer_ID\", \"Citizenship\")\n        VALUES (var1, 'fallback');\n\n    ELSE\n        INSERT INTO \"singer\" (\"Singer_ID\", \"Citizenship\")\n        VALUES (para_Singer_ID, para_Citizenship);\n\n        UPDATE \"song\"\n        SET \"Sales\" = 'final_state'\n        WHERE \"Highest_Position\" > 100;\n    END IF;\n\n    UPDATE \"song\"\n    SET \"Title\" = var2 || '_' || \"Title\";\nEND sp;",
+  "calls": [
+    "BEGIN sp(5, -1, NULL, 'France'); END;",
+    "BEGIN sp(30, 100, 2, 'Whatever'); END;",
+    "BEGIN sp(40, 1, 61, NULL); END;",
+    "BEGIN sp(NULL, 0, 62, 'X'); END;",
+    "BEGIN sp(15, 2, 1000, 'A'); END;",
+    "BEGIN sp(32, 0, 3, 'Z'); END;",
+    "BEGIN sp(9, 1, 999, 'NoMatch'); END;"
+  ],
+  "single_turn": {
+    "recipe": "b1",
+    "base_run": "o1-base-b1",
+    "base_task": "oracle_b1_017",
+    "identity": {
+      "check": "anchor_runs",
+      "passed": true,
+      "anchor": "input_plsql",
+      "steps": 7
+    },
+    "hidden": {
+      "anchor": "CREATE OR REPLACE PROCEDURE sp(para_Highest_Position IN BINARY_FLOAT, para_Sales IN BINARY_FLOAT, para_Singer_ID IN NUMBER, para_Citizenship IN VARCHAR2) IS CURSOR cur IS SELECT \"Singer_ID\", \"Citizenship\" FROM \"singer\" WHERE \"Singer_ID\" > para_Singer_ID;\nrec cur % ROWTYPE;\nvar1 NUMBER(10);\nvar2 VARCHAR2(4000);\nBEGIN\n    var1 := ROUND(para_Highest_Position * 2);\n    var2 := CAST(para_Sales AS VARCHAR2);\n    IF para_Highest_Position < 10 THEN\n        UPDATE \"song\" SET \"Highest_Position\" = \"Highest_Position\" + para_Sales WHERE \"Highest_Position\" < var1;\n    ELSIF para_Highest_Position < 20 THEN\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur % NOTFOUND;\n            UPDATE \"song\" SET \"Sales\" = rec.\"Citizenship\" WHERE \"Highest_Position\" = rec.\"Singer_ID\";\n            var1 := ROUND(var1 + 1);\n        END LOOP;\n        CLOSE cur;\n    ELSIF para_Highest_Position < 30 THEN\n        UPDATE \"song\" SET \"Sales\" = CONCAT(\"Sales\", '_updated');\n    ELSIF para_Highest_Position < 40 THEN\n        IF para_Sales > 50 THEN\n            UPDATE \"song\" SET \"Highest_Position\" = \"Highest_Position\" / 2;\n        ELSE\n            UPDATE \"song\" SET \"Highest_Position\" = \"Highest_Position\" * 3;\n        END IF;\n        DELETE FROM \"singer\" WHERE \"Citizenship\" IS NULL;\n    ELSE\n        UPDATE \"song\" SET \"Sales\" = 'final_state' WHERE \"Highest_Position\" > 100;\n    END IF;\nEND sp;",
+      "steps": [
+        "1. When the highest position is less than 10, also update the sales value of every song to the text '0' concatenated with its current sales value, and remove the deletion of singers whose citizenship matches the sales value. When the highest position is between 10 and 19, remove the deletion of singers whose id is divisible by 5, and instead update each singer's citizenship to 'fallback' when their id is less than the singer id parameter. When the highest position is between 20 and 29, do not update singer citizenship, but for every song update its sales value by appending '_updated' to the current sales text. When the highest position is between 30 and 39, remove the insertion of a fallback singer, and instead delete singers whose id is divisible by 5. When the highest position is 40 or above, change the sales value of every song to 'final_state' only if its highest position exceeds 100, and do not insert any new singer.",
+        "2. In the ELSIF branch for para_Highest_Position < 20 (i.e. para_Highest_Position >= 10 and < 20), after the existing cursor loop, additionally update singer by setting Citizenship = 'fallback' for every singer whose Singer_ID < para_Singer_ID.",
+        "3. In the para_Highest_Position < 10 branch, additionally update singer so that every row whose Singer_ID is greater than para_Singer_ID has its Citizenship replaced by the text '0_' concatenated with its current Citizenship.",
+        "4. In the branch where para_Highest_Position is between 10 and 19, inside the cursor loop and after the existing song update, for each fetched singer also update that singer's Citizenship by appending '_seen' to the fetched Citizenship value.",
+        "5. At the end of the procedure, after all existing branch logic, update every row in the song table by setting Title to CAST(para_Sales AS VARCHAR2) || '_' || Title.",
+        "6. When para_Highest_Position < 10, additionally prefix every song's Title with the literal text '0_' (i.e., set Title = '0_' || Title) before the final unconditional Title update.",
+        "7. In the ELSIF branch for 10 <= para_Highest_Position < 20, for each cursor row (singers with Singer_ID > para_Singer_ID), also prepend that singer's Citizenship to the Title of every song whose Highest_Position equals that Singer_ID, using an underscore separator: Title = Citizenship || '_' || Title."
+      ]
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T4"
+    },
+    "prompt_chars": {
+      "wellrounded": 4734,
+      "singleturn": 529
+    },
+    "material_chars": {
+      "current_procedure.sql": 1404,
+      "change_request.md": 1827
+    },
+    "leakage": {
+      "gated": 6,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "change_request.md": []
+      }
+    }
+  }
+}

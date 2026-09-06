@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 395,
+          "end": 689,
+          "original": "Only drivers, their buses, and schools may be read or changed. For age, 'older' means strictly older. Equality against the party value and against the home-city value is ordinary equality: true only when both sides are non-null and identical; if either side is null, the comparison is not true.",
+          "replacement": "Only drivers, their buses, and schools may be read or changed. For age, 'older' means strictly older. Equality against the party value and against the home-city value is ordinary Oracle SQL equality.",
+          "result_start": 395,
+          "result_end": 594
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1552,
+          "end": 1913,
+          "original": "Then delete every driver whose party is null. For every remaining driver, set the home city to the fourth argument, even if the fourth argument is null. If the third argument is not null, set the party to the third argument for every remaining driver strictly older than the first argument; if the third argument is null, make no party assignments in this step.",
+          "replacement": "Then, after this step, the surviving drivers are exactly the drivers present before this step whose party was not null; every surviving driver has the fourth argument as home city; and no driver's party is changed in this step except that, if the third argument is not null, every surviving driver strictly older than the first argument has the third argument as party.",
+          "result_start": 1552,
+          "result_end": 1921
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 141,
+          "end": 393,
+          "original": "The parameter names in that signature are placeholders. The four arguments are, in order: the age threshold, the new driver name, the party value, and the home-city value. The attached worked examples show how it is called; use them as checkable cases.",
+          "replacement": "The parameter names in that signature are placeholders. The four arguments are, in order: the muster-line, the new driver name, the party value, and the home-city value. The attached worked examples show how it is called; use them as checkable cases.",
+          "result_start": 141,
+          "result_end": 391
+        },
+        {
+          "surface": "prompt",
+          "start": 1923,
+          "end": 2101,
+          "original": "Finally, in addition to any earlier increases, add 1 to the years-working count for every bus assigned to a driver who still exists and is strictly older than the first argument.",
+          "replacement": "Finally, in addition to any earlier increases, perform the wash-up pass.",
+          "result_start": 1921,
+          "result_end": 1993
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 745,
+          "end": 935,
+          "original": "- if that driver's party equals the third argument, add 1 to the years-working count on every bus assigned to that driver; otherwise set those buses' full-time indicator to the exact text T;",
+          "replacement": "- if that driver's party equals the third argument, increase the years-working count on every bus assigned to that driver; otherwise set those buses' full-time indicator to the exact text T;",
+          "result_start": 745,
+          "result_end": 935
+        },
+        {
+          "surface": "prompt",
+          "start": 936,
+          "end": 1115,
+          "original": "- if that driver's home city equals the fourth argument, set those buses' full-time indicator to T as well, regardless of the party result; if it does not equal, do nothing extra.",
+          "replacement": "- for a driver with the qualifying home city, set those buses' full-time indicator to T as well, regardless of the party result; otherwise do nothing extra.",
+          "result_start": 936,
+          "result_end": 1092
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 2115,
+          "end": 2115,
+          "original": "",
+          "replacement": "\n\nSet that driver's name to the first argument.\n\n",
+          "result_start": 2115,
+          "result_end": 2164
+        }
+      ]
+    }
+  ]
+}

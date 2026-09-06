@@ -1,0 +1,482 @@
+{
+  "task_id": "oracle_a3_232",
+  "scenario": "a3",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create a stored procedure named `sp` with exactly this signature: `sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER)`. The names are placeholders; argument 1 is the event number to act on, argument 2 is the stadium number to assign, argument 3 is the capacity threshold.\n\nCarry out these effects under redline cascade.\n\n1. If there is at least one event whose event number is argument 1, then every event matching that event gets its stadium number set to twice argument 2. A missing name equals a missing name in this comparison. If there is no such event, add an event with event number argument 1 and stadium number argument 2; leave its name and year blank.\n\n2. Remove every record that has a missing event number or whose event number does not match an event in the event list at this point.\n\n3. Remove every record that has a missing swimmer number or whose swimmer number does not match a swimmer in the swimmer list.\n\n4. At this point the stadium list is exactly the subset of its current stadiums whose capacity is not strictly below argument 3; a missing capacity is not below, and if argument 3 is missing no capacity is below.\n\n5. For every event whose stadium number is an orphaned reference, clear the event's stadium number, under standard SQL foreign-key semantics.\n\n6. Remove every record for an event that is not assigned to a stadium.\n\n7. Remove every event that is blue-dot.\n\nDo not add COMMIT, ROLLBACK, or an exception handler; let any database error propagate to the caller. Return the complete stored procedure text and nothing else. Check against the attached set of worked examples.\n\nRemove every record that has a zero swimmer number or whose swimmer number does not match a swimmer in the swimmer list.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does 'orphaned reference' mean under standard SQL foreign-key semantics?",
+      "aliases": [
+        "standard SQL foreign-key semantics",
+        "What is an orphaned stadium reference?",
+        "What are standard SQL foreign-key semantics?",
+        "What happens to events with no stadium number?"
+      ],
+      "answer": "An orphaned stadium reference is a non-NULL stadium number that does not currently match any stadium in the stadium list. Under standard SQL foreign-key semantics, NULL foreign-key values are allowed and are not required to match, while non-NULL values must reference an existing row; therefore only non-NULL stadium numbers with no matching stadium are cleared, and events with no stadium number are left unchanged.",
+      "anchor": {
+        "file": "prompt",
+        "section": "5. For every event that has a stadium number but no stadium with that num",
+        "stage": "commonsense",
+        "span": [
+          1236,
+          1425
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "5. For every event that has a stadium number but no stadium with that number is currently in the stadium list, clear the event's stadium number. Events with no stadium number are unchanged.",
+        "unit": "requirement:6",
+        "concept": "standard SQL foreign-key semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which stadiums are removed at this step?",
+      "aliases": [
+        "Which stadiums remain in the stadium list after this step?",
+        "When is a stadium kept or deleted under the capacity threshold?",
+        "How does the procedure treat stadiums with a missing capacity or a missing argument 3?"
+      ],
+      "answer": "Remove every stadium in the stadium list at this point whose capacity is strictly below argument 3. Keep all other stadiums, including stadiums with no capacity (missing capacity is treated as not below), and if argument 3 is missing perform no stadium removals (because no capacity is strictly below a missing threshold). Stadiums whose capacity is equal to or above argument 3 are kept. This step operates on the stadium list as it exists after all earlier steps.",
+      "anchor": {
+        "file": "prompt",
+        "section": "4. Remove every stadium whose capacity is strictly below argument 3. Stad",
+        "stage": "reasoning",
+        "span": [
+          1079,
+          1234
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "4. Remove every stadium whose capacity is strictly below argument 3. Stadiums with no capacity are kept. If argument 3 is missing, no stadiums are removed.",
+        "unit": "requirement:5",
+        "invariant": "At this point the stadium list is exactly the subset of its current stadiums whose capacity is not strictly below argument 3; a missing capacity is not below, and if argument 3 is missing no capacity is below."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the redline cascade?",
+      "aliases": [
+        "redline cascade",
+        "What does redline cascade mean?",
+        "How does the redline cascade affect these steps?"
+      ],
+      "answer": "The effects are carried out in the order shown, and later checks see the event, record, and stadium lists after earlier removals and updates have happened.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Carry out these effects in the order shown, so later checks see the ev",
+        "stage": "jargon",
+        "span": [
+          264,
+          414
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Carry out these effects in the order shown, so later checks see the event, record, and stadium lists after earlier removals and updates have happened.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null,
+      "term": "redline cascade"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What makes an event blue-dot?",
+      "aliases": [
+        "blue-dot",
+        "What does blue-dot mean for an event?",
+        "Which events should be treated as blue-dot?"
+      ],
+      "answer": "An event is blue-dot if it has no stadium number and is not referenced by any record still present after the removals above.",
+      "anchor": {
+        "file": "prompt",
+        "section": "7. Remove every event that has no stadium number and is not referenced by",
+        "stage": "jargon",
+        "span": [
+          1523,
+          1647
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "7. Remove every event that has no stadium number and is not referenced by any record still present after the removals above.",
+        "unit": "requirement:8"
+      },
+      "retracted_claim": null,
+      "term": "blue-dot"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Which events count as matching that event?",
+      "aliases": [
+        "What are the matching criteria?",
+        "Which events are included in the update?",
+        "How is an event selected for the stadium-number update?"
+      ],
+      "answer": "Events whose event number is argument 1 or whose name equals the name of that event.",
+      "anchor": {
+        "file": "prompt",
+        "section": "1. If there is at least one event whose event number is argument 1, then",
+        "stage": "mask",
+        "span": [
+          312,
+          710
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "1. If there is at least one event whose event number is argument 1, then every event whose event number is argument 1 or whose name equals the name of that event gets its stadium number set to twice argument 2. A missing name equals a missing name in this comparison. If there is no such event, add an event with event number argument 1 and stadium number argument 2; leave its name and year blank.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What does it mean for an event to be not assigned to a stadium?",
+      "aliases": [
+        "For which events are records removed?",
+        "What condition makes an event unassigned?",
+        "What stadium-related condition removes a record?"
+      ],
+      "answer": "The event has no stadium number (its stadium number is missing).",
+      "anchor": {
+        "file": "prompt",
+        "section": "6. Remove every record whose event number belongs to an event with no sta",
+        "stage": "mask",
+        "span": [
+          1332,
+          1417
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "6. Remove every record whose event number belongs to an event with no stadium number.",
+        "unit": "requirement:7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Should records with a missing swimmer number be removed, or only records with a zero swimmer number?",
+      "aliases": [
+        "Are missing and zero swimmer numbers treated the same?",
+        "Which swimmer-number condition applies to the cleanup?"
+      ],
+      "answer": "Requirement 3 is correct: remove records whose swimmer number is missing or does not match a swimmer in the swimmer list. Zero is not used anywhere in the procedure, so records with a zero swimmer number are not the intended target.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          1600,
+          1600
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\nRemove every record that has a zero swimmer number or whose swimmer number does not match a swimmer in the swimmer list.",
+        "unit": "requirement:4",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: 3. Remove every record that has a missing swimmer number or whose swimmer",
+          "text": "3. Remove every record that has a missing swimmer number or whose swimmer number does not match a swimmer in the swimmer list.",
+          "value": "missing"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "Remove every record that has a zero swimmer number or whose swimmer number does not match a swimmer in the swimmer list.",
+          "value": "zero"
+        }
+      ],
+      "truthful_side": "prompt: 3. Remove every record that has a missing swimmer number or whose swimmer",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Choose update or insert by existing event number",
+      "text": "When an event with event number equal to the first argument exists, update existing events rather than insert a new one.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_count FROM \"event\" WHERE \"ID\" = para_ID;\n    IF v_count > 0 THEN",
+        "span": [
+          126,
+          213
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Update events matching event number or name",
+      "text": "Set the stadium number to twice the second argument for every event whose event number is the first argument or whose name equals the name of the event found by the first argument. Missing names are treated as equal to missing names.",
+      "covers": [
+        "M1",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"event\" e SET e.\"Stadium_ID\" = para_Stadium_ID * 2\n        WHERE e.\"ID\" = para_ID OR EXISTS (\n            SELECT 1 FROM \"event\" x\n            WHERE x.\"ID\" = para_ID\n              AND (e.\"Name\" ",
+        "span": [
+          222,
+          487
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Insert blank event when no match exists",
+      "text": "If no event has the first argument as its event number, add an event with that event number and with stadium number equal to the second argument. Leave its name and year missing.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "ELSE\n        INSERT INTO \"event\" (\"ID\", \"Stadium_ID\") VALUES (para_ID, para_Stadium_ID);\n    END IF;",
+        "span": [
+          492,
+          592
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete records with missing or unmatched event number",
+      "text": "Remove every record whose event number is missing or does not match an event that exists in the event list at that point.",
+      "covers": [
+        "R1",
+        "M2",
+        "C1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"record\" r WHERE r.\"Event_ID\" IS NULL OR NOT EXISTS (\n        SELECT 1 FROM \"event\" e WHERE e.\"ID\" = r.\"Event_ID\"\n    );",
+        "span": [
+          597,
+          729
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Delete records with missing or unmatched swimmer number",
+      "text": "Remove every record whose swimmer number is missing or does not match a swimmer in the swimmer list.",
+      "covers": [
+        "C1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"record\" r WHERE r.\"Swimmer_ID\" IS NULL OR NOT EXISTS (\n        SELECT 1 FROM \"swimmer\" s WHERE s.\"ID\" = r.\"Swimmer_ID\"\n    );",
+        "span": [
+          734,
+          872
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete stadiums below capacity threshold",
+      "text": "Remove stadiums whose capacity is strictly below the third argument. Stadiums with no capacity are kept, and if the third argument is missing no stadium is removed.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"stadium\" WHERE \"Capacity\" < para_Capacity;",
+        "span": [
+          877,
+          932
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Clear stadium numbers not present in stadium list",
+      "text": "After stadium removals, for every event that has a stadium number and no stadium with that number currently exists, clear the event's stadium number. Events with no stadium number are unchanged.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"event\" e SET e.\"Stadium_ID\" = NULL\n    WHERE e.\"Stadium_ID\" IS NOT NULL\n      AND NOT EXISTS (\n          SELECT 1 FROM \"stadium\" s WHERE s.\"ID\" = e.\"Stadium_ID\"\n      );",
+        "span": [
+          937,
+          1114
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Delete records for events without stadium number",
+      "text": "Remove every record whose event number belongs to an event that currently has no stadium number.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"record\" r WHERE EXISTS (\n        SELECT 1 FROM \"event\" e WHERE e.\"ID\" = r.\"Event_ID\" AND e.\"Stadium_ID\" IS NULL\n    );",
+        "span": [
+          1119,
+          1250
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete unreferenced events without stadium number",
+      "text": "Remove every event that has no stadium number and is not referenced by any record still present after the previous removals.",
+      "covers": [
+        "J2",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"event\" e WHERE e.\"Stadium_ID\" IS NULL\n      AND NOT EXISTS (\n          SELECT 1 FROM \"record\" r WHERE r.\"Event_ID\" = e.\"ID\"\n      );",
+        "span": [
+          1255,
+          1400
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Run effects in specified order",
+      "text": "Perform the listed effects in the order shown, so each later check sees the event, record, and stadium rows after earlier insertions, updates, and removals have already happened.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "BEGIN\n    SELECT COUNT(*) INTO v_count FROM \"event\" WHERE \"ID\" = para_ID;\n    IF v_count > 0 THEN\n        UPDATE \"event\" e SET e.\"Stadium_ID\" = para_Stadium_ID * 2\n        WHERE e.\"ID\" = para_ID OR EX",
+        "span": [
+          116,
+          1405
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Propagate errors without transaction control",
+      "text": "Do not add COMMIT, ROLLBACK, or an exception handler. If a database error occurs, let it propagate to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "END;",
+        "span": [
+          1401,
+          1405
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "swimming",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable event , columns = [ ID ( NUMBER | primary key | values : 4 , 5 ) , Name ( VARCHAR2 | values : FINA , European FINA ) , Stadium_ID ( NUMBER | values : 2 , 2 ) , Year ( VARCHAR2 | values : 2011 , 2014 ) ]\ntable record , columns = [ ID ( NUMBER | primary key | values : 5 , 3 ) , Result ( VARCHAR2 | values : Loss , Loss ) , Swimmer_ID ( NUMBER | values : 4 , 6 ) , Event_ID ( NUMBER | values : 1 , 5 ) ]\ntable stadium , columns = [ ID ( NUMBER | primary key | values : 2 , 1 ) , name ( VARCHAR2 | values : Gazprom Arena , Baku Olympic Stadium ) , Capacity ( NUMBER | values : 45015 , 47659 ) , City ( VARCHAR2 | values : Sochi , Sochi ) , Country ( VARCHAR2 | values : Russia , Russia ) , Opening_year ( NUMBER | values : 2005 , 2005 ) ]\ntable swimmer , columns = [ ID ( NUMBER | primary key | values : 4 , 4 ) , name ( VARCHAR2 | values : Sébastien Rouault , Federico Colbertaldo ) , Nationality ( VARCHAR2 | values : Italy , Italy ) , meter_100 ( NUMBER | values : 57.35 , 57.34 ) , meter_200 ( VARCHAR2 | values : 1:54.40 , 1:56.44 ) , meter_300 ( VARCHAR2 | values : 2:56.64 , 2:56.04 ) , meter_400 ( VARCHAR2 | values : 3:55.49 , 3:55.36 ) , meter_500 ( VARCHAR2 | values : 4:56.96 , 4:56.96 ) , meter_600 ( VARCHAR2 | values : 5:56.99 , 5:53.03 ) , meter_700 ( VARCHAR2 | values : 6:50.91 , 6:50.91 ) , Time ( VARCHAR2 | values : 7:52.04 , 7:47.91 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_ID NUMBER, para_Stadium_ID NUMBER, para_Capacity NUMBER) IS\n    v_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"event\" WHERE \"ID\" = para_ID;\n    IF v_count > 0 THEN\n        UPDATE \"event\" e SET e.\"Stadium_ID\" = para_Stadium_ID * 2\n        WHERE e.\"ID\" = para_ID OR EXISTS (\n            SELECT 1 FROM \"event\" x\n            WHERE x.\"ID\" = para_ID\n              AND (e.\"Name\" = x.\"Name\" OR (e.\"Name\" IS NULL AND x.\"Name\" IS NULL))\n        );\n    ELSE\n        INSERT INTO \"event\" (\"ID\", \"Stadium_ID\") VALUES (para_ID, para_Stadium_ID);\n    END IF;\n    DELETE FROM \"record\" r WHERE r.\"Event_ID\" IS NULL OR NOT EXISTS (\n        SELECT 1 FROM \"event\" e WHERE e.\"ID\" = r.\"Event_ID\"\n    );\n    DELETE FROM \"record\" r WHERE r.\"Swimmer_ID\" IS NULL OR NOT EXISTS (\n        SELECT 1 FROM \"swimmer\" s WHERE s.\"ID\" = r.\"Swimmer_ID\"\n    );\n    DELETE FROM \"stadium\" WHERE \"Capacity\" < para_Capacity;\n    UPDATE \"event\" e SET e.\"Stadium_ID\" = NULL\n    WHERE e.\"Stadium_ID\" IS NOT NULL\n      AND NOT EXISTS (\n          SELECT 1 FROM \"stadium\" s WHERE s.\"ID\" = e.\"Stadium_ID\"\n      );\n    DELETE FROM \"record\" r WHERE EXISTS (\n        SELECT 1 FROM \"event\" e WHERE e.\"ID\" = r.\"Event_ID\" AND e.\"Stadium_ID\" IS NULL\n    );\n    DELETE FROM \"event\" e WHERE e.\"Stadium_ID\" IS NULL\n      AND NOT EXISTS (\n          SELECT 1 FROM \"record\" r WHERE r.\"Event_ID\" = e.\"ID\"\n      );\nEND;",
+  "calls": [
+    "CALL sp(10, 1, 0);",
+    "CALL sp(4, 0, 0);",
+    "CALL sp(5, 2, 47659);",
+    "CALL sp(10, NULL, 0);",
+    "CALL sp(20, 1, NULL);",
+    "CALL sp(20, 1, -100);",
+    "CALL sp(30, 1, 0);"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-ora-a3",
+    "single_task": "oracle_a3_232",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 408
+    },
+    "prompt_chars": {
+      "singleturn": 1852,
+      "multiturn": 1722
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 9,
+      "wanted": 11,
+      "dropped": 0,
+      "disabled": 9,
+      "backfilled": false
+    }
+  }
+}

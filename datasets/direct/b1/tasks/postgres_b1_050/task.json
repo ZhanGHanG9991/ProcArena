@@ -1,0 +1,83 @@
+{
+  "task_id": "postgres_b1_050",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please take `current_procedure.sql` as the starting point and apply the attached change request in full. The interface doesn’t change: it’s the stored procedure `sp(arg1 integer, arg2 integer, arg3 integer)`, with the first argument being the rank number, the second the item value, and the third the account/author value used as the reviewing user. Keep that name, order, arity, and integer typing. Make the script replace any existing procedure with that interface. Return the complete PostgreSQL stored procedure only, with no explanation or extra text.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure"
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request"
+    }
+  ],
+  "db_context": {
+    "database": "epinions_1",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable item , columns = [ i_id ( integer | primary key | values : 5 , 7 ) , title ( text | values : avocado , comb ) ]\ntable review , columns = [ a_id ( integer | primary key | values : 6 , 3 ) , u_id ( integer | values : 1 , 2 ) , i_id ( integer | values : 1 , 7 ) , rating ( integer | values : 7 , 5 ) , rank ( integer | values : 2 , 3 ) ]\ntable trust , columns = [ source_u_id ( integer | primary key | values : 2 , 3 ) , target_u_id ( integer | values : 3 , 4 ) , trust ( integer | values : 10 , 10 ) ]\ntable useracct , columns = [ u_id ( integer | primary key | values : 6 , 6 ) , name ( text | values : Terry , Terry ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_rank integer, para_i_id integer, para_a_id integer) LANGUAGE plpgsql AS\n$$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM review WHERE rank = para_rank OR i_id = para_i_id) THEN\n        INSERT INTO review(a_id) VALUES (para_a_id);\n        UPDATE review\n        SET u_id = para_a_id,\n            i_id = para_i_id\n        WHERE a_id = para_a_id;\n        INSERT INTO trust(source_u_id, target_u_id, trust) VALUES (para_a_id, (SELECT u_id FROM item i JOIN review r ON i.i_id = r.i_id WHERE r.i_id = para_i_id), para_rank);\n        DELETE FROM trust WHERE source_u_id = para_a_id AND target_u_id = (SELECT u_id FROM item i JOIN review r ON i.i_id = r.i_id WHERE r.i_id = para_i_id);\n    ELSE\n        UPDATE review SET rating = rating + 1 WHERE rank = para_rank;\n        UPDATE trust\n        SET trust = trust + 1\n        WHERE source_u_id = para_a_id\n          AND target_u_id IN (SELECT u_id FROM review WHERE rank = para_rank);\n    END IF;\n\n    UPDATE review\n    SET rank = para_rank\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rank IS NULL;\n\n    UPDATE review\n    SET rating = 0\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rating IS NULL;\n\n    UPDATE review\n    SET rating = rank\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rank IS NOT NULL\n      AND rating IS NOT NULL\n      AND rating < rank;\n\n    UPDATE review\n    SET rating = 10\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rating > 10;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(4, 5, 8);",
+    "CALL sp(4, 5, 8);",
+    "CALL sp(0, 10, 10);",
+    "CALL sp(7, 11, 4);",
+    "CALL sp(7, 11, 3);",
+    "CALL sp(7, 11, 3);",
+    "CALL sp(7, 11, 3);",
+    "CALL sp(7, 11, 3);"
+  ],
+  "single_turn": {
+    "recipe": "b1",
+    "base_run": "r6-base-b1",
+    "base_task": "postgres_b1_050",
+    "identity": {
+      "check": "anchor_runs",
+      "passed": true,
+      "anchor": "input_plsql",
+      "steps": 7
+    },
+    "hidden": {
+      "anchor": "CREATE OR REPLACE PROCEDURE sp(para_rank integer, para_i_id integer, para_a_id integer) LANGUAGE plpgsql AS\n$$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM review WHERE \"rank\" = para_rank OR \"i_id\" = para_i_id) THEN\n        INSERT INTO review(\"a_id\") VALUES (para_a_id);\n    END IF;\nEND;\n$$;",
+      "steps": [
+        "1. Each time the procedure adds a review, also record that same user's trust toward the item's owner, with the trust value set to the item's rank number. Additionally, whenever a review already exists for that rank, raise the rating of that existing review by one. Finally, clear any stored trust that this user holds toward the item's owner whenever a review is added.",
+        "2. Whenever the procedure inserts a new review row, before performing the trust insert and delete for that added review, populate that newly inserted review with the call's user and item by setting review.u_id to para_a_id and review.i_id to para_i_id for the row whose a_id equals para_a_id.",
+        "3. Whenever the procedure takes the existing-review branch and increments the rating of reviews whose rank equals para_rank, it must also increment by one every stored trust value for rows where source_u_id equals para_a_id and target_u_id is the u_id of a review with that same rank.",
+        "4. After all existing insert/update/trust logic has completed, any review whose a_id equals para_a_id, whose i_id equals para_i_id, and whose rank is NULL must be assigned para_rank; reviews that already have a non-NULL rank are left unchanged.",
+        "5. After all existing logic has run, any review row for the current procedure call, identified by both a_id = para_a_id and i_id = para_i_id, must have a non-NULL rating; if its rating is NULL, set it to 0.",
+        "6. After all existing review insert/update/defaulting logic has run, the review identified by para_a_id and para_i_id must not have a rating lower than its rank: if that review has non-NULL rating and non-NULL rank and rating is less than rank, raise rating to exactly rank.",
+        "7. After all existing review updates have completed, if the review for the provided user/item pair has a rating greater than 10, cap that rating at 10."
+      ]
+    },
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T4"
+    },
+    "prompt_chars": {
+      "wellrounded": 5708,
+      "singleturn": 556
+    },
+    "material_chars": {
+      "current_procedure.sql": 285,
+      "change_request.md": 2204
+    },
+    "leakage": {
+      "gated": 8,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "change_request.md": []
+      }
+    }
+  }
+}

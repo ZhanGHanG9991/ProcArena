@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 286,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(90, 2, 2008, 15, 'Fiddletown')\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 688,
+          "original": "line 3:58 PLS-00112: end-of-line in quoted identifier; line 3:60 PL/SQL: ORA-01740: missing double quote in identifier; line 3:23 PL/SQL: SQL Statement ignored; line 9:21 PL/SQL: ORA-00907: missing right parenthesis; line 9:1 PL/SQL: SQL Statement ignored; line 9:22 PLS-00103: Encountered the symbol \"0\" when expecting one of the following:\n\n   ( begin case declare end exception exit for goto if loop mod\n   null pragma raise return select update while with\n   <an identifier> <a double-quoted delimited-identifier>\n   <a bind variable> << continue close current delete fetch lock\n   insert open rollback savepoint set sql execute commit forall\n   merge standard pipe purge json_object\n",
+          "replacement": "[42000]",
+          "result_start": 0,
+          "result_end": 7
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 229,
+          "end": 229,
+          "original": "",
+          "replacement": "So the tables left in a bad state are appellations and vintages.",
+          "result_start": 229,
+          "result_end": 293
+        }
+      ]
+    }
+  ]
+}

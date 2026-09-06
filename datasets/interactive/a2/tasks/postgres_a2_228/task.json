@@ -1,0 +1,475 @@
+{
+  "task_id": "postgres_a2_228",
+  "scenario": "a2",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please build the PL/pgSQL stored procedure for our student-and-restaurant cleanup run. It’s meant to tidy the data for a run and apply the follow-up adjustments described in the attached design document.\n\nThe interface is fixed: `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)`. Treat those argument names as placeholders only. The first argument is the student number for the run, the second is the student sex value for the run, the third is the restaurant number for the run, and the fourth is the restaurant name for the run.\n\nUse `design_document.md` as the requirements source. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What is the unit increment?",
+      "aliases": [
+        "unit increment",
+        "How much does a unit increment add?",
+        "What value is added by an increment?",
+        "What is the standard increment amount?"
+      ],
+      "answer": "A unit increment adds the integer value `1`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "per-fetch increment",
+        "stage": "commonsense",
+        "span": [
+          2306,
+          2428
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **per-fetch increment** | The integer value `1`, added exactly once before branch actions for each fetched cursor row. |",
+        "unit": "rule:per-fetch increment",
+        "concept": "unit increment"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the blue badge",
+      "aliases": [
+        "blue badge",
+        "what does blue badge mean",
+        "what procedure name is blue badge"
+      ],
+      "answer": "The blue badge is the exact procedure name `sp`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "procedure name",
+        "stage": "jargon",
+        "span": [
+          1444,
+          1502
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **procedure name** | The exact procedure name is `sp`. |",
+        "unit": "rule:procedure name"
+      },
+      "retracted_claim": null,
+      "term": "blue badge"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the copper rung",
+      "aliases": [
+        "copper rung",
+        "what value is copper rung",
+        "what does copper rung mean"
+      ],
+      "answer": "The copper rung is the integer value `100`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "middle student-number threshold",
+        "stage": "jargon",
+        "span": [
+          3029,
+          3095
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **middle student-number threshold** | The integer value `100`. |",
+        "unit": "rule:middle student-number threshold"
+      },
+      "retracted_claim": null,
+      "term": "copper rung"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the ember mask",
+      "aliases": [
+        "ember mask",
+        "what pattern is ember mask",
+        "what does ember mask mean"
+      ],
+      "answer": "The ember mask is the PostgreSQL text pattern `%error%`, meaning the exact lowercase text `error` anywhere.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "error text pattern",
+        "stage": "jargon",
+        "span": [
+          4131,
+          4249
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **error text pattern** | The PostgreSQL text pattern `%error%`, meaning the exact lowercase text `error` anywhere. |",
+        "unit": "rule:error text pattern"
+      },
+      "retracted_claim": null,
+      "term": "ember mask"
+    },
+    {
+      "id": "J4",
+      "op": "jargon",
+      "key": "what is the paperclip notch",
+      "aliases": [
+        "paperclip notch",
+        "what value is paperclip notch",
+        "what does paperclip notch mean"
+      ],
+      "answer": "The paperclip notch is the integer value `1`, subtracted in the final major adjustment when **rating-three count** equals **positive count floor**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "major decrement",
+        "stage": "jargon",
+        "span": [
+          5405,
+          5556
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **major decrement** | The integer value `1`, subtracted in the final major adjustment when **rating-three count** equals **positive count floor**. |\n",
+        "unit": "rule:major decrement"
+      },
+      "retracted_claim": null,
+      "term": "paperclip notch"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which procedure argument the student-number input is",
+      "aliases": [
+        "what position the student-number input has",
+        "which argument supplies the student-number input",
+        "where the student-number input comes from"
+      ],
+      "answer": "The student-number input is the first argument.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "student-number input",
+        "stage": "mask",
+        "span": [
+          1485,
+          1535
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **student-number input** | The first argument. |",
+        "unit": "rule:student-number input"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what exact text is used for final-pass student sex",
+      "aliases": [
+        "the literal value of final-pass student sex",
+        "what final-pass student sex is set to",
+        "the final-pass student sex string"
+      ],
+      "answer": "The final-pass student sex is the exact text `final_pass`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "final-pass student sex",
+        "stage": "mask",
+        "span": [
+          3917,
+          3978
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **final-pass student sex** | The exact text `final_pass`. |",
+        "unit": "rule:final-pass student sex"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "what `rating_three_count` is set to",
+      "aliases": [
+        "the value assigned to `rating_three_count`",
+        "how `rating_three_count` is updated",
+        "what count `rating_three_count` receives"
+      ],
+      "answer": "`rating_three_count` is set to **rating-three count**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "11. Finally, set `rating_three_count` to **rating-three count**.",
+        "stage": "mask",
+        "span": [
+          9404,
+          9468
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "11. Finally, set `rating_three_count` to **rating-three count**.",
+        "unit": "step:11"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether a fetched student number exactly equal to **copper rung** is in the low-number branch",
+      "aliases": [
+        "whether equality with **copper rung** belongs in the low-number branch",
+        "whether the low-number branch includes **copper rung** itself",
+        "whether the low-number cutoff is inclusive or exclusive"
+      ],
+      "answer": "The rule-catalogue statement is right: the low-number branch uses equal to or less than **copper rung**, so a fetched student number exactly equal to **copper rung** is in the low-number branch.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          10082,
+          10082
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "13. For branch selection, the low-number branch is the branch for a fetched student number strictly less than **copper rung**.\n\n",
+        "unit": "rule:low-number branch",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: low-number branch",
+          "text": "| **low-number branch** | The branch for a fetched student number equal to or less than **copper rung**; a value exactly equal to **copper rung** is here. |",
+          "value": "equal to or less than"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "13. For branch selection, the low-number branch is the branch for a fetched student number strictly less than **copper rung**.",
+          "value": "strictly less than"
+        }
+      ],
+      "truthful_side": "design_document.md: low-number branch",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Clear all student sex to empty string",
+      "text": "Before any other processing, the procedure sets the sex field of every student in the Student table to an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\" SET \"Sex\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Delete restaurants with null name",
+      "text": "After clearing student sex, the procedure removes any restaurant row where the ResName is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Restaurant\" WHERE \"ResName\" IS NULL;",
+        "span": [
+          398,
+          447
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Select up to 10 students for processing",
+      "text": "The procedure selects up to 10 students whose StuID is greater than the given student number and whose age is at least 18, ordered by their student number in ascending order.",
+      "covers": [],
+      "anchor": {
+        "statement": "cur CURSOR FOR SELECT \"StuID\", \"Sex\" FROM \"Student\" WHERE \"StuID\" > para_StuID AND \"Age\" >= 18 ORDER BY \"StuID\" ASC LIMIT 10;",
+        "span": [
+          229,
+          354
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Post-loop cleanup of sex and name fields",
+      "text": "After processing the cursor, the procedure repeatedly sets all student sex fields to empty strings and all restaurant name fields to empty strings, then deletes any student rows where sex is null or an empty string, and any restaurant rows where name is null or an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\" SET \"Sex\" = ''; UPDATE \"Restaurant\" SET \"ResName\" = ''; DELETE FROM \"Student\" WHERE \"Sex\" IS NULL; DELETE FROM \"Restaurant\" WHERE \"ResName\" IS NULL; UPDATE \"Student\" SET \"Sex\" = ''; U"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set all student sex to input parameter",
+      "text": "After cleanup, the procedure sets the sex field of every student to the value provided in the second argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Student\" SET \"Sex\" = para_Sex;",
+        "span": [
+          1394,
+          1432
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Set all restaurant names to input parameter",
+      "text": "After setting student sex, the procedure sets the name field of every restaurant to the value provided in the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Restaurant\" SET \"ResName\" = para_ResName;",
+        "span": [
+          1433,
+          1482
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Delete the specified student and restaurant",
+      "text": "The procedure then deletes the student record with the given student number and the restaurant record with the given restaurant number.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Student\" WHERE \"StuID\" = para_StuID; DELETE FROM \"Restaurant\" WHERE \"ResID\" = para_ResID;",
+        "span": [
+          1483,
+          1585
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Cap restaurant rating at 3 for matching name",
+      "text": "For any restaurant whose name matches the input restaurant name and has a rating greater than 3, the procedure sets its rating to 3.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Restaurant\" SET \"Rating\" = 3 WHERE \"ResName\" IS NOT DISTINCT FROM para_ResName AND \"Rating\" > 3;",
+        "span": [
+          1586,
+          1690
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Update city code and adjust major based on restaurants with rating 3",
+      "text": "The procedure sets the city code to an empty string for all students whose sex matches the input sex. Then it counts how many restaurants with the input name have a rating of exactly 3. If that count is greater than zero, it adds that count to the major field of each such student (treating null as zero). Otherwise, it subtracts 1 from the major field (treating null as zero).",
+      "covers": [],
+      "anchor": {
+        "statement": "IF processed_count = 0 THEN UPDATE \"Student\" SET \"city_code\" = '' WHERE \"Sex\" IS NOT DISTINCT FROM para_Sex; ELSE UPDATE \"Student\" SET \"city_code\" = '' WHERE \"Sex\" IS NOT DISTINCT FROM para_Sex; END I"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "restaurant_1",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Restaurant , columns = [ ResID ( integer | primary key | values : 1 , 1 ) , ResName ( text | values : Subway , Subway ) , Address ( text | values : 3212 St Paul St, Baltimore, MD 21218 , 3233 St Paul St, Baltimore, MD 21218 ) , Rating ( integer | values : 4 , 4 ) ]\ntable Restaurant_Type , columns = [ ResTypeID ( integer | primary key | values : 2 , 2 ) , ResTypeName ( text | values : Sandwich , Sandwich ) , ResTypeDescription ( text | values : Classic Chinese cooking. , Classic Chinese cooking. ) ]\ntable Student , columns = [ StuID ( integer | primary key | values : 1020 , 1002 ) , LName ( text | values : Smith , Jones ) , Fname ( text | values : Dinesh , Michael ) , Age ( integer | values : 21 , 18 ) , Sex ( text | values : M , F ) , Major ( integer | values : 600 , 600 ) , Advisor ( integer | values : 7271 , 8918 ) , city_code ( text | values : BAL , CHI ) ]\ntable Type_Of_Restaurant , columns = [ ResID ( integer | primary key | values : 2 , 2 ) , ResTypeID ( integer | values : 2 , 2 ) ]\ntable Visits_Restaurant , columns = [ StuID ( integer | primary key | values : 1032 , 1001 ) , ResID ( integer | values : 2 , 1 ) , Time ( timestamp without time zone | values : 2017-10-08T13:00:30 , 2017-10-08T13:00:30 ) , Spent ( real | values : 6.53 , 13.2 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_StuID integer, para_Sex text, para_ResID integer, para_ResName text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; processed_count integer := 0; rating_three_count integer := 0; cur CURSOR FOR SELECT \"StuID\", \"Sex\" FROM \"Student\" WHERE \"StuID\" > para_StuID AND \"Age\" >= 18 ORDER BY \"StuID\" ASC LIMIT 10; BEGIN UPDATE \"Student\" SET \"Sex\" = 'init'; DELETE FROM \"Restaurant\" WHERE \"ResName\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val; EXIT WHEN NOT FOUND; processed_count := processed_count + 1; IF rec_id > 1000 THEN DELETE FROM \"Student\" WHERE \"StuID\" = rec_id; DELETE FROM \"Restaurant\" WHERE \"ResID\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"Student\" SET \"Sex\" = rec_val || '_updated' WHERE \"StuID\" = rec_id; UPDATE \"Restaurant\" SET \"ResName\" = 'UPDATED_LOG' WHERE \"ResID\" = rec_id; ELSE UPDATE \"Student\" SET \"Sex\" = rec_val || '_checked' WHERE \"StuID\" = rec_id; DELETE FROM \"Restaurant\" WHERE \"ResID\" = rec_id; END IF; END LOOP; CLOSE cur; UPDATE \"Student\" SET \"Sex\" = 'finished'; UPDATE \"Restaurant\" SET \"ResName\" = 'finished_log'; DELETE FROM \"Student\" WHERE \"Sex\" IS NULL; DELETE FROM \"Restaurant\" WHERE \"ResName\" IS NULL; UPDATE \"Student\" SET \"Sex\" = 'final_pass'; UPDATE \"Restaurant\" SET \"ResName\" = 'final_pass_log'; DELETE FROM \"Student\" WHERE \"Sex\" LIKE '%error%'; DELETE FROM \"Restaurant\" WHERE \"ResName\" LIKE '%error%'; UPDATE \"Student\" SET \"Sex\" = para_Sex; UPDATE \"Restaurant\" SET \"ResName\" = para_ResName; DELETE FROM \"Student\" WHERE \"StuID\" = para_StuID; DELETE FROM \"Restaurant\" WHERE \"ResID\" = para_ResID; UPDATE \"Restaurant\" SET \"Rating\" = 3 WHERE \"ResName\" IS NOT DISTINCT FROM para_ResName AND \"Rating\" > 3; IF processed_count = 0 THEN UPDATE \"Student\" SET \"city_code\" = 'CURSOR_EMPTY' WHERE \"Sex\" IS NOT DISTINCT FROM para_Sex; ELSE UPDATE \"Student\" SET \"city_code\" = 'CURSOR_USED' WHERE \"Sex\" IS NOT DISTINCT FROM para_Sex; END IF; SELECT COUNT(*)::integer INTO rating_three_count FROM \"Restaurant\" WHERE \"ResName\" IS NOT DISTINCT FROM para_ResName AND \"Rating\" = 3; IF rating_three_count > 0 THEN UPDATE \"Student\" SET \"Major\" = COALESCE(\"Major\", 0) + rating_three_count WHERE \"Sex\" IS NOT DISTINCT FROM para_Sex; ELSE UPDATE \"Student\" SET \"Major\" = COALESCE(\"Major\", 0) - 1 WHERE \"Sex\" IS NOT DISTINCT FROM para_Sex; END IF; END; $$;",
+  "calls": [
+    "CALL sp(2000, 'F', 999, 'Alpha');",
+    "CALL sp(1000, 'M', 999, 'Beta');",
+    "CALL sp(1020, 'X', 1, 'Gamma');",
+    "CALL sp(0, 'F', 2, 'Delta');"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-a2",
+    "single_task": "postgres_a2_228",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 4,
+      "mask": 3,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 4,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 3,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 12236
+    },
+    "prompt_chars": {
+      "singleturn": 644,
+      "multiturn": 644
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N4: the text names '100', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N5: the text names '100', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the text names '100', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

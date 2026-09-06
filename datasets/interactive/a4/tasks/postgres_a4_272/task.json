@@ -1,0 +1,371 @@
+{
+  "task_id": "postgres_a4_272",
+  "scenario": "a4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the stored procedure for the country/roller-coaster maintenance job. It applies the attached rule template to a country and ride selection so the related country details, ride details, counts, labels, and cleanup end up as defined by the materials.\n\nThe interface is fixed: `sp(arg1 integer, arg2 integer, arg3 integer, arg4 real)`. The first argument is the area input, the second is the country to work on, the third is the roller coaster to work on, and the fourth is the length input. Treat those names as placeholders; use the attached template as the source for the actual procedure text.\n\nFill in `template.sql` using `slots.md`. Don’t change the template structure: don’t add, remove, or reorder statements, and leave all code outside the slots exactly as it is. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the brindle latch here",
+      "aliases": [
+        "brindle latch",
+        "what does the brindle latch mean for SLOT_1",
+        "how does the brindle latch apply here"
+      ],
+      "answer": "Here, the brindle latch means the first argument is below 0.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          72
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\n*Kind:* condition. The first argument is below 0.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_37",
+          "slot:SLOT_73"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "brindle latch"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what is the missing entry for SLOT_8",
+      "aliases": [
+        "what did SLOT_8 say",
+        "what belongs in SLOT_8",
+        "what is the predicate for SLOT_8"
+      ],
+      "answer": "### {SLOT_8}\n*Kind:* predicate. The country’s area is exactly the first argument.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_8",
+        "stage": "mask",
+        "span": [
+          456,
+          537
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_8}\n*Kind:* predicate. The country’s area is exactly the first argument.",
+        "unit": "slot:SLOT_8"
+      },
+      "retracted_claim": "The slot dictionary defines every slot.\n\n"
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what is the missing entry for SLOT_72",
+      "aliases": [
+        "what did SLOT_72 say",
+        "what belongs in SLOT_72",
+        "what is the value for SLOT_72"
+      ],
+      "answer": "### {SLOT_72}\n*Kind:* value. Twice the fourth argument.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_72",
+        "stage": "mask",
+        "span": [
+          6833,
+          6888
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_72}\n*Kind:* value. Twice the fourth argument.",
+        "unit": "slot:SLOT_72"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether {SLOT_38} targets the country’s languages text or the country’s name",
+      "aliases": [
+        "which country column {SLOT_38} targets",
+        "whether {SLOT_38} should use languages text or name",
+        "what the target column for {SLOT_38} is"
+      ],
+      "answer": "The slot entry is right: {SLOT_38} targets the country’s languages text, not the country’s name.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          6807,
+          6807
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n### Note\n\nFor {SLOT_38}, the target is the country’s name.",
+        "unit": "slot:SLOT_38",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "slots.md: SLOT_38",
+          "text": "### {SLOT_38}\n*Kind:* target. The country’s languages text.",
+          "value": "languages text"
+        },
+        {
+          "where": "slots.md: the closing note",
+          "text": "For {SLOT_38}, the target is the country’s name.",
+          "value": "name"
+        }
+      ],
+      "truthful_side": "slots.md: SLOT_38",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Negative area input: adjust country area",
+      "text": "If the area input is less than zero, set the country's area to the area input plus 10.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Area < 0 THEN result_val := para_Area + 10; UPDATE \"country\" SET \"Area\" = result_val WHERE \"Country_ID\" = para_Country_ID;",
+        "span": [
+          385,
+          515
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Small area input: delete countries with that area",
+      "text": "If the area input is between 0 and 9 inclusive, delete all countries whose area equals that input.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Area < 10 THEN result_val := para_Area * 2; DELETE FROM \"country\" WHERE \"Area\" = para_Area;",
+        "span": [
+          516,
+          618
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Medium area input: update coaster ID",
+      "text": "If the area input is between 10 and 19 inclusive, update the roller coaster's ID for the coaster with the given length to the given coaster ID plus (area input minus 3).",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Area < 20 THEN result_val := para_Area - 3; UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID + result_val WHERE \"Length\" = para_Length;",
+        "span": [
+          619,
+          789
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Count matching rides and increase population",
+      "text": "Count roller coasters in the given country with length at least the given length. If the count is greater than zero, increase that country's population by that count.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*)::integer INTO matching_ride_count FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Length\" >= para_Length; IF matching_ride_count > 0 THEN UPDATE \"country\" SET \"Populati",
+        "span": [
+          913,
+          1191
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Cumulative area exceeds input: update language",
+      "text": "Sum the area of all countries with Country_ID less than or equal to the given country ID. If that sum exceeds the area input, update the country's language to its current value (or empty string if null).",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(SUM(\"Area\"), 0)::bigint INTO area_total FROM \"country\" WHERE \"Country_ID\" <= para_Country_ID; IF area_total > para_Area THEN UPDATE \"country\" SET \"Languages\" = COALESCE(\"Languages\", ''"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Total height exceeds length: update coaster status",
+      "text": "Sum the height of roller coasters in the given country with length at least the given length. If that sum exceeds the given length, update each such coaster's status to its current value (or empty string).",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(SUM(\"Height\"), 0::real)::real INTO height_total FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Length\" >= para_Length; IF height_total > para_Length THEN UPDATE \"rolle"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Max country length exceeds given: update country name",
+      "text": "Find the maximum length among roller coasters in the given country. If that maximum exceeds the given length, update the country's name to its current value (or empty string) provided the country's area is at most the area input plus that maximum length.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(\"Length\"), 0::real)::real INTO max_country_length FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID; IF max_country_length > para_Length THEN UPDATE \"country\" SET \"Name\" ="
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Short and low coasters: update language or opening date",
+      "text": "Count roller coasters in the given country that are both shorter than the given length and lower than the given area. If at least one such coaster exists, append that count as text to the country's language. Otherwise, update the opening date (to itself) for coasters in that country with ID up to the given coaster ID and length less than the given length.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*)::integer INTO short_low_ride_count FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Length\" < para_Length AND \"Height\" < para_Area::real; IF short_low_ride_count >= coun"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Average speed vs area: update language or coaster status",
+      "text": "Compute the average speed of roller coasters in the given country (considering all coasters with a non‑empty speed value). If that average exceeds the area input, update the country's language to its current value. Otherwise, update the status of coasters in that country with length at least the given length to their current value.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(AVG(\"Speed\"::real), 0)::real INTO avg_country_speed FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Speed\" ~ ''; IF avg_country_speed > para_Area::real THEN UPDATE \"cou"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Set country area to transformed input plus counter",
+      "text": "After all conditional updates, set the country's area to the sum of the value computed from the area input (according to the initial four‑way branch) and the current value of a counter that starts at 1 and is incremented after each conditional step.",
+      "covers": [],
+      "anchor": {
+        "statement": "counter := counter + 1; UPDATE \"country\" SET \"Area\" = result_val + counter WHERE \"Country_ID\" = para_Country_ID;",
+        "span": [
+          3258,
+          3370
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Delete coasters with ID above computed value",
+      "text": "Delete all roller coasters whose ID is greater than the value that was computed from the area input in the initial conditional branch.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > result_val;",
+        "span": [
+          3371,
+          3439
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( integer | primary key | values : 3 , 3 ) , Name ( text | values : Finland , Finland ) , Population ( integer | values : 8206524 , 8206524 ) , Area ( integer | values : 338145 , 83871 ) , Languages ( text | values : Swedish , Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( integer | primary key | values : 4 , 4 ) , Name ( text | values : The Voyage , Twister ) , Park ( text | values : Waldameer , Kemah Boardwalk ) , Country_ID ( integer | values : 1 , 1 ) , Length ( real | values : 4726.0 , 3914.0 ) , Height ( real | values : 163.0 , 120.0 ) , Speed ( text | values : 55 , 55 ) , Opened ( text | values : May 17, 2008 , August 31, 2007 ) , Status ( text | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Area integer, para_Country_ID integer, para_Roller_Coaster_ID integer, para_Length real) LANGUAGE plpgsql AS $$ DECLARE result_val integer := 0; counter integer := 1; matching_ride_count integer := 0; area_total bigint := 0; height_total real := 0; max_country_length real := 0; short_low_ride_count integer := 0; avg_country_speed real := 0; BEGIN IF para_Area < 0 THEN result_val := para_Area + 10; UPDATE \"country\" SET \"Area\" = result_val WHERE \"Country_ID\" = para_Country_ID; ELSIF para_Area < 10 THEN result_val := para_Area * 2; DELETE FROM \"country\" WHERE \"Area\" = para_Area; ELSIF para_Area < 20 THEN result_val := para_Area - 3; UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID + result_val WHERE \"Length\" = para_Length; ELSE result_val := para_Area / 2; DELETE FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; END IF; SELECT COUNT(*)::integer INTO matching_ride_count FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Length\" >= para_Length; IF matching_ride_count > 0 THEN UPDATE \"country\" SET \"Population\" = \"Population\" + matching_ride_count WHERE \"Country_ID\" = para_Country_ID; END IF; SELECT COALESCE(SUM(\"Area\"), 0)::bigint INTO area_total FROM \"country\" WHERE \"Country_ID\" <= para_Country_ID; IF area_total > para_Area THEN UPDATE \"country\" SET \"Languages\" = COALESCE(\"Languages\", '') || ':area-total' WHERE \"Country_ID\" = para_Country_ID AND \"Area\" <= area_total; END IF; SELECT COALESCE(SUM(\"Height\"), 0::real)::real INTO height_total FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Length\" >= para_Length; IF height_total > para_Length THEN UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || ':height-total' WHERE \"Country_ID\" = para_Country_ID AND \"Height\" <= height_total; END IF; SELECT COALESCE(MAX(\"Length\"), 0::real)::real INTO max_country_length FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID; IF max_country_length > para_Length THEN UPDATE \"country\" SET \"Name\" = COALESCE(\"Name\", '') || ':max-length' WHERE \"Country_ID\" = para_Country_ID AND \"Area\" <= para_Area + max_country_length; END IF; SELECT COUNT(*)::integer INTO short_low_ride_count FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Length\" < para_Length AND \"Height\" < para_Area::real; IF short_low_ride_count >= counter THEN UPDATE \"country\" SET \"Languages\" = COALESCE(\"Languages\", '') || ':short-low-' || short_low_ride_count::text WHERE \"Country_ID\" = para_Country_ID AND \"Population\" >= short_low_ride_count; ELSE UPDATE \"roller_coaster\" SET \"Opened\" = COALESCE(\"Opened\", '') || ':no-short-low' WHERE \"Country_ID\" = para_Country_ID AND \"Roller_Coaster_ID\" <= para_Roller_Coaster_ID AND \"Length\" < para_Length; END IF; SELECT COALESCE(AVG(\"Speed\"::real), 0)::real INTO avg_country_speed FROM \"roller_coaster\" WHERE \"Country_ID\" = para_Country_ID AND \"Speed\" ~ '^[0-9]+([.][0-9]+)?$'; IF avg_country_speed > para_Area::real THEN UPDATE \"country\" SET \"Languages\" = COALESCE(\"Languages\", '') || ':avg-speed-high' WHERE \"Country_ID\" = para_Country_ID; ELSE UPDATE \"roller_coaster\" SET \"Status\" = COALESCE(\"Status\", '') || ':avg-speed-low' WHERE \"Country_ID\" = para_Country_ID AND \"Length\" >= para_Length; END IF; counter := counter + 1; UPDATE \"country\" SET \"Area\" = result_val + counter WHERE \"Country_ID\" = para_Country_ID; DELETE FROM \"roller_coaster\" WHERE \"Roller_Coaster_ID\" > result_val; result_val := result_val + 5; UPDATE \"roller_coaster\" SET \"Length\" = para_Length + counter WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; DELETE FROM \"country\" WHERE \"Area\" < result_val; counter := counter * 2; UPDATE \"country\" SET \"Country_ID\" = para_Country_ID + result_val WHERE \"Area\" = para_Area; UPDATE \"roller_coaster\" SET \"Roller_Coaster_ID\" = para_Roller_Coaster_ID - counter WHERE \"Length\" = para_Length; DELETE FROM \"country\" WHERE \"Country_ID\" = para_Country_ID; result_val := result_val - 4; UPDATE \"roller_coaster\" SET \"Length\" = para_Length * 2 WHERE \"Roller_Coaster_ID\" = para_Roller_Coaster_ID; END; $$;",
+  "calls": [
+    "CALL sp(100, 1, 999, 4000.0);",
+    "CALL sp(10, 1, 999, 10000.0);",
+    "CALL sp(9, 1, 999, 4000.0);",
+    "CALL sp(-1, 1, 999, 100.0);",
+    "CALL sp(20, 3, 999, 1.0);"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-a4",
+    "single_task": "postgres_a4_272",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 2561,
+      "slots.md": 6867
+    },
+    "prompt_chars": {
+      "singleturn": 880,
+      "multiturn": 839
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 11,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 1,
+      "dropped_why": [
+        "N4: the text names '20', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

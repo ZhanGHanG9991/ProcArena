@@ -1,0 +1,11 @@
+Implement PostgreSQL PL/pgSQL stored procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 integer, arg5 text, arg6 integer)`. It does not return a value.
+
+The arguments are, in order: pilot age threshold, survivor-pilot text, base pilot rank cutoff, aircraft order-year floor, aircraft-match text, and base aircraft identifier cutoff.
+
+The procedure works with pilots, aircraft, and pilot records. For pilots, use identifier, rank, age, and position, and removals may delete pilots. For aircraft, use identifier, order year, and model, and removals may delete aircraft. For pilot records, use pilot identifier, aircraft identifier, and record text value; pilot records are updated but never removed.
+
+Run nine cleanup rounds in order. In round N, set every current pilot's position to `phase_N`, then remove current pilots whose rank is below `arg3 + (N - 1)`. Then set every current aircraft's model to `log_phase_N`, then remove current aircraft whose identifier is below `arg6 + (N - 1)`. Earlier removals stay removed, so later rounds only see what remains.
+
+After those nine rounds, update pilot records in this order, always using the record text value left by the previous step. First, records whose pilot identifier still matches a remaining pilot are overwritten with `arg2`. Next, records whose aircraft identifier matches a remaining aircraft with order year at least `arg4` get `arg5`: use `arg5` if the current record text value is null, otherwise append `:` and then `arg5`. Next, records whose pilot identifier no longer matches any remaining pilot get `orphan_pilot` if their record text value is null, otherwise append `:orphan_pilot`. Finally, records whose pilot identifier matches a remaining pilot whose age is below `arg1` get `age_below_threshold` if their record text value is null, otherwise append `:age_below_threshold`.
+
+Do not add custom validation, exception handling, notices, row-count checks, commits, or rollbacks. Let PostgreSQL errors and transaction behavior work normally.

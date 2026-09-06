@@ -1,0 +1,22 @@
+line 17:5 PLS-00103: Encountered the symbol "VAR2" when expecting one of the following:
+
+   . ( * % & = - + ; < / > at in is mod remainder not rem
+   <an exponent (**)> <> or != or ~= >= <= <> and or like like2
+   like4 likec between || multiset member submultiset
+The symbol ";" was substituted for "VAR2" to continue.; line 21:18 PLS-00103: Encountered the symbol "Num_of_Pieces" when expecting one of the following:
+
+   . ( @ =
+The symbol "." was substituted for "Num_of_Pieces" to continue.; line 32:24 PLS-00103: Encountered the symbol "REC" when expecting one of the following:
+
+   . into bulk
+The symbol "into" was substituted for "REC" to continue.; line 40:9 PLS-00103: Encountered the symbol ";" when expecting one of the following:
+
+   ( begin case declare else elsif end exit for goto if loop mod
+   null pragma raise return select update while with
+   <an identifier> <a double-quoted delimited-identifier>
+   <a bind variable> << continue close current delete fetch lock
+   insert open rollback savepoint set sql execute commit forall
+   merge standard pipe purge json_object
+The symbol "exit" was substituted for ";" to continue.; line 50:53 PLS-00112: end-of-line in quoted identifier; line 50:39 PLS-00103: Encountered the symbol "PERFORMANCE_ID" when expecting one of the following:
+
+   . ( @ =

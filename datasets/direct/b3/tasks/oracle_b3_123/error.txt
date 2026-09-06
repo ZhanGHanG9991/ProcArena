@@ -1,0 +1,8 @@
+line 3:58 PLS-00112: end-of-line in quoted identifier; line 3:60 PL/SQL: ORA-01740: missing double quote in identifier; line 3:23 PL/SQL: SQL Statement ignored; line 9:21 PL/SQL: ORA-00907: missing right parenthesis; line 9:1 PL/SQL: SQL Statement ignored; line 9:22 PLS-00103: Encountered the symbol "0" when expecting one of the following:
+
+   ( begin case declare end exception exit for goto if loop mod
+   null pragma raise return select update while with
+   <an identifier> <a double-quoted delimited-identifier>
+   <a bind variable> << continue close current delete fetch lock
+   insert open rollback savepoint set sql execute commit forall
+   merge standard pipe purge json_object

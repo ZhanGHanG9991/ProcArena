@@ -1,0 +1,69 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1024,
+          "end": 2013,
+          "original": "Then process every appellation record whose number is strictly less than the third argument, in ascending number order. For each such record: first, for every bottle record whose appellation and state match this appellation record's appellation and state, increase that bottle record's case count by 1 (treat a null case count as 0, so it becomes 1). Then, among appellation records with the same county and state as this record and with number greater than or equal to the third argument, pick the one with the smallest number; use its appellation as a replacement. If that replacement exists, for every bottle record whose appellation and state match this record's appellation and state, change that bottle record's appellation to the replacement appellation. If no such replacement exists, do nothing. (The per-row order matters: the case-increment happens before any replacement, and later appellation records are processed after earlier replacements have changed bottle appellations.)",
+          "replacement": "Then process every appellation record whose number is strictly less than the third argument, in ascending number order. For each such record: first, for every bottle record whose appellation and state match this appellation record's appellation and state, increase that bottle record's case count by 1 (applying Oracle NVL null substitution to the case count). Then, among appellation records with the same county and state as this record and with number greater than or equal to the third argument, pick the one with the smallest number; use its appellation as a replacement. If that replacement exists, for every bottle record whose appellation and state match this record's appellation and state, change that bottle record's appellation to the replacement appellation. If no such replacement exists, do nothing. (The per-row order matters: the case-increment happens before any replacement, and later appellation records are processed after earlier replacements have changed bottle appellations.)",
+          "result_start": 1024,
+          "result_end": 2023
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 2025,
+          "end": 2399,
+          "original": "After all such records have been processed, delete every bottle record whose appellation and state appear in at least one appellation record with number strictly less than the third argument and appear in no appellation record with number greater than or equal to the third argument. Finally, delete all appellation records with number strictly less than the third argument.",
+          "replacement": "After all such records have been processed, the final state must satisfy: no appellation record with number strictly less than the third argument remains; and no bottle record remains whose appellation and state occur among appellation records with number strictly less than the third argument unless that appellation and state also occur among appellation records with number greater than or equal to the third argument.",
+          "result_start": 2025,
+          "result_end": 2446
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 286,
+          "end": 374,
+          "original": "Only bottle records and appellation records may be affected; do not commit or roll back.",
+          "replacement": "Bottle records and appellation records may be affected; do not commit or roll back.",
+          "result_start": 286,
+          "result_end": 369
+        },
+        {
+          "surface": "prompt",
+          "start": 376,
+          "end": 1022,
+          "original": "First, count bottle records whose score equals the first argument. If that count is greater than zero, set each such record's case count to the second argument times 2, and do no insertion. If it is zero, try to insert a bottle record with score equal to the first argument and case count equal to the second argument, setting no other fields. If that insertion fails for any reason, compute a bottle record number as the current maximum bottle record number plus 1, or 1 if there are no bottle records, and insert a bottle record with that number, the score, and the case count. If the first insertion succeeded, do not do this second insertion.",
+          "replacement": "First, count bottle records whose score equals the first argument. If that count is greater than zero, set each such record's case count to the second argument multiplied by a fixed factor, and do no insertion. If it is zero, try to insert a bottle record with score equal to the first argument and case count equal to the second argument, setting no other fields. If that insertion fails for any reason, compute a bottle record number as the current maximum bottle record number plus 1, or 1 if there are no bottle records, and insert a bottle record with that number, the score, and the case count. If the first insertion succeeded, do not do this second insertion.",
+          "result_start": 371,
+          "result_end": 1038
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 175,
+          "end": 179,
+          "original": "wine",
+          "replacement": "bottle_records",
+          "result_start": 175,
+          "result_end": 189
+        }
+      ]
+    }
+  ]
+}

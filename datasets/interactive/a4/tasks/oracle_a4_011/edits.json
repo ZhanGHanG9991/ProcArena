@@ -1,0 +1,87 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 394,
+          "original": "### {SLOT_1}\n\nKind: predicate\n\nWhat goes here: The condition for the first delete. A country row is included when its surface area is strictly more than the first argument, its previous GNP is no more than the second argument, it has an independence year recorded, its continent is exactly 'Africa', and its form of government is exactly 'Republic'. All of these must be true at once.",
+          "replacement": "### {SLOT_1}\n\nKind: predicate\n\nWhat goes here: The condition for the first delete. A country row is included when its surface area is strictly more than the first argument, its previous GNP is no more than the second argument, it has an independence year recorded, its continent is exactly 'Africa', and its form of government is exactly 'Republic' — all connected by logical AND.",
+          "result_start": 10,
+          "result_end": 390
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 392,
+          "end": 509,
+          "original": "### {SLOT_2}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's life expectancy is 40 or more.",
+          "replacement": "### {SLOT_2}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's survivorship state is alpha.",
+          "result_start": 392,
+          "result_end": 507
+        },
+        {
+          "surface": "slots.md",
+          "start": 1082,
+          "end": 1199,
+          "original": "### {SLOT_8}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row has no recorded life expectancy.",
+          "replacement": "### {SLOT_8}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's survivorship state is omega.",
+          "result_start": 1080,
+          "result_end": 1195
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 509,
+          "end": 636,
+          "original": "### {SLOT_3}\n\nKind: target\n\nWhat goes here: The fetched row's name — the field that gets overwritten with the third argument.\n\n",
+          "replacement": "",
+          "result_start": 509,
+          "result_end": 509
+        },
+        {
+          "surface": "slots.md",
+          "start": 959,
+          "end": 1080,
+          "original": "### {SLOT_7}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's life expectancy is less than 40.\n\n",
+          "replacement": "",
+          "result_start": 832,
+          "result_end": 832
+        },
+        {
+          "surface": "prompt",
+          "start": 374,
+          "end": 434,
+          "original": " The slot dictionary defines every slot; follow it exactly. ",
+          "replacement": "",
+          "result_start": 374,
+          "result_end": 374
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 95,
+          "end": 102,
+          "original": "country",
+          "replacement": "nation",
+          "result_start": 95,
+          "result_end": 101
+        }
+      ]
+    }
+  ]
+}

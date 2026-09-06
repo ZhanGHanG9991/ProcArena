@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1164,
+          "end": 1386,
+          "original": "When the first argument is at least 20 and below 30, every singer whose id is less than the third argument has its citizenship set to the second argument's text form, and every singer whose id is divisible by 5 is deleted.",
+          "replacement": "When the first argument is in the twenties, every singer whose id is less than the third argument has its citizenship set to the second argument's text form, and every singer whose id is divisible by 5 is deleted.",
+          "result_start": 1164,
+          "result_end": 1377
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1675,
+          "end": 1818,
+          "original": "At the very end, after all branch-specific work, every song's title is prefixed with the second argument's text form followed by an underscore.",
+          "replacement": "At the very end, after all branch-specific work, every song's title must be the second argument's text form, an underscore, followed by the title the song had at that point.",
+          "result_start": 1675,
+          "result_end": 1848
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 259,
+          "end": 396,
+          "original": "Use the first argument as the highest position, the second as the sales value, the third as a singer id, and the fourth as a citizenship.",
+          "replacement": "Use the Morrison convention.",
+          "result_start": 259,
+          "result_end": 287
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1536,
+          "end": 1674,
+          "original": "When the first argument is 40 or above, a singer is inserted with the third argument as its id and the fourth argument as its citizenship.",
+          "replacement": "When the Alderney gate is active, a singer is inserted with the third argument as its id and the fourth argument as its citizenship.",
+          "result_start": 1427,
+          "result_end": 1559
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 288,
+          "end": 592,
+          "original": "When the first argument is below 10, any singer whose id equals the third argument and whose citizenship matches the second argument's text form is deleted; every singer whose id is greater than the third argument also has its citizenship prefixed with '0_'; and every song's title is prefixed with '0_'.",
+          "replacement": "When the first argument is below 10, any singer whose id equals the third argument and whose citizenship matches the second argument's text form is deleted; every singer whose id is greater than the third argument also has a prefix added to its citizenship; and every song's title has the same prefix added.",
+          "result_start": 288,
+          "result_end": 595
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1269,
+          "end": 1426,
+          "original": "When the first argument is at least 30 and below 40, a singer is inserted with id equal to the first argument doubled and rounded and citizenship 'fallback'.",
+          "replacement": "When the first argument is at least 30 and below 40, a singer is inserted with an id derived from the first argument and citizenship 'fallback'.",
+          "result_start": 1272,
+          "result_end": 1416
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 258,
+          "end": 258,
+          "original": "",
+          "replacement": "\nWhen the first argument is at least 10 and below 20, for each singer fetched by the existing cursor loop, every song whose highest position equals that singer's id gets its title set to that singer's fetched citizenship, an underscore, and its current title, and that singer's own citizenship becomes its fetched citizenship with '_seen' appended; in that same branch, every singer whose id is less than the third argument has its citizenship set to 'primary'.\n",
+          "result_start": 258,
+          "result_end": 720
+        }
+      ]
+    }
+  ]
+}

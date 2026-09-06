@@ -1,0 +1,359 @@
+{
+  "task_id": "oracle_a4_144",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please fill in the attached template and return the complete stored procedure, nothing else. The procedure is `sp(arg1 VARCHAR2)`: its first and only argument is the operating scenario the caller selects, which determines which service strategy is applied. Keep the template's structure exactly as-is: no statements added, removed, or reordered, and all code outside the slots unchanged.The finished procedure should leave device operating states, device service dates, maintenance records, manufacturer contacts, and location support contacts in the state the slots describe, commit all changes together, and roll back and re-raise on any failure.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does 'currency rounding' mean here?",
+      "aliases": [
+        "currency rounding",
+        "How are monetary amounts rounded?",
+        "What rounding rule applies to cost amounts?",
+        "Does 'currency rounding' mean two decimal places?"
+      ],
+      "answer": "Currency amounts are rounded to two decimal places.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_2",
+        "stage": "commonsense",
+        "span": [
+          573,
+          763
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_2}\nKind: assignment.\nThe normalized cost used for the optimistic branch's preventive maintenance inserts: ninety percent of the initial average cost, rounded to two decimal places.",
+        "unit": "slot:SLOT_2",
+        "concept": "currency rounding"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the run anchor?",
+      "aliases": [
+        "run anchor",
+        "What does run anchor mean?",
+        "Which value is the run anchor here?"
+      ],
+      "answer": "The run anchor is the initial average cost, increased by one hundredth of itself for every maintenance record that existed at the start.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          387,
+          571
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\nKind: assignment.\nThe optimistic deletion threshold: the initial average cost, increased by one hundredth of itself for every maintenance record that existed at the start.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_36",
+          "slot:SLOT_70"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "run anchor"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What predicate was defined for SLOT_8?",
+      "aliases": [
+        "What is SLOT_8?",
+        "What condition does SLOT_8 require?",
+        "What device rows pass SLOT_8?"
+      ],
+      "answer": "### {SLOT_8}\nKind: predicate.\nOnly device rows that are still exactly 'Operational', have at least one maintenance record for the device, and have no maintenance record for the device whose next maintenance date is on or after the reference date.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_8",
+        "stage": "mask",
+        "span": [
+          1066,
+          1312
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_8}\nKind: predicate.\nOnly device rows that are still exactly 'Operational', have at least one maintenance record for the device, and have no maintenance record for the device whose next maintenance date is on or after the reference date.",
+        "unit": "slot:SLOT_8"
+      },
+      "retracted_claim": " The slot dictionary (`slots.md`) defines every slot; use its values exactly, including thresholds, rounding, dates, and literal text. "
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What predicate was defined for SLOT_69?",
+      "aliases": [
+        "What is SLOT_69?",
+        "What condition does SLOT_69 require?",
+        "Which device rows satisfy SLOT_69?"
+      ],
+      "answer": "### {SLOT_69}\nKind: predicate.\nOnly device rows that have at least one remaining maintenance record and whose current last-maintenance date is null or is earlier than the latest remaining maintenance date for the device.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_69",
+        "stage": "mask",
+        "span": [
+          6698,
+          6918
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_69}\nKind: predicate.\nOnly device rows that have at least one remaining maintenance record and whose current last-maintenance date is null or is earlier than the latest remaining maintenance date for the device.",
+        "unit": "slot:SLOT_69"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "What is the exact email address for SLOT_37?",
+      "aliases": [
+        "Which email address belongs in SLOT_37?",
+        "Should the escalation email be escalation@example.com or escalation@example.org?"
+      ],
+      "answer": "SLOT_37 is correctly 'escalation@example.com' as originally specified; the closing note's 'escalation@example.org' is the inconsistent value.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          6536,
+          6536
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n### Note\nSLOT_37 is the exact email address 'escalation@example.org'.",
+        "unit": "slot:SLOT_37",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "slots.md: SLOT_37",
+          "text": "### {SLOT_37}\nKind: value.\nThe exact email address 'escalation@example.com'.",
+          "value": "'escalation@example.com'"
+        },
+        {
+          "where": "slots.md: the closing note",
+          "text": "### Note\nSLOT_37 is the exact email address 'escalation@example.org'.",
+          "value": "'escalation@example.org'"
+        }
+      ],
+      "truthful_side": "slots.md: SLOT_37",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Operating scenario selects one of three strategies",
+      "text": "The procedure chooses its behavior from the caller's first argument. After ignoring capitalization, one configured value selects the first strategy, another selects the second, and any other value selects the third.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF UPPER(para_operating_scenario) = '' THEN\n    ELSIF UPPER(para_operating_scenario) = '' THEN\n    ELSE"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "All rules use the latest maintenance date as reference",
+      "text": "The reference date for every date comparison and for the dates of newly created maintenance records is the most recent maintenance date in the maintenance records; if there are no records, the configured fallback date is used.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT NVL(CAST(MAX(\"maintenancedate\") AS DATE), DATE '') INTO v_base_date FROM \"maintenancerecords\";"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Expired-warranty devices are reclassified before strategies",
+      "text": "Before the selected strategy runs, a device whose warranty expiry is earlier than the reference date and whose current status matches the configured source value is moved to the configured target status.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"devices\" SET \"status\" = '' WHERE \"warrantyexpirydate\" < v_base_date AND \"status\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Devices without upcoming maintenance are reclassified",
+      "text": "Before the selected strategy runs, a device that matches the configured source status, has at least one maintenance record, and has no maintenance record with a next-maintenance date on or after the reference date is moved to the configured target status.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"devices\" d\n       SET \"status\" = ''\n     WHERE d.\"status\" = ''\n       AND EXISTS (\n               SELECT 1\n                 FROM \"maintenancerecords\" m\n                WHERE m.\"deviceid\" = d.\""
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "First strategy extends warranties in the configured country",
+      "text": "In the first strategy, for devices whose location is in a location with the configured country, the warranty expiry date becomes the later of its current value and three years after the reference date.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"devices\" SET \"warrantyexpirydate\" = GREATEST(\"warrantyexpirydate\", ADD_MONTHS(v_base_date, 36)) WHERE \"locationid\" IN (SELECT \"locationid\" FROM \"locations\" WHERE \"country\" = '');"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Maintenance cost changes depend on the selected strategy",
+      "text": "In the first strategy, maintenance records of the configured type have their cost reduced to 80% of the recorded amount, rounded to two decimals. In the second, those records have cost increased by 15%. In the third, those records have cost increased by 1% of the average maintenance cost computed before any changes, rounded to two decimals.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"maintenancerecords\" SET \"cost\" = ROUND(\"cost\" * 0.8, 2) WHERE \"maintenancetype\" = '';\n    UPDATE \"maintenancerecords\" SET \"cost\" = \"cost\" + (\"cost\" * 0.15) WHERE \"maintenancetype\" = '';\n      "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Device status changes depend on the selected strategy",
+      "text": "In the first strategy, devices whose warranty expiry is later than the reference date move to the configured target status. In the second strategy, devices already in the configured source status move to the configured target status when they receive a service visit. The third strategy does not change device status.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"devices\" SET \"status\" = '' WHERE \"warrantyexpirydate\" > v_base_date;\n                UPDATE \"devices\" SET \"status\" = '' WHERE CURRENT OF c_device;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Manufacturer contact updates depend on the selected strategy",
+      "text": "Manufacturers in the configured country have their contact information replaced with configured values: contact person and contact email in the first strategy, contact person and support email in the second, and contact person and website in the third.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"manufacturers\" SET \"contactperson\" = '', \"contactemail\" = '' WHERE \"country\" = '';\n    UPDATE \"manufacturers\" SET \"contactperson\" = '', \"supportemail\" = '' WHERE \"country\" = '';\n        UPDATE"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Common finalization and atomic commit",
+      "text": "After the strategy finishes, maintenance records with cost above half of the pre-change maximum maintenance cost have that cost increased by 10% and rounded. Devices with a newer maintenance date than their recorded last-maintenance date (or no date) have that date updated. All changes are committed together; if any error occurs, the procedure rolls back and re-raises it.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"maintenancerecords\" SET \"cost\" = ROUND(\"cost\" * 1.1, 2) WHERE \"cost\" > v_high_cost_cutoff;\n    UPDATE \"devices\" d\n       SET \"lastmaintenancedate\" = (\n               SELECT MAX(m.\"maintenanced"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_equipmentmanagementdb",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable devices , columns = [ deviceid ( number | primary key | values : 1 , 2 , 3 ) , devicename ( varchar2 | values : Air Conditioner 1 , Generator 1 , Electric Scooter 1 ) , manufacturerid ( number | values : 1 , 2 , 3 ) , model ( varchar2 | values : AC-1000 , GEN-2000 , ES-3000 ) , serialnumber ( varchar2 | values : SN123456 , SN654321 , SN987654 ) , purchasedate ( timestamp(6) | values : 2022-01-15T00:00:00 , 2021-05-20T00:00:00 , 2023-03-10T00:00:00 ) , warrantyexpirydate ( timestamp(6) | values : 2025-12-15T00:00:00 , 2026-10-08T00:00:00 , 2026-03-10T00:00:00 ) , locationid ( number | values : 1 , 2 , 3 ) , status ( varchar2 | values : Operational , Maintenance , Operational ) , lastmaintenancedate ( timestamp(6) | values : 2023-01-15T00:00:00 , 2023-05-20T00:00:00 , 2023-09-10T00:00:00 ) ]\ntable locations , columns = [ locationid ( number | primary key | values : 1 , 2 , 3 ) , locationname ( varchar2 | values : Main Office , Warehouse 1 , Branch Office ) , address ( varchar2 | values : 123 Business Rd , 456 Storage St , 789 Branch Ave ) , city ( varchar2 | values : Metropolis , Gotham , Star City ) , state ( varchar2 | values : New York , New Jersey , California ) , country ( varchar2 | values : USA , USA , USA ) , postalcode ( varchar2 | values : 10001 , 07001 , 90001 ) , latitude ( number | values : 40.712776 , 40.735657 , 34.052235 ) , longitude ( number | values : -74.005974 , -74.172363 , -118.243683 ) , contactperson ( varchar2 | values : Michael Brown , Sarah Lee , Chris Green ) ]\ntable maintenancerecords , columns = [ maintenanceid ( number | primary key | values : 1 , 2 , 3 ) , deviceid ( number | values : 1 , 2 , 3 ) , maintenancedate ( timestamp(6) | values : 2023-01-15T00:00:00 , 2023-05-20T00:00:00 , 2023-09-10T00:00:00 ) , maintenancetype ( varchar2 | values : Routine , Emergency , Routine ) , maintenancedescription ( clob | values : Regular checkup and cleaning , Replaced faulty wiring , Battery check and tire pressure adjustment ) , technicianname ( varchar2 | values : Bob Builder , Alice Engineer , Charlie Mechanic ) , techniciancontact ( varchar2 | values : +1234567890 , +0987654321 , +1122334455 ) , cost ( number | values : 150.0 , 300.0 , 100.0 ) , partsreplaced ( clob | values : Air filter , Wiring set , None ) , nextmaintenancedate ( timestamp(6) | values : 2024-01-15T00:00:00 , 2024-05-20T00:00:00 , 2024-09-10T00:00:00 ) ]\ntable manufacturers , columns = [ manufacturerid ( number | primary key | values : 1 , 2 , 3 ) , manufacturername ( varchar2 | values : TechCorp , GadgetWorld , ElectroWorks ) , contactperson ( varchar2 | values : John Doe , Jane Smith , Alice Johnson ) , contactemail ( varchar2 | values : john.doe@techcorp.com , jane.smith@gadgetworld.com , alice.johnson@electroworks.com ) , contactphone ( varchar2 | values : +1234567890 , +0987654321 , +1122334455 ) , address ( varchar2 | values : 123 Tech Street , 456 Gadget Avenue , 789 Electro Lane ) , city ( varchar2 | values : Tech City , Gadget Town , Electro City ) , country ( varchar2 | values : USA , Canada , UK ) , website ( varchar2 | values : www.techcorp.com , www.gadgetworld.com , www.electroworks.com ) , supportemail ( varchar2 | values : support@techcorp.com , support@gadgetworld.com , support@electroworks.com ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_operating_scenario VARCHAR2) IS\n    v_record_count NUMBER;\n    v_avg_cost NUMBER;\n    v_cost_threshold NUMBER;\n    v_new_maint_id NUMBER;\n    v_normalized_cost NUMBER;\n    v_base_date DATE;\n    v_high_cost_cutoff NUMBER;\n    CURSOR c_device IS SELECT * FROM \"devices\" FOR UPDATE;\n    v_device c_device%ROWTYPE;\nBEGIN\n    SELECT COUNT(\"maintenanceid\"), NVL(AVG(\"cost\"), 0) INTO v_record_count, v_avg_cost FROM \"maintenancerecords\";\n    SELECT NVL(CAST(MAX(\"maintenancedate\") AS DATE), DATE '2024-01-01') INTO v_base_date FROM \"maintenancerecords\";\n    SELECT NVL(MAX(\"maintenanceid\"), 0) INTO v_new_maint_id FROM \"maintenancerecords\";\n    v_cost_threshold := v_avg_cost + ((v_avg_cost * v_record_count) / 100);\n    v_normalized_cost := ROUND(v_avg_cost * 0.9, 2);\n    SELECT NVL(MAX(\"cost\"), 0) * 0.5 INTO v_high_cost_cutoff FROM \"maintenancerecords\";\n    UPDATE \"devices\" SET \"status\" = 'Maintenance'\n     WHERE \"warrantyexpirydate\" < v_base_date\n       AND \"status\" = 'Operational';\n    UPDATE \"devices\" d\n       SET \"status\" = 'Maintenance'\n     WHERE d.\"status\" = 'Operational'\n       AND EXISTS (\n               SELECT 1\n                 FROM \"maintenancerecords\" m\n                WHERE m.\"deviceid\" = d.\"deviceid\"\n           )\n       AND NOT EXISTS (\n               SELECT 1\n                 FROM \"maintenancerecords\" m2\n                WHERE m2.\"deviceid\" = d.\"deviceid\"\n                  AND m2.\"nextmaintenancedate\" >= v_base_date\n           );\n    IF UPPER(para_operating_scenario) = 'OPTIMISTIC' THEN\n        UPDATE \"devices\" SET \"warrantyexpirydate\" = GREATEST(\"warrantyexpirydate\", ADD_MONTHS(v_base_date, 36)) WHERE \"locationid\" IN (SELECT \"locationid\" FROM \"locations\" WHERE \"country\" = 'USA');\n        UPDATE \"maintenancerecords\" SET \"cost\" = ROUND(\"cost\" * 0.8, 2) WHERE \"maintenancetype\" = 'Routine';\n        UPDATE \"devices\" SET \"status\" = 'Operational' WHERE \"warrantyexpirydate\" > v_base_date;\n        UPDATE \"manufacturers\" SET \"contactperson\" = 'Reliability Engineer', \"contactemail\" = 'reliability@example.com' WHERE \"country\" = 'USA';\n        OPEN c_device;\n        LOOP\n            FETCH c_device INTO v_device;\n            EXIT WHEN c_device%NOTFOUND;\n            IF v_device.\"warrantyexpirydate\" > v_base_date THEN\n                v_new_maint_id := v_new_maint_id + 1;\n                INSERT INTO \"maintenancerecords\" (\n                    \"maintenanceid\", \"deviceid\", \"maintenancedate\", \"maintenancetype\", \"maintenancedescription\", \"technicianname\", \"techniciancontact\", \"cost\", \"partsreplaced\", \"nextmaintenancedate\"\n                ) VALUES (\n                    v_new_maint_id, v_device.\"deviceid\", v_base_date, 'Preventive', 'Optimistic scenario: improved reliability requires lighter maintenance', 'Preventive Specialist', 'N/A', v_normalized_cost, 'Consumable service pack', ADD_MONTHS(v_base_date, 12)\n                );\n            END IF;\n            UPDATE \"locations\" SET \"contactperson\" = 'Upgraded Support Contact' WHERE \"locationid\" = v_device.\"locationid\";\n        END LOOP;\n        CLOSE c_device;\n        DELETE FROM \"maintenancerecords\" WHERE \"cost\" > v_cost_threshold;\n    ELSIF UPPER(para_operating_scenario) = 'PESSIMISTIC' THEN\n        UPDATE \"maintenancerecords\" SET \"cost\" = \"cost\" + (\"cost\" * 0.15) WHERE \"maintenancetype\" = 'Emergency';\n        UPDATE \"manufacturers\" SET \"contactperson\" = 'Escalation Lead', \"supportemail\" = 'escalation@example.com' WHERE \"country\" = 'USA';\n        OPEN c_device;\n        LOOP\n            FETCH c_device INTO v_device;\n            EXIT WHEN c_device%NOTFOUND;\n            IF v_device.\"status\" = 'Operational' THEN\n                v_new_maint_id := v_new_maint_id + 1;\n                INSERT INTO \"maintenancerecords\" (\n                    \"maintenanceid\", \"deviceid\", \"maintenancedate\", \"maintenancetype\", \"maintenancedescription\", \"technicianname\", \"techniciancontact\", \"cost\", \"partsreplaced\", \"nextmaintenancedate\"\n                ) VALUES (\n                    v_new_maint_id, v_device.\"deviceid\", v_base_date, 'Emergency', 'Pessimistic scenario: heavy-load failure requires immediate intervention', 'Emergency Response Team', 'N/A', ROUND(v_avg_cost * 1.5, 2), 'Critical replacement kit', ADD_MONTHS(v_base_date, 6)\n                );\n                UPDATE \"devices\" SET \"status\" = 'Maintenance' WHERE CURRENT OF c_device;\n                UPDATE \"locations\" SET \"latitude\" = \"latitude\" - 0.0005, \"longitude\" = \"longitude\" + 0.0005 WHERE \"locationid\" = v_device.\"locationid\";\n            END IF;\n        END LOOP;\n        CLOSE c_device;\n        DELETE FROM \"maintenancerecords\" WHERE \"nextmaintenancedate\" < v_base_date - 90;\n    ELSE\n        UPDATE \"maintenancerecords\" SET \"cost\" = ROUND(\"cost\" + (v_avg_cost * 0.01), 2) WHERE \"maintenancetype\" = 'Routine';\n        UPDATE \"manufacturers\" SET \"contactperson\" = 'Standard Support', \"website\" = 'www.baseline.example' WHERE \"country\" = 'USA';\n        OPEN c_device;\n        LOOP\n            FETCH c_device INTO v_device;\n            EXIT WHEN c_device%NOTFOUND;\n            v_new_maint_id := v_new_maint_id + 1;\n            INSERT INTO \"maintenancerecords\" (\n                \"maintenanceid\", \"deviceid\", \"maintenancedate\", \"maintenancetype\", \"maintenancedescription\", \"technicianname\", \"techniciancontact\", \"cost\", \"partsreplaced\", \"nextmaintenancedate\"\n            ) VALUES (\n                v_new_maint_id, v_device.\"deviceid\", v_base_date, 'Routine', 'Baseline scenario: scheduled condition-based maintenance', 'Preventive Technician', 'N/A', v_avg_cost, 'Standard wear parts', ADD_MONTHS(v_base_date, 12)\n            );\n            UPDATE \"devices\" SET \"lastmaintenancedate\" = v_base_date WHERE CURRENT OF c_device;\n            UPDATE \"locations\" SET \"contactperson\" = 'Baseline Contact' WHERE \"locationid\" = v_device.\"locationid\";\n        END LOOP;\n        CLOSE c_device;\n        DELETE FROM \"maintenancerecords\" WHERE \"maintenancedate\" < ADD_MONTHS(v_base_date, -24);\n    END IF;\n    UPDATE \"maintenancerecords\" SET \"cost\" = ROUND(\"cost\" * 1.1, 2) WHERE \"cost\" > v_high_cost_cutoff;\n    UPDATE \"devices\" d\n       SET \"lastmaintenancedate\" = (\n               SELECT MAX(m.\"maintenancedate\")\n                 FROM \"maintenancerecords\" m\n                WHERE m.\"deviceid\" = d.\"deviceid\"\n           )\n     WHERE EXISTS (\n               SELECT 1\n                 FROM \"maintenancerecords\" m\n                WHERE m.\"deviceid\" = d.\"deviceid\"\n                  AND (d.\"lastmaintenancedate\" IS NULL\n                       OR m.\"maintenancedate\" > d.\"lastmaintenancedate\")\n           );\n    COMMIT;\nEXCEPTION\n    WHEN OTHERS THEN\n        IF c_device%ISOPEN THEN\n            CLOSE c_device;\n        END IF;\n        ROLLBACK;\n        RAISE;\nEND;",
+  "calls": [
+    "BEGIN sp(NULL); END;",
+    "BEGIN sp('OPTIMISTIC'); END;",
+    "BEGIN sp('pessimistic'); END;",
+    "BEGIN sp(''); END;",
+    "BEGIN sp('NONEXISTENT'); END;",
+    "BEGIN sp('optimistic'); END;",
+    "BEGIN sp('PESSIMISTIC'); END;",
+    "BEGIN sp(' '); END;"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-ora-a4",
+    "single_task": "oracle_a4_144",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 4951,
+      "slots.md": 6607
+    },
+    "prompt_chars": {
+      "singleturn": 783,
+      "multiturn": 648
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N8: the text is 524 characters, over 400 -- it states more than one thing",
+        "N10: the text names '0.0005', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names '100', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

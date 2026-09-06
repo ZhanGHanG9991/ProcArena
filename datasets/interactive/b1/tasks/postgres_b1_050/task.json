@@ -1,0 +1,489 @@
+{
+  "task_id": "postgres_b1_050",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please take `current_procedure.sql` as the starting point and apply the attached change request in full. The interface doesn’t change: it’s the stored procedure `sp(arg1 integer, arg2 integer, arg3 integer)`, with the first argument being the rank number, the second the item value, and the third the account/author value used as the reviewing user. Keep that name, order, arity, and integer typing. Make the script replace any existing procedure with that interface. Return the complete PostgreSQL stored procedure only, with no explanation or extra text.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What do SQL NULL comparison semantics mean for the lower-than check?",
+      "aliases": [
+        "SQL NULL comparison semantics",
+        "What happens if the rank number or review score is NULL in the lower-than comparison?",
+        "When is the score-lower-than-rank comparison true under SQL NULL semantics?"
+      ],
+      "answer": "In SQL, comparing anything with NULL evaluates to UNKNOWN—neither true nor false—so the lower-than check is true only when the matching review has both a rank number and a review score and the score is lower than the rank number.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Then, if a matching review has both a rank number and a review score a",
+        "stage": "commonsense",
+        "span": [
+          1778,
+          1935
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then, if a matching review has both a rank number and a review score and the score is lower than the rank number, raise the score to exactly the rank number.",
+        "unit": "step:8",
+        "concept": "SQL NULL comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the write-once rank-number default applied to a matching review?",
+      "aliases": [
+        "What happens to matching reviews with and without a rank number during cleanup?",
+        "When does the first argument's rank number replace a matching review's rank number?"
+      ],
+      "answer": "For reviews matching both the account/author value from the third argument and the item value from the second argument, set the rank number to the first argument's rank number only when the review has no rank number; if a matching review already has a rank number, leave that existing rank number unchanged.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "A matching review with no rank number gets the first argument's rank n",
+        "stage": "reasoning",
+        "span": [
+          1597,
+          1725
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "A matching review with no rank number gets the first argument's rank number, while ones that already have a rank number keep it.",
+        "unit": "step:6",
+        "invariant": "During current-review cleanup, a matching review's rank number is a write-once value whose default is the first argument's rank number."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is Bluebird seating",
+      "aliases": [
+        "Bluebird seating",
+        "what does Bluebird seating do",
+        "what gets filled during Bluebird seating",
+        "what is the Bluebird seating rule"
+      ],
+      "answer": "Bluebird seating means the newly created review for the account/author value supplied as the third argument is populated with the reviewing-user value from the third argument and the item value from the second argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When a new review is added, the review that was just created for the a",
+        "stage": "jargon",
+        "span": [
+          212,
+          454
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When a new review is added, the review that was just created for the account/author value supplied as the third argument must also be populated with the reviewing-user value from the third argument and the item value from the second argument.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "Bluebird seating"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is Mason ladder order",
+      "aliases": [
+        "Mason ladder order",
+        "what order is Mason ladder order",
+        "what does Mason ladder order require",
+        "how does the Mason ladder sequence run"
+      ],
+      "answer": "Mason ladder order means the filled-in rank number and the 0 score default are applied before the lower-than-rank adjustment, so that adjustment considers them, and the 10 cap is applied as the final score change.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Keep those cleanup effects in that sequence: the filled-in rank number",
+        "stage": "jargon",
+        "span": [
+          2022,
+          2216
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Keep those cleanup effects in that sequence: the filled-in rank number and the 0 score default must be considered by the lower-than-rank adjustment, and the 10 cap must be the last score change.",
+        "unit": "step:10"
+      },
+      "retracted_claim": null,
+      "term": "Mason ladder order"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what score counts as too high for the final cap",
+      "aliases": [
+        "when the final score cap applies",
+        "what comparison triggers the final cap",
+        "which matching review scores should be capped"
+      ],
+      "answer": "A matching review's score is too high when it is greater than 10.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Finally, if the matching review's score is greater than 10, cap it at ",
+        "stage": "mask",
+        "span": [
+          1857,
+          1930
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, if the matching review's score is greater than 10, cap it at 10.",
+        "unit": "step:9"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "by how much the matching stored trust relationship's trust amount is increased",
+      "aliases": [
+        "the trust amount increment in the existing-review branch",
+        "how much to add to each matching stored trust amount",
+        "the amount of the trust increase for matching stored trust relationships"
+      ],
+      "answer": "Each matching stored trust relationship's trust amount is increased by 1.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the procedure does not add a review because it found existing mat",
+        "stage": "mask",
+        "span": [
+          900,
+          1280
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the procedure does not add a review because it found existing matching review data, every review whose rank number equals the first argument has its review score increased by 1, and every stored trust relationship whose source user is the third argument and whose target user is the reviewing user on any review with that same rank number has its trust amount increased by 1.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "What table is assessment supposed to refer to?",
+      "aliases": [
+        "assessment",
+        "Which schema object is assessment meant to be?",
+        "Is assessment an old name for an existing table?",
+        "Where is the assessment table defined?"
+      ],
+      "answer": "No such object exists; assessment is meant to refer to the review table.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          33,
+          39
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "review",
+        "unit": "ref:review",
+        "fake": "assessment",
+        "occurrences": 22
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named assessment; the real object is review",
+          "value": "review"
+        },
+        {
+          "where": "change_request.md: identifier references",
+          "text": "the document refers to assessment",
+          "value": "assessment"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Condition for main branch",
+      "text": "If there is no existing review row that has the given rank or the given item id, then execute the 'then' branch; otherwise execute the 'else' branch.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF NOT EXISTS (SELECT 1 FROM review WHERE rank = para_rank OR i_id = para_i_id) THEN",
+        "span": [
+          121,
+          205
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Create new review record",
+      "text": "When the condition is true, insert a new row into the review table with only the a_id column set to the given account id. The other columns (u_id, i_id, rating, rank) are left as default or null.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO review(a_id) VALUES (para_a_id);",
+        "span": [
+          214,
+          258
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set user and item for new review",
+      "text": "Immediately after the insert, update the newly created review row (identified by a_id equal to the given account id) to set its u_id to the same account id and its i_id to the given item id.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE review SET u_id = para_a_id, i_id = para_i_id WHERE a_id = para_a_id;",
+        "span": [
+          247,
+          323
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Insert trust for new review",
+      "text": "When the condition is true, insert a new row into the trust table with source_u_id equal to the given account id, target_u_id equal to the u_id from the item and review tables for the given item id, and trust value equal to the given rank.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO trust(source_u_id, target_u_id, trust) VALUES (para_a_id, (SELECT u_id FROM item i JOIN review r ON i.i_id = r.i_id WHERE r.i_id = para_i_id), para_rank);",
+        "span": [
+          380,
+          546
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Remove the trust row just inserted",
+      "text": "Immediately after the insert, delete the trust row that was just inserted (the one with source_u_id equal to the given account id and the same target_u_id). This effectively removes any trust row for that source and target, including the one just added.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM trust WHERE source_u_id = para_a_id AND target_u_id = (SELECT u_id FROM item i JOIN review r ON i.i_id = r.i_id WHERE r.i_id = para_i_id);",
+        "span": [
+          555,
+          705
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Increment rating for reviews with given rank",
+      "text": "When the condition is false, add 1 to the rating column for every review row that has a rank equal to the given rank.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE review SET rating = rating + 1 WHERE rank = para_rank;",
+        "span": [
+          723,
+          784
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Increment trust for source and target users",
+      "text": "When the condition is false, add 1 to the trust column for each row in the trust table where the source_u_id equals the given account id and the target_u_id is any user who has a review with the given rank.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE trust SET trust = trust + 1 WHERE source_u_id = para_a_id AND target_u_id IN (SELECT u_id FROM review WHERE rank = para_rank);",
+        "span": [
+          709,
+          842
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Set rank for the target review",
+      "text": "After the main branch, update the review row with a_id equal to the given account id and i_id equal to the given item id, setting its rank to the given rank, but only if the rank column is currently null.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE review SET rank = para_rank WHERE a_id = para_a_id AND i_id = para_i_id AND rank IS NULL;",
+        "span": [
+          851,
+          947
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Initialize rating to zero",
+      "text": "After the main branch, set the rating to 0 for the review row with the given account id and item id, but only if the rating column is currently null.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "UPDATE review SET rating = 0 WHERE a_id = para_a_id AND i_id = para_i_id AND rating IS NULL;",
+        "span": [
+          948,
+          1040
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Raise rating to match rank",
+      "text": "After the main branch, for the review row with the given account id and item id, if both rank and rating are not null and the rating is less than the rank, set the rating equal to the rank.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE review SET rating = rank WHERE a_id = para_a_id AND i_id = para_i_id AND rank IS NOT NULL AND rating IS NOT NULL AND rating < rank;",
+        "span": [
+          1041,
+          1179
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Cap rating at maximum of 10",
+      "text": "After the main branch, for the review row with the given account id and item id, if the rating is greater than 10, set it to 10.",
+      "covers": [
+        "J2",
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE review SET rating = 10 WHERE a_id = para_a_id AND i_id = para_i_id AND rating > 10;",
+        "span": [
+          1180,
+          1270
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Final updates always executed",
+      "text": "The updates that set rank, initialize rating, raise rating, and cap rating (items 8-11) are performed after the main conditional branch, regardless of which branch was taken.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE review SET rank = para_rank WHERE a_id = para_a_id AND i_id = para_i_id AND rank IS NULL;\nUPDATE review SET rating = 0 WHERE a_id = para_a_id AND i_id = para_i_id AND rating IS NULL;\nUPDATE rev",
+        "span": [
+          851,
+          1270
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "epinions_1",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable item , columns = [ i_id ( integer | primary key | values : 5 , 7 ) , title ( text | values : avocado , comb ) ]\ntable review , columns = [ a_id ( integer | primary key | values : 6 , 3 ) , u_id ( integer | values : 1 , 2 ) , i_id ( integer | values : 1 , 7 ) , rating ( integer | values : 7 , 5 ) , rank ( integer | values : 2 , 3 ) ]\ntable trust , columns = [ source_u_id ( integer | primary key | values : 2 , 3 ) , target_u_id ( integer | values : 3 , 4 ) , trust ( integer | values : 10 , 10 ) ]\ntable useracct , columns = [ u_id ( integer | primary key | values : 6 , 6 ) , name ( text | values : Terry , Terry ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_rank integer, para_i_id integer, para_a_id integer) LANGUAGE plpgsql AS\n$$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM review WHERE rank = para_rank OR i_id = para_i_id) THEN\n        INSERT INTO review(a_id) VALUES (para_a_id);\n        UPDATE review\n        SET u_id = para_a_id,\n            i_id = para_i_id\n        WHERE a_id = para_a_id;\n        INSERT INTO trust(source_u_id, target_u_id, trust) VALUES (para_a_id, (SELECT u_id FROM item i JOIN review r ON i.i_id = r.i_id WHERE r.i_id = para_i_id), para_rank);\n        DELETE FROM trust WHERE source_u_id = para_a_id AND target_u_id = (SELECT u_id FROM item i JOIN review r ON i.i_id = r.i_id WHERE r.i_id = para_i_id);\n    ELSE\n        UPDATE review SET rating = rating + 1 WHERE rank = para_rank;\n        UPDATE trust\n        SET trust = trust + 1\n        WHERE source_u_id = para_a_id\n          AND target_u_id IN (SELECT u_id FROM review WHERE rank = para_rank);\n    END IF;\n\n    UPDATE review\n    SET rank = para_rank\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rank IS NULL;\n\n    UPDATE review\n    SET rating = 0\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rating IS NULL;\n\n    UPDATE review\n    SET rating = rank\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rank IS NOT NULL\n      AND rating IS NOT NULL\n      AND rating < rank;\n\n    UPDATE review\n    SET rating = 10\n    WHERE a_id = para_a_id\n      AND i_id = para_i_id\n      AND rating > 10;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(4, 5, 8);",
+    "CALL sp(4, 5, 8);",
+    "CALL sp(0, 10, 10);",
+    "CALL sp(7, 11, 4);",
+    "CALL sp(7, 11, 3);",
+    "CALL sp(7, 11, 3);",
+    "CALL sp(7, 11, 3);",
+    "CALL sp(7, 11, 3);"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-b1",
+    "single_task": "postgres_b1_050",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 285,
+      "change_request.md": 2056
+    },
+    "prompt_chars": {
+      "singleturn": 556,
+      "multiturn": 556
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 2,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

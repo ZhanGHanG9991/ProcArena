@@ -1,0 +1,110 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 378,
+          "end": 634,
+          "original": "### {SLOT_3}\n- Kind: condition\n- What must go there: The fetched song's sales figure is above the supplied sales figure. If the song's sales figure is null or the supplied sales figure is null, the condition is false, so the song's sales is left unchanged.",
+          "replacement": "### {SLOT_3}\n- Kind: condition\n- What must go there: The fetched song's sales figure is above the supplied sales figure, compared using SQL's three-valued logic; only when that comparison is true is the song's sales changed.",
+          "result_start": 378,
+          "result_end": 602
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 1427,
+          "end": 1818,
+          "original": "### {SLOT_8}\n- Kind: value\n- What must go there: The value assigned to each updated song's highest chart position is the number of qualifying songs up to and including that song: songs whose id is above the supplied song id and no higher than the updated song's id. That makes it the updated song's rank among the qualifying songs ordered by ascending id, so the lowest qualifying id gets 1.",
+          "replacement": "### {SLOT_8}\n- Kind: value\n- What must go there: The value assigned to each updated song's highest chart position is that song's rank among the rows affected by the chart-position update, ordered by ascending id.",
+          "result_start": 1427,
+          "result_end": 1639
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 154,
+          "original": "### {SLOT_1}\n- Kind: condition\n- What must go there: The supplied sales figure is below 0. Null isn't below 0, so it must not satisfy the check.",
+          "replacement": "### {SLOT_1}\n- Kind: condition\n- What must go there: The supplied sales figure satisfies the meridian rule. Null does not satisfy the meridian rule.",
+          "result_start": 10,
+          "result_end": 158
+        },
+        {
+          "surface": "slots.md",
+          "start": 1017,
+          "end": 1227,
+          "original": "### {SLOT_6}\n- Kind: condition\n- What must go there: The processed-row counter is exactly 0. If it is, the error for no processed song rows fires, and the later chart-position and net-worth updates are skipped.",
+          "replacement": "### {SLOT_6}\n- Kind: condition\n- What must go there: The processed-row counter satisfies the meridian rule. If it does, the error for no processed song rows fires, and the later chart-position and net-worth updates are skipped.",
+          "result_start": 1021,
+          "result_end": 1248
+        },
+        {
+          "surface": "slots.md",
+          "start": 2676,
+          "end": 2935,
+          "original": "### {SLOT_12}\n- Kind: predicate\n- What must go there: Only singers who have at least 1 song with an id above the supplied song id are updated. Singers without such a song are left unchanged; this predicate selects the singer rows to update, not the song rows.",
+          "replacement": "### {SLOT_12}\n- Kind: predicate\n- What must go there: Only singers who satisfy the meridian rule are updated. Singers who do not are left unchanged; this predicate selects the singer rows to update, not the song rows.",
+          "result_start": 2697,
+          "result_end": 2914
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 160,
+          "end": 382,
+          "original": "### {SLOT_2}\n- Kind: assignment\n- What must go there: The processed-row counter gets 1 more than its current value. This happens for every row the cursor fetches, regardless of whether that row's sales figure is changed.\n\n",
+          "replacement": "",
+          "result_start": 160,
+          "result_end": 160
+        },
+        {
+          "surface": "slots.md",
+          "start": 2098,
+          "end": 2697,
+          "original": "### {SLOT_11}\n- Kind: value\n- What must go there: The value is the larger of:\n\n- the singer's current net worth in millions, with a null current value treated as 0;\n- the total of all of that singer's song sales, across every song by that singer, not only songs whose id is above the supplied song id, expressed in millions, with a null total treated as 0 (1,000,000 in sales counts as 1).\n\nIt must use the sales figures as they are after the sales-capping loop, so the totals reflect any capped amounts. If all of that singer's song sales are null, the total is null and the 0 substitute applies.\n\n",
+          "replacement": "",
+          "result_start": 1876,
+          "result_end": 1876
+        },
+        {
+          "surface": "prompt",
+          "start": 50,
+          "end": 206,
+          "original": "The slot dictionary defines every slot; fill only those slots and leave all non-slot code exactly as written — no statements added, removed, or reordered.\n\n",
+          "replacement": "",
+          "result_start": 50,
+          "result_end": 50
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 2093,
+          "end": 2093,
+          "original": "",
+          "replacement": "\n\n### Note\n\nFor {SLOT_7}, the thing being written to in the chart-position update is each updated song's lowest chart position, and it is a per-song field, not a singer field.",
+          "result_start": 2093,
+          "result_end": 2268
+        }
+      ]
+    }
+  ]
+}

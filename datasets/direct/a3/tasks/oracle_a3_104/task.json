@@ -1,0 +1,70 @@
+{
+  "task_id": "oracle_a3_104",
+  "scenario": "a3",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create an Oracle stored procedure named `sp`, replacing any existing stored procedure with that name. It must have exactly this signature: `sp(arg1 NUMBER, arg2 VARCHAR2, arg3 NUMBER, arg4 VARCHAR2)`, in that order, and return no value. arg1/arg3 are stadium IDs, arg2 is a year, arg4 a country. It should not catch errors or issue COMMIT/ROLLBACK; any error propagates to the caller. The attached examples.md shows how calls are made; use it to check your implementation.\n\nUse only competition events, result records, and stadiums; don't insert/delete. Text comparisons are exact and case-sensitive. Start counter at 0. Loop all competition events, any order. When stadium ID = arg1, count that event's result records with result exactly 'Win', update year to arg2, and in the same update change fetched name 'World Master' to 'World Junior'. If win count > 0, update that event again setting name to 'World Junior'. Increment counter once per matching event.\n\nThen loop all stadiums, any order. When ID = arg3 and counter = 0, set country exactly 'Unknown'. When counter > 0, set country to arg4 and add counter to capacity if opening year > 2006; then add 1000 if city exactly 'London', then add counter if fetched country exactly 'Russia'. Do not read/write anything else.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called"
+    }
+  ],
+  "db_context": {
+    "database": "swimming",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable event , columns = [ ID ( NUMBER | primary key | values : 4 , 4 ) , Name ( VARCHAR2 | values : World Master , World Junior ) , Stadium_ID ( NUMBER | values : 4 , 3 ) , Year ( VARCHAR2 | values : 2014 , 2013 ) ]\ntable record , columns = [ ID ( NUMBER | primary key | values : 3 , 2 ) , Result ( VARCHAR2 | values : Win , Win ) , Swimmer_ID ( NUMBER | values : 1 , 4 ) , Event_ID ( NUMBER | values : 5 , 1 ) ]\ntable stadium , columns = [ ID ( NUMBER | primary key | values : 4 , 1 ) , name ( VARCHAR2 | values : Yubileyniy Stadium , Arena Baltika ) , Capacity ( NUMBER | values : 61556 , 75000 ) , City ( VARCHAR2 | values : London , Kaliningrad ) , Country ( VARCHAR2 | values : Hungary , Russia ) , Opening_year ( NUMBER | values : 2007 , 2005 ) ]\ntable swimmer , columns = [ ID ( NUMBER | primary key | values : 4 , 4 ) , name ( VARCHAR2 | values : Federico Colbertaldo , Federico Colbertaldo ) , Nationality ( VARCHAR2 | values : Australia , Ukraine ) , meter_100 ( NUMBER | values : 57.34 , 57.31 ) , meter_200 ( VARCHAR2 | values : 1:56.77 , 1:56.34 ) , meter_300 ( VARCHAR2 | values : 2:56.95 , 2:53.46 ) , meter_400 ( VARCHAR2 | values : 3:52.93 , 3:57.00 ) , meter_500 ( VARCHAR2 | values : 4:54.21 , 4:56.96 ) , meter_600 ( VARCHAR2 | values : 5:56.31 , 5:54.45 ) , meter_700 ( VARCHAR2 | values : 6:50.91 , 6:53.34 ) , Time ( VARCHAR2 | values : 7:47.91 , 7:53.43 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Stadium_ID NUMBER, para_Year VARCHAR2, para_ID NUMBER, para_Country VARCHAR2) IS\nCURSOR ref_cursor IS SELECT * FROM \"event\" FOR UPDATE;\nrec \"event\"%ROWTYPE;\nCURSOR ref_cursor2 IS SELECT * FROM \"stadium\" FOR UPDATE;\nrec2 \"stadium\"%ROWTYPE;\nv_event_count NUMBER := 0;\nv_win_count NUMBER := 0;\nBEGIN\nOPEN ref_cursor;\nLOOP\nFETCH ref_cursor INTO rec;\nEXIT WHEN ref_cursor%NOTFOUND;\nIF (rec.\"Stadium_ID\" = para_Stadium_ID) THEN\nSELECT COUNT(*) INTO v_win_count FROM \"record\" WHERE \"Event_ID\" = rec.\"ID\" AND \"Result\" = 'Win';\nIF (rec.\"Name\" = 'World Master') THEN\nUPDATE \"event\" SET \"Year\" = para_Year, \"Name\" = 'World Junior' WHERE CURRENT OF ref_cursor;\nELSE\nUPDATE \"event\" SET \"Year\" = para_Year WHERE CURRENT OF ref_cursor;\nEND IF;\nIF (v_win_count > 0) THEN\nUPDATE \"event\" SET \"Name\" = 'World Junior' WHERE CURRENT OF ref_cursor;\nEND IF;\nv_event_count := v_event_count + 1;\nEND IF;\nEND LOOP;\nCLOSE ref_cursor;\nOPEN ref_cursor2;\nLOOP\nFETCH ref_cursor2 INTO rec2;\nEXIT WHEN ref_cursor2%NOTFOUND;\nIF (rec2.\"ID\" = para_ID) THEN\nIF (v_event_count > 0) THEN\nIF (rec2.\"Opening_year\" > 2006) THEN\nUPDATE \"stadium\" SET \"Country\" = para_Country, \"Capacity\" = \"Capacity\" + v_event_count WHERE CURRENT OF ref_cursor2;\nELSE\nUPDATE \"stadium\" SET \"Country\" = para_Country WHERE CURRENT OF ref_cursor2;\nEND IF;\nIF (rec2.\"City\" = 'London') THEN\nUPDATE \"stadium\" SET \"Capacity\" = \"Capacity\" + 1000 WHERE CURRENT OF ref_cursor2;\nEND IF;\nIF (rec2.\"Country\" = 'Russia') THEN\nUPDATE \"stadium\" SET \"Capacity\" = \"Capacity\" + v_event_count WHERE CURRENT OF ref_cursor2;\nEND IF;\nELSE\nUPDATE \"stadium\" SET \"Country\" = 'Unknown' WHERE CURRENT OF ref_cursor2;\nEND IF;\nEND IF;\nEND LOOP;\nCLOSE ref_cursor2;\nEND;",
+  "calls": [
+    "CALL sp(4, '2015', 4, 'Russia')",
+    "CALL sp(3, '2016', 1, 'Germany')",
+    "CALL sp(0, '2017', 1, 'France')",
+    "CALL sp(NULL, '2018', 4, 'France')",
+    "CALL sp(3, NULL, 1, 'France')",
+    "CALL sp(4, '2019', NULL, 'France')",
+    "CALL sp(4, '2020', 4, NULL)",
+    "CALL sp(4, '2021', -1, 'France')"
+  ],
+  "single_turn": {
+    "recipe": "a3",
+    "base_run": "o1-base-a3",
+    "base_task": "oracle_a3_104",
+    "identity": {
+      "check": "call_shape",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4854,
+      "singleturn": 2388
+    },
+    "material_chars": {
+      "examples.md": 442
+    },
+    "leakage": {
+      "gated": 7,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "examples.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

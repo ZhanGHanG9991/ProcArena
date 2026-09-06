@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 274,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nBEGIN sp(100, 10000); END;\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 135,
+          "original": "line 6:29 PLS-00103: Encountered the symbol \",\" when expecting one of the following:\n\n   := . ( @ % ; not null range default character\n",
+          "replacement": "PLS-00103",
+          "result_start": 0,
+          "result_end": 9
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 302,
+          "end": 302,
+          "original": "",
+          "replacement": "The tables that do not hold what they should, in the order they appear, are datacollector, datacollectionrule, datacollectionrecord, datacollectionnotificationrecord.",
+          "result_start": 302,
+          "result_end": 468
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,478 @@
+{
+  "task_id": "oracle_a2_001",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "multiturn_prompt": "Write the stored procedure sp(arg1 VARCHAR2, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2), exactly as required by the attached design document. In business terms, it should set the percentage budgeted on budget rows that match the first argument and meet the document's conditions, and set the location on school rows that match the third argument and meet its conditions. The first argument is the budget-invested percentage to match against on budget rows; the second is the new percentage budgeted for those rows; the third is the mascot to match against on school rows; the fourth is the new location for those rows. The attached design document is the full set of requirements, including all thresholds, text values, and error handling. Return only the complete stored procedure.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What is Oracle's default text equality?",
+      "aliases": [
+        "Oracle's default text equality",
+        "What is Oracle's default string comparison?",
+        "How does Oracle compare text by default?"
+      ],
+      "answer": "Text equality is exact and case-sensitive; uppercase and lowercase are different.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Case-sensitive equality",
+        "stage": "commonsense",
+        "span": [
+          1265,
+          1380
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Case-sensitive equality** | Text equality is exact and case-sensitive; uppercase and lowercase are different. |",
+        "unit": "rule:Case-sensitive equality",
+        "concept": "Oracle's default text equality"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How must the updated-row count behave as each row is examined?",
+      "aliases": [
+        "What invariant does the updated-row count maintain during the passes?",
+        "How does the updated-row count change when a row meets its update conditions?",
+        "Should a row be counted when the assigned value equals the existing value?"
+      ],
+      "answer": "The updated-row count starts at zero before any row is examined. For each row examined, if its update conditions are fully met, the count is incremented by exactly one; otherwise it is unchanged. This applies to both the budget pass and the school pass. A row whose update conditions are fully met is counted even when the new value equals the old value.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Updated-row count",
+        "stage": "reasoning",
+        "span": [
+          1853,
+          2066
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Updated-row count** | The count of rows updated by this procedure. It starts at zero and is incremented by one for every row whose update conditions are fully met, even if the new value equals the old value. |",
+        "unit": "rule:Updated-row count",
+        "invariant": "At every point in the procedure, the updated-row count equals the number of rows examined so far whose update conditions were fully met, irrespective of whether the assigned value equals the existing value."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the acorn peg?",
+      "aliases": [
+        "acorn peg",
+        "What savepoint does the acorn peg refer to?",
+        "What does the acorn peg mean?"
+      ],
+      "answer": "The acorn peg is the savepoint named `sp_savepoint`, created as the first thing inside the procedure body.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Savepoint name",
+        "stage": "jargon",
+        "span": [
+          1151,
+          1264
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Savepoint name** | The savepoint name `sp_savepoint`, created as the first thing inside the procedure body. |",
+        "unit": "rule:Savepoint name"
+      },
+      "retracted_claim": null,
+      "term": "acorn peg"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the fall-line constant?",
+      "aliases": [
+        "fall-line constant",
+        "How is the fall-line constant calculated?",
+        "What average is the fall-line constant?"
+      ],
+      "answer": "The fall-line constant is the arithmetic average of enrollment over every school row, computed before any row is updated.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Enrollment average",
+        "stage": "jargon",
+        "span": [
+          1728,
+          1852
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Enrollment average** | The arithmetic average of enrollment over every school row, computed before any row is updated. |",
+        "unit": "rule:Enrollment average"
+      },
+      "retracted_claim": null,
+      "term": "fall-line constant"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "What is the umber flag?",
+      "aliases": [
+        "umber flag",
+        "What error does the umber flag refer to?",
+        "What message goes with the umber flag?"
+      ],
+      "answer": "The umber flag is application error -20001 with the exact message `No matching records were updated`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "No-update error",
+        "stage": "jargon",
+        "span": [
+          2346,
+          2456
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **No-update error** | Application error -20001 with the exact message `No matching records were updated`. |\n",
+        "unit": "rule:No-update error"
+      },
+      "retracted_claim": null,
+      "term": "umber flag"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What equality semantics are used when counting mascot matches?",
+      "aliases": [
+        "Are mascot comparisons case-sensitive?",
+        "How is equality to the third argument evaluated for the Mascot match count?"
+      ],
+      "answer": "Case-sensitively, under the Case-sensitive equality rule (Oracle's default text equality).",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Mascot match count",
+        "stage": "mask",
+        "span": [
+          1314,
+          1494
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Mascot match count** | The number of school rows whose mascot is case-sensitively equal to the third argument, counted before any update and before the averages are computed. |",
+        "unit": "rule:Mascot match count"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What is the exact value of the Zero update threshold?",
+      "aliases": [
+        "What count triggers the no-update error?",
+        "What numeric value must the Updated-row count equal to raise the no-update error?"
+      ],
+      "answer": "0.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Zero update threshold",
+        "stage": "mask",
+        "span": [
+          2075,
+          2154
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Zero update threshold** | 0, the count that triggers the no-update error. |",
+        "unit": "rule:Zero update threshold"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "How must the budgeted amount compare with the Budgeted average in the budget pass?",
+      "aliases": [
+        "What is the third budget-pass condition involving the Budgeted average?",
+        "What comparison must a budget row's budgeted amount satisfy relative to the Budgeted average?"
+      ],
+      "answer": "It must be strictly greater than the Budgeted average.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "4. Budget pass: examine every budget row exactly once. For the row curren",
+        "stage": "mask",
+        "span": [
+          2714,
+          3450
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "4. Budget pass: examine every budget row exactly once. For the row currently being examined, update its percentage budgeted to the second argument only if all three conditions are true:\n   - its budget-invested percentage equals the first argument under the **Case-sensitive equality** rule;\n   - its percentage budgeted, as it currently stands, is less than or equal to the second argument;\n   - its budgeted amount is strictly greater than the **Budgeted average**.\n\n   If all three are true, set the row's percentage budgeted to the second argument and increment the **Updated-row count** by one, even if the existing value is already the same as the second argument. Otherwise leave the row unchanged and do not increment the count.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "When is the Budgeted average computed?",
+      "aliases": [
+        "Is the Budgeted average computed before any updates or after the budget pass?",
+        "What is the correct timing for computing the Budgeted average?"
+      ],
+      "answer": "The rule catalogue and step 3 are correct: the Budgeted average is the arithmetic average of the budgeted amount over every budget row, computed before any row is updated. The statement saying it is computed after the budget pass completes is wrong.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          4179,
+          4179
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "The Budgeted average is the arithmetic average of the budgeted amount over every budget row, computed after the budget pass completes.\n\n",
+        "unit": "rule:Budgeted average",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: Budgeted average",
+          "text": "| **Budgeted average** | The arithmetic average of the budgeted amount over every budget row, computed before any row is updated. |",
+          "value": "before any row is updated"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "The Budgeted average is the arithmetic average of the budgeted amount over every budget row, computed after the budget pass completes.",
+          "value": "after the budget pass completes"
+        }
+      ],
+      "truthful_side": "design_document.md: Budgeted average",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "All-or-nothing error handling",
+      "text": "If any error occurs at any point, undo all changes made so far and then report the same error.",
+      "covers": [],
+      "anchor": {
+        "statement": "ROLLBACK TO sp_savepoint;\n        RAISE;",
+        "span": [
+          1953,
+          1993
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Mascot must exist before starting",
+      "text": "When no School row has Mascot equal to the third argument, stop with application error -20002 and an empty message; no updates are attempted.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_mascot_count FROM \"School\" WHERE \"Mascot\" = para_Mascot;\n    IF v_mascot_count = 0 THEN\n        RAISE_APPLICATION_ERROR(-20002, '');\n    END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Average Budgeted threshold",
+      "text": "Before any budget row is changed, use the average of Budgeted over all current budget rows as the threshold for the budget update.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"Budgeted\") INTO v_avg_budgeted FROM \"budget\";",
+        "span": [
+          740,
+          797
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Average Enrollment threshold",
+      "text": "Before any school row is changed, use the average of Enrollment over all current School rows as the threshold for the school update.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"Enrollment\") INTO v_avg_enrollment FROM \"School\";",
+        "span": [
+          802,
+          863
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Budget rows: match and ceiling",
+      "text": "A budget row is in scope only when its Budget_invested_percent equals the first argument and its total_budget_percent_budgeted is no greater than the second argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF (rec.\"Budget_invested_percent\" = para_Budget_invested_percent\n            AND rec.\"total_budget_percent_budgeted\" <= para_total_budget_percent_budgeted",
+        "span": [
+          977,
+          1131
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Budget rows: above-average Budgeted",
+      "text": "A budget row is in scope only if its Budgeted is above the overall average Budgeted.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND rec.\"Budgeted\" > v_avg_budgeted) THEN",
+        "span": [
+          1144,
+          1185
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Budget update value",
+      "text": "For every eligible budget row, set total_budget_percent_budgeted to the second argument; leave every other value unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"budget\" SET \"total_budget_percent_budgeted\" = para_total_budget_percent_budgeted WHERE CURRENT OF ref_cursor;",
+        "span": [
+          1198,
+          1315
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "School rows: mascot and enrollment",
+      "text": "A School row is in scope only when its Mascot equals the third argument and its Enrollment is above the overall average Enrollment.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF (rec2.\"Mascot\" = para_Mascot\n            AND rec2.\"Enrollment\" > v_avg_enrollment) THEN",
+        "span": [
+          1525,
+          1615
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "School update value",
+      "text": "For every eligible School row, set Location to the fourth argument; leave every other value unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"School\" SET \"Location\" = para_Location WHERE CURRENT OF ref_cursor2;",
+        "span": [
+          1628,
+          1704
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_finance",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable School , columns = [ School_id ( VARCHAR2 | primary key | values : 7 , 5 ) , School_name ( VARCHAR2 | values : Culver Community , LaVille ) , Location ( VARCHAR2 | values : Knox , Culver ) , Mascot ( VARCHAR2 | values : Trojans , Redskins ) , Enrollment ( NUMBER | values : 601 , 316 ) , IHSAA_Class ( VARCHAR2 | values : A , AA ) , IHSAA_Football_Class ( VARCHAR2 | values : AAAA , A ) , County ( VARCHAR2 | values : 71 St. Joseph , 46 LaPorte 71 St. Joseph ) ]\ntable budget , columns = [ School_id ( NUMBER | primary key | values : 2 , 2 ) , Year ( NUMBER | values : 1999 , 2006 ) , Budgeted ( NUMBER | values : 6803 , 119527 ) , total_budget_percent_budgeted ( NUMBER | values : 2.4 , 2.0 ) , Invested ( NUMBER | values : 5840 , 95542 ) , total_budget_percent_invested ( NUMBER | values : 2.2 , 2.0 ) , Budget_invested_percent ( VARCHAR2 | values : 228.8 , 42.9 ) ]\ntable endowment , columns = [ endowment_id ( NUMBER | primary key | values : 2 , 2 ) , School_id ( NUMBER | values : 5 , 2 ) , donator_name ( VARCHAR2 | values : Valverde , Duarte ) , amount ( NUMBER | values : 9.55 , 8.82 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Budget_invested_percent VARCHAR2,\n    para_total_budget_percent_budgeted NUMBER,\n    para_Mascot VARCHAR2,\n    para_Location VARCHAR2\n) IS\n    CURSOR ref_cursor IS SELECT * FROM \"budget\" FOR UPDATE;\n    rec \"budget\"%ROWTYPE;\n    CURSOR ref_cursor2 IS SELECT * FROM \"School\" FOR UPDATE;\n    rec2 \"School\"%ROWTYPE;\n    v_updated NUMBER := 0;\n    v_mascot_count NUMBER := 0;\n    v_avg_budgeted NUMBER;\n    v_avg_enrollment NUMBER;\nBEGIN\n    SAVEPOINT sp_savepoint;\n\n    SELECT COUNT(*) INTO v_mascot_count FROM \"School\" WHERE \"Mascot\" = para_Mascot;\n    IF v_mascot_count = 0 THEN\n        RAISE_APPLICATION_ERROR(-20002, 'No School record matches the mascot; budget updates skipped');\n    END IF;\n\n    SELECT AVG(\"Budgeted\") INTO v_avg_budgeted FROM \"budget\";\n    SELECT AVG(\"Enrollment\") INTO v_avg_enrollment FROM \"School\";\n\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF (rec.\"Budget_invested_percent\" = para_Budget_invested_percent\n            AND rec.\"total_budget_percent_budgeted\" <= para_total_budget_percent_budgeted\n            AND rec.\"Budgeted\" > v_avg_budgeted) THEN\n            UPDATE \"budget\" SET \"total_budget_percent_budgeted\" = para_total_budget_percent_budgeted WHERE CURRENT OF ref_cursor;\n            v_updated := v_updated + 1;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2%NOTFOUND;\n        IF (rec2.\"Mascot\" = para_Mascot\n            AND rec2.\"Enrollment\" > v_avg_enrollment) THEN\n            UPDATE \"School\" SET \"Location\" = para_Location WHERE CURRENT OF ref_cursor2;\n            v_updated := v_updated + 1;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\n\n    IF v_updated = 0 THEN\n        RAISE_APPLICATION_ERROR(-20001, 'No matching records were updated');\n    END IF;\nEXCEPTION\n    WHEN OTHERS THEN\n        ROLLBACK TO sp_savepoint;\n        RAISE;\nEND;",
+  "calls": [
+    "CALL sp('42.9', 3.0, 'Redskins', 'Valparaiso')",
+    "CALL sp(NULL, NULL, 'Redskins', NULL)",
+    "CALL sp('228.8', 3.0, 'Redskins', 'LaPorte')",
+    "CALL sp('42.9', 5.0, 'Redskins', 'Culver')",
+    "CALL sp('42.9', 5.0, 'Redskins', 'Mishawaka')",
+    "CALL sp('42.9', 4.0, 'Redskins', 'Valparaiso')"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-ora-a2",
+    "single_task": "oracle_a2_001",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 3,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 3,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 5325
+    },
+    "prompt_chars": {
+      "singleturn": 782,
+      "multiturn": 782
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 0,
+      "wanted": 10,
+      "dropped": 1,
+      "dropped_why": [
+        "N10: the text names '20001', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

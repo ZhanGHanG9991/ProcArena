@@ -1,0 +1,467 @@
+{
+  "task_id": "oracle_a1_193",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please write one Oracle PL/SQL stored procedure named sp with exactly this interface: sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN PLS_INTEGER, arg4 IN VARCHAR2). It returns nothing. The first argument is a calendar year, the second is a competition type, the third is a competition identifier, and the fourth is a result score text.\n\nUse a numeric accumulator starting at 0 and a separate text variable declared but not initialized at declaration. All text comparisons use Oracle VARCHAR2 equality. Rounding uses Oracle ROUND semantics. Every effect below is evaluated against the current data at that moment and applies to every matching record; if none match, nothing changes. The effects must be done in this order because later effects use the accumulator and row set left by earlier ones.\n\n1. Set the accumulator to the Osterman opening.\n2. For the club identified by the third argument, the accumulator's club-related increment is the total of the gold and bronze medal counts of its club ranking records and the tries counts of its player records, with null counts treated as zero.\n3. Every competition record whose type equals the second argument has its year updated.\n4. If the first argument is greater than 10, set the accumulator to rounded(accumulator * 2); otherwise leave it.\n5. Set the text variable to exactly label.\n6. Every competition result record whose score equals the fourth argument gets its competition identifier set to third argument + accumulator.\n7. Set the accumulator to rounded(accumulator - 5).\n8. Delete every competition record whose year currently equals the first argument.\n9. For every competition record still present whose year currently equals the first argument, set its type to the second argument immediately followed by the text variable currently holding label.\n10. Set the accumulator to rounded(accumulator + 12).\n11. Every competition result record whose competition identifier equals the third argument gets its score set to the fourth argument immediately followed by _end.\n12. Delete every competition result record if its competition identifier is strictly less than the accumulator, or its second club identifier equals the third argument. Strictly less means less than, not less than or equal to.\n13. Set the text variable to exactly complete.\n14. Every competition record whose type equals the second argument gets its year set to the accumulator.\n15. Set the accumulator to: divide it by 3, truncate the quotient toward zero, then round the truncated quotient using the rounding rule above.\n16. Every competition result record whose score equals the fourth argument has its competition identifier updated.\n17. Run the Lundqvist sweep.\n\nAdd no exception handlers, no COMMIT, and no ROLLBACK.\n\nStep 10 sets the accumulator to rounded(accumulator + 11).\n\n Return the complete stored procedure as plain text, and nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are the ordinary Oracle semantics for VARCHAR2 equality and rounding?",
+      "aliases": [
+        "Oracle VARCHAR2 equality and Oracle ROUND semantics",
+        "What does VARCHAR2 comparison do in Oracle?",
+        "How does Oracle ROUND round?",
+        "Are VARCHAR2 comparisons case-sensitive?",
+        "Does Oracle ROUND round ties away from zero?"
+      ],
+      "answer": "In Oracle, VARCHAR2 equality is nonpadded and case-sensitive: values must match exactly, including trailing spaces and letter case. Oracle ROUND without a precision argument rounds to the nearest integer; values exactly halfway between integers are rounded away from zero.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use a numeric accumulator starting at 0 and a separate text variable d",
+        "stage": "commonsense",
+        "span": [
+          335,
+          840
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use a numeric accumulator starting at 0 and a separate text variable declared but not initialized at declaration. All text comparisons are exact, case-sensitive VARCHAR2 equality. Rounding always means round to nearest integer, ties away from zero. Every effect below is evaluated against the current data at that moment and applies to every matching record; if none match, nothing changes. The effects must be done in this order because later effects use the accumulator and row set left by earlier ones.",
+        "unit": "requirement:1",
+        "concept": "Oracle VARCHAR2 equality and Oracle ROUND semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What is the club-related increment that must be applied to the accumulator for the third argument's club?",
+      "aliases": [
+        "Which medal and try counts for the third argument's club are accumulated?",
+        "What total is added to the accumulator for the third argument's club?"
+      ],
+      "answer": "Starting from the accumulator's current value, add, in this order: (1) the gold medal count of each club ranking record whose club identifier equals the third argument, treating null as 0; (2) the bronze medal count of those same club ranking records, treating null as 0; (3) the tries count of each player record whose club identifier equals the third argument, treating null as 0.",
+      "anchor": {
+        "file": "prompt",
+        "section": "2. For club ranking records whose club identifier equals the third argume",
+        "stage": "reasoning",
+        "span": [
+          841,
+          1176
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "2. For club ranking records whose club identifier equals the third argument, add their gold medal count to the accumulator (0 if null). Then do the same for those same records' bronze medal count (0 if null). Then for player records whose club identifier equals the third argument, add their tries count to the accumulator (0 if null).",
+        "unit": "requirement:3",
+        "invariant": "For the club identified by the third argument, the accumulator's club-related increment is the total of the gold and bronze medal counts of its club ranking records and the tries counts of its player records, with null counts treated as zero."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Osterman opening?",
+      "aliases": [
+        "Osterman opening",
+        "What does the Osterman opening mean?",
+        "How do I compute the Osterman opening?"
+      ],
+      "answer": "It is the value of ROUND(arg1 + 3) using Oracle ROUND semantics; the accumulator is set to that value.",
+      "anchor": {
+        "file": "prompt",
+        "section": "1. Set the accumulator to rounded(arg1 + 3).",
+        "stage": "jargon",
+        "span": [
+          796,
+          840
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "1. Set the accumulator to rounded(arg1 + 3).",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null,
+      "term": "Osterman opening"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the Lundqvist sweep?",
+      "aliases": [
+        "Lundqvist sweep",
+        "What does the Lundqvist sweep do?",
+        "Which records does the Lundqvist sweep delete?"
+      ],
+      "answer": "It is the deletion of every competition record whose type equals the current text variable, which is 'complete' at that step, using Oracle VARCHAR2 equality.",
+      "anchor": {
+        "file": "prompt",
+        "section": "17. Delete every competition record whose type equals the current text var",
+        "stage": "jargon",
+        "span": [
+          2694,
+          2793
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "17. Delete every competition record whose type equals the current text variable, which is complete.",
+        "unit": "requirement:18"
+      },
+      "retracted_claim": null,
+      "term": "Lundqvist sweep"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "To what value is the year updated for those competition records?",
+      "aliases": [
+        "What value is assigned to the year?",
+        "What should the year be set to?"
+      ],
+      "answer": "The year is set to the current value of the accumulator.",
+      "anchor": {
+        "file": "prompt",
+        "section": "3. Every competition record whose type equals the second argument gets it",
+        "stage": "mask",
+        "span": [
+          1090,
+          1193
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "3. Every competition record whose type equals the second argument gets its year set to the accumulator.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "To what value is the competition identifier updated for those competition result records?",
+      "aliases": [
+        "What value is assigned to the competition identifier?",
+        "What should the competition identifier be set to?"
+      ],
+      "answer": "The competition identifier is set to the current value of the accumulator.",
+      "anchor": {
+        "file": "prompt",
+        "section": "16. Every competition result record whose score equals the fourth argument",
+        "stage": "mask",
+        "span": [
+          2566,
+          2696
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "16. Every competition result record whose score equals the fourth argument gets its competition identifier set to the accumulator.",
+        "unit": "requirement:17"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Does step 10 add 12 or 11 to the accumulator?",
+      "aliases": [
+        "Is the accumulator update at step 10 rounded(accumulator + 12) or rounded(accumulator + 11)?",
+        "Which offset is correct for step 10: +12 or +11?"
+      ],
+      "answer": "Step 10 is correct as originally stated: the accumulator is set to rounded(accumulator + 12). The closing note's 11 is the inconsistent value and should be 12.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          2749,
+          2749
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\nStep 10 sets the accumulator to rounded(accumulator + 11).\n\n",
+        "unit": "requirement:11",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: 10. Set the accumulator to rounded(accumulator + 12).",
+          "text": "10. Set the accumulator to rounded(accumulator + 12).",
+          "value": "12"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "Step 10 sets the accumulator to rounded(accumulator + 11).",
+          "value": "11"
+        }
+      ],
+      "truthful_side": "prompt: 10. Set the accumulator to rounded(accumulator + 12).",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Initialize accumulator from the calendar year",
+      "text": "The accumulator starts at zero and is then set to the first argument plus 3, rounded to the nearest integer using the stated rounding rule.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_num := ROUND(para_Year + 3);",
+        "span": [
+          267,
+          302
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Add selected club's gold, bronze, and player tries",
+      "text": "For every club ranking record whose club identifier equals the third argument, first add its gold medal count and then its bronze medal count; then, for every player record with that club identifier, add its tries count. Missing counts contribute zero.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "FOR cr IN (\n        SELECT \"Gold\" AS gold\n          FROM \"club_rank\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Rank\"\n    ) LOOP\n        result_num := result_num + NVL(cr.gold, ",
+        "span": [
+          308,
+          982
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set competition year to accumulator when type matches",
+      "text": "Each time this type-match update is reached, every competition record whose competition type exactly equals the second argument has its year set to the current accumulator value. It happens before the optional doubling and again after the result deletions.",
+      "covers": [
+        "M1",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"competition\"\n       SET \"Year\" = result_num\n     WHERE \"Competition_type\" = para_Competition_type;\n\n    UPDATE \"competition\"\n       SET \"Year\" = result_num\n     WHERE \"Competition_type\" = para"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Double accumulator only for calendar years above ten",
+      "text": "If the first argument is greater than 10, the accumulator is multiplied by 2 and rounded; otherwise it remains unchanged.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "IF para_Year > 10 THEN\n        result_num := ROUND(result_num * 2);\n    END IF;",
+        "span": [
+          1100,
+          1179
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Text variable is set to empty",
+      "text": "At both places where the text variable is assigned, it is set to an empty string. It is used as a suffix in later updates, so those suffixes add no characters.",
+      "covers": [],
+      "anchor": {
+        "statement": "label_text := '';\n\n    label_text := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "First score-matched result identifier update",
+      "text": "Every competition result record whose score exactly equals the fourth argument has its competition identifier replaced by the third argument plus the current accumulator. This is the first score-matched update; a later one uses a different value.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"competition_result\"\n       SET \"Competition_ID\" = para_Competition_ID + result_num\n     WHERE \"Score\" = para_Score;",
+        "span": [
+          1213,
+          1336
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Decrease accumulator by five",
+      "text": "The accumulator is reduced by 5 and rounded to the nearest integer.",
+      "covers": [
+        "S1"
+      ],
+      "anchor": {
+        "statement": "result_num := ROUND(result_num - 5);",
+        "span": [
+          1342,
+          1378
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Delete competitions from the original year",
+      "text": "Delete every competition record whose year currently equals the first argument. Subsequent work on that year sees only the rows that remain.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"competition\"\n     WHERE \"Year\" = para_Year;",
+        "span": [
+          1384,
+          1440
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Update surviving same-year competitions with empty suffix",
+      "text": "For competition records still present whose year equals the first argument, set the competition type to the second argument concatenated with the current empty text variable; the type therefore remains exactly the second argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"competition\"\n       SET \"Competition_type\" = para_Competition_type || label_text\n     WHERE \"Year\" = para_Year;",
+        "span": [
+          1446,
+          1565
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Increase accumulator by twelve",
+      "text": "The accumulator is increased by 12 and rounded to the nearest integer.",
+      "covers": [
+        "S1",
+        "R1"
+      ],
+      "anchor": {
+        "statement": "result_num := ROUND(result_num + 12);",
+        "span": [
+          1571,
+          1608
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Set matched result score with empty suffix",
+      "text": "Every competition result record whose competition identifier equals the third argument has its score set to the fourth argument concatenated with an empty string, so the score remains exactly the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"competition_result\"\n       SET \"Score\" = para_Score || ''\n     WHERE \"Competition_ID\" = para_Competition_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Delete result rows by low identifier or second club",
+      "text": "Delete every competition result record whose competition identifier is strictly less than the current accumulator, or whose second club identifier equals the third argument. The identifier comparison is less than, not less than or equal to.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"competition_result\"\n     WHERE \"Competition_ID\" < result_num\n        OR \"Club_ID_2\" = para_Competition_ID;",
+        "span": [
+          1740,
+          1859
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "sports_competition",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable club , columns = [ Club_ID ( NUMBER | primary key | values : 1 , 2 ) , name ( VARCHAR2 | values : AIB , BK Slide ) , Region ( VARCHAR2 | values : USA , UK ) , Start_year ( VARCHAR2 | values : 2009 , 1998 ) ]\ntable club_rank , columns = [ Rank ( NUMBER | primary key | values : 1 , 2 ) , Club_ID ( NUMBER | primary key | values : 2 , 3 ) , Gold ( NUMBER | values : 11 , 8 ) , Silver ( NUMBER | values : 11 , 7 ) , Bronze ( NUMBER | values : 9 , 6 ) , Total ( NUMBER | values : 31 , 21 ) ]\ntable competition , columns = [ Competition_ID ( NUMBER | primary key | values : 1 , 2 ) , Year ( NUMBER | values : 2006 ) , Competition_type ( VARCHAR2 | values : Friendly ) , Country ( VARCHAR2 | values : Italy , Spain ) ]\ntable competition_result , columns = [ Competition_ID ( NUMBER | primary key | values : 1 , 2 ) , Club_ID_1 ( NUMBER | primary key | values : 1 , 3 ) , Club_ID_2 ( NUMBER | primary key | values : 2 ) , Score ( VARCHAR2 | values : 11:10 , 25:2 ) ]\ntable player , columns = [ Player_ID ( NUMBER | primary key | values : 1 , 2 ) , name ( VARCHAR2 | values : Michael Platt , Dave Halley ) , Position ( VARCHAR2 | values : Full Back , Right Wing ) , Club_ID ( NUMBER | values : 1 , 2 ) , Apps ( NUMBER | values : 20 , 23 ) , Tries ( NUMBER | values : 5 , 9 ) , Goals ( VARCHAR2 | values : 0 ) , Points ( NUMBER | values : 20 , 36 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Year             IN NUMBER,\n    para_Competition_type IN VARCHAR2,\n    para_Competition_ID   IN PLS_INTEGER,\n    para_Score            IN VARCHAR2\n) IS\n    result_num PLS_INTEGER := 0;\n    label_text VARCHAR2(4000);\nBEGIN\n    result_num := ROUND(para_Year + 3);\n\n    FOR cr IN (\n        SELECT \"Gold\" AS gold\n          FROM \"club_rank\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Rank\"\n    ) LOOP\n        result_num := result_num + NVL(cr.gold, 0);\n    END LOOP;\n\n    FOR br IN (\n        SELECT \"Bronze\" AS bronze\n          FROM \"club_rank\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Rank\"\n    ) LOOP\n        result_num := result_num + NVL(br.bronze, 0);\n    END LOOP;\n\n    FOR pl IN (\n        SELECT \"Tries\" AS tries\n          FROM \"player\"\n         WHERE \"Club_ID\" = para_Competition_ID\n         ORDER BY \"Player_ID\"\n    ) LOOP\n        result_num := result_num + NVL(pl.tries, 0);\n    END LOOP;\n\n    UPDATE \"competition\"\n       SET \"Year\" = result_num\n     WHERE \"Competition_type\" = para_Competition_type;\n\n    IF para_Year > 10 THEN\n        result_num := ROUND(result_num * 2);\n    END IF;\n\n    label_text := 'label';\n\n    UPDATE \"competition_result\"\n       SET \"Competition_ID\" = para_Competition_ID + result_num\n     WHERE \"Score\" = para_Score;\n\n    result_num := ROUND(result_num - 5);\n\n    DELETE FROM \"competition\"\n     WHERE \"Year\" = para_Year;\n\n    UPDATE \"competition\"\n       SET \"Competition_type\" = para_Competition_type || label_text\n     WHERE \"Year\" = para_Year;\n\n    result_num := ROUND(result_num + 12);\n\n    UPDATE \"competition_result\"\n       SET \"Score\" = para_Score || '_end'\n     WHERE \"Competition_ID\" = para_Competition_ID;\n\n    DELETE FROM \"competition_result\"\n     WHERE \"Competition_ID\" < result_num\n        OR \"Club_ID_2\" = para_Competition_ID;\n\n    label_text := 'complete';\n\n    UPDATE \"competition\"\n       SET \"Year\" = result_num\n     WHERE \"Competition_type\" = para_Competition_type;\n\n    result_num := ROUND(TRUNC(result_num / 3));\n\n    UPDATE \"competition_result\"\n       SET \"Competition_ID\" = result_num\n     WHERE \"Score\" = para_Score;\n\n    DELETE FROM \"competition\"\n     WHERE \"Competition_type\" = label_text;\nEND sp;",
+  "calls": [
+    "CALL sp(NULL, 'Friendly', 1, 'nonexistent');",
+    "CALL sp(-100, 'Friendly', 99, NULL);",
+    "CALL sp(-50, 'Friendly', NULL, 'nonexistent');",
+    "CALL sp(-80, NULL, 1, '25:2');",
+    "CALL sp(10, 'Friendly', 1, 'nonexistent');",
+    "CALL sp(11, 'Friendly', 2, '11:10');",
+    "CALL sp(0, 'Friendly', 1, 'nonexistent');"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-ora-a1",
+    "single_task": "oracle_a1_193",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 3055,
+      "multiturn": 2881
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 7,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 7,
+      "backfilled": false
+    }
+  }
+}

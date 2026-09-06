@@ -1,0 +1,104 @@
+{
+  "task_id": "oracle_a2_001",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "singleturn_prompt": "Write the stored procedure sp(arg1 VARCHAR2, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2), exactly as required by the attached design document. In business terms, it should set the percentage budgeted on budget rows that match the first argument and meet the document's conditions, and set the location on school rows that match the third argument and meet its conditions. The first argument is the budget-invested percentage to match against on budget rows; the second is the new percentage budgeted for those rows; the third is the mascot to match against on school rows; the fourth is the new location for those rows. The attached design document is the full set of requirements, including all thresholds, text values, and error handling. Return only the complete stored procedure.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document"
+    }
+  ],
+  "db_context": {
+    "database": "school_finance",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable School , columns = [ School_id ( VARCHAR2 | primary key | values : 7 , 5 ) , School_name ( VARCHAR2 | values : Culver Community , LaVille ) , Location ( VARCHAR2 | values : Knox , Culver ) , Mascot ( VARCHAR2 | values : Trojans , Redskins ) , Enrollment ( NUMBER | values : 601 , 316 ) , IHSAA_Class ( VARCHAR2 | values : A , AA ) , IHSAA_Football_Class ( VARCHAR2 | values : AAAA , A ) , County ( VARCHAR2 | values : 71 St. Joseph , 46 LaPorte 71 St. Joseph ) ]\ntable budget , columns = [ School_id ( NUMBER | primary key | values : 2 , 2 ) , Year ( NUMBER | values : 1999 , 2006 ) , Budgeted ( NUMBER | values : 6803 , 119527 ) , total_budget_percent_budgeted ( NUMBER | values : 2.4 , 2.0 ) , Invested ( NUMBER | values : 5840 , 95542 ) , total_budget_percent_invested ( NUMBER | values : 2.2 , 2.0 ) , Budget_invested_percent ( VARCHAR2 | values : 228.8 , 42.9 ) ]\ntable endowment , columns = [ endowment_id ( NUMBER | primary key | values : 2 , 2 ) , School_id ( NUMBER | values : 5 , 2 ) , donator_name ( VARCHAR2 | values : Valverde , Duarte ) , amount ( NUMBER | values : 9.55 , 8.82 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Budget_invested_percent VARCHAR2,\n    para_total_budget_percent_budgeted NUMBER,\n    para_Mascot VARCHAR2,\n    para_Location VARCHAR2\n) IS\n    CURSOR ref_cursor IS SELECT * FROM \"budget\" FOR UPDATE;\n    rec \"budget\"%ROWTYPE;\n    CURSOR ref_cursor2 IS SELECT * FROM \"School\" FOR UPDATE;\n    rec2 \"School\"%ROWTYPE;\n    v_updated NUMBER := 0;\n    v_mascot_count NUMBER := 0;\n    v_avg_budgeted NUMBER;\n    v_avg_enrollment NUMBER;\nBEGIN\n    SAVEPOINT sp_savepoint;\n\n    SELECT COUNT(*) INTO v_mascot_count FROM \"School\" WHERE \"Mascot\" = para_Mascot;\n    IF v_mascot_count = 0 THEN\n        RAISE_APPLICATION_ERROR(-20002, 'No School record matches the mascot; budget updates skipped');\n    END IF;\n\n    SELECT AVG(\"Budgeted\") INTO v_avg_budgeted FROM \"budget\";\n    SELECT AVG(\"Enrollment\") INTO v_avg_enrollment FROM \"School\";\n\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        IF (rec.\"Budget_invested_percent\" = para_Budget_invested_percent\n            AND rec.\"total_budget_percent_budgeted\" <= para_total_budget_percent_budgeted\n            AND rec.\"Budgeted\" > v_avg_budgeted) THEN\n            UPDATE \"budget\" SET \"total_budget_percent_budgeted\" = para_total_budget_percent_budgeted WHERE CURRENT OF ref_cursor;\n            v_updated := v_updated + 1;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2%NOTFOUND;\n        IF (rec2.\"Mascot\" = para_Mascot\n            AND rec2.\"Enrollment\" > v_avg_enrollment) THEN\n            UPDATE \"School\" SET \"Location\" = para_Location WHERE CURRENT OF ref_cursor2;\n            v_updated := v_updated + 1;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\n\n    IF v_updated = 0 THEN\n        RAISE_APPLICATION_ERROR(-20001, 'No matching records were updated');\n    END IF;\nEXCEPTION\n    WHEN OTHERS THEN\n        ROLLBACK TO sp_savepoint;\n        RAISE;\nEND;",
+  "calls": [
+    "CALL sp('42.9', 3.0, 'Redskins', 'Valparaiso')",
+    "CALL sp(NULL, NULL, 'Redskins', NULL)",
+    "CALL sp('228.8', 3.0, 'Redskins', 'LaPorte')",
+    "CALL sp('42.9', 5.0, 'Redskins', 'Culver')",
+    "CALL sp('42.9', 5.0, 'Redskins', 'Mishawaka')",
+    "CALL sp('42.9', 4.0, 'Redskins', 'Valparaiso')"
+  ],
+  "single_turn": {
+    "recipe": "a2",
+    "base_run": "o1-base-a2",
+    "base_task": "oracle_a2_001",
+    "identity": {
+      "check": "document_coverage",
+      "passed": true,
+      "elements": 20
+    },
+    "hidden": {
+      "coverage_inventory": {
+        "parameters": [
+          "para_Budget_invested_percent",
+          "para_total_budget_percent_budgeted",
+          "para_Mascot",
+          "para_Location"
+        ],
+        "tables": [
+          "School",
+          "budget"
+        ],
+        "columns": [
+          "Budget_invested_percent",
+          "Budgeted",
+          "Enrollment",
+          "Location",
+          "Mascot",
+          "total_budget_percent_budgeted"
+        ],
+        "literals": [
+          "No School record matches the mascot; budget updates skipped",
+          "No matching records were updated"
+        ],
+        "numbers": [
+          "0",
+          "1",
+          "20001",
+          "20002"
+        ],
+        "operations": [
+          "update:School",
+          "update:budget"
+        ]
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4008,
+      "singleturn": 782
+    },
+    "material_chars": {
+      "design_document.md": 5349
+    },
+    "leakage": {
+      "gated": 6,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "design_document.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "design_document.md",
+    "level": 2,
+    "passes": 2
+  }
+}

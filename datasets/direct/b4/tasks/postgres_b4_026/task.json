@@ -1,0 +1,68 @@
+{
+  "task_id": "postgres_b4_026",
+  "scenario": "b4",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please finish the attached incomplete_procedure.sql. Keep the interface fixed as sp(arg1 real, arg2 real, arg3 real, arg4 integer, arg5 text, arg6 text): the first argument is the vote cutoff and replacement vote count, the second is the placement cutoff, the third is the replacement seat count, the fourth is the representative number to target, the fifth is the replacement lifespan, and the sixth is the replacement party.\n\nOnly fill the missing block; don’t change anything outside it. After the already-present removal, every remaining race entry should have its seat count set to the third argument. Every representative should have their party set to the sixth argument, and the representative whose number exactly matches the fourth argument should have their lifespan set to the fifth argument. If the fourth argument is null or has no match, those targeted lifespan and vote-count changes just don’t affect anything.\n\nOnly entries that survived the removal can be changed. For the representative numbered by the fourth argument, surviving race entries should have their vote count set to the first argument before percentages and placings are worked out.\n\nThen refresh every surviving race entry’s vote percentage from the current vote counts. The total ignores null vote counts. If that total is not null and is not 0, each entry gets its current share of the total multiplied by 100.0 and stored as a real value; a null vote count gives that entry a null percentage. If the total is null or 0, leave existing percentages alone. A negative nonzero total still counts as usable.\n\nFinally, every surviving race entry needs a new real-valued placing: 1, 2, 3, and so on, no gaps and no ties. Order them by highest percentage, then highest vote count, then lowest race entry number, using PostgreSQL’s normal null ordering. Do this even when the percentages were left unchanged because the total couldn’t be used.\n\nDon’t touch anything outside the two subject areas used by the attached procedure. Don’t add commits, rollbacks, result output, notices, custom exceptions, or exception handling. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "election_representative",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable election , columns = [ Election_ID ( integer | primary key | values : 3 , 4 ) , Representative_ID ( integer | values : 7 , 2 ) , integer ( text | values : July 1942 , 1949 ) , Votes ( real | values : 12422.0 , 13049.0 ) , Vote_Percent ( real | values : 16.0 , 16.2 ) , Seats ( real | values : 10.0 , 10.0 ) , Place ( real | values : 3.0 , 1.0 ) ]\ntable representative , columns = [ Representative_ID ( integer | primary key | values : 7 , 7 ) , Name ( text | values : Dan Quayle , James L. Quinn ) , State ( text | values : Indiana , New York ) , Party ( text | values : Republican , Republican ) , Lifespan ( text | values : 1868–1930 , 1947– ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Votes real, para_Place real, para_Seats real, para_Representative_ID integer, para_Lifespan text, para_Party text) LANGUAGE plpgsql AS $$ DECLARE ref_cursor CURSOR FOR SELECT * FROM \"election\"; ref_cursor2 CURSOR FOR SELECT * FROM \"representative\"; rec RECORD; rec2 RECORD; BEGIN DELETE FROM \"election\" WHERE \"Votes\" < para_Votes OR \"Place\" < para_Place; OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN NOT FOUND; UPDATE \"election\" SET \"Seats\" = para_Seats WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; OPEN ref_cursor2; LOOP FETCH ref_cursor2 INTO rec2; EXIT WHEN NOT FOUND; UPDATE \"representative\" SET \"Party\" = para_Party WHERE CURRENT OF ref_cursor2; END LOOP; CLOSE ref_cursor2; UPDATE \"representative\" SET \"Lifespan\" = para_Lifespan WHERE \"Representative_ID\" = para_Representative_ID; UPDATE \"election\" SET \"Votes\" = para_Votes WHERE \"Representative_ID\" = para_Representative_ID; WITH total_votes AS (SELECT SUM(\"Votes\") AS total FROM \"election\") UPDATE \"election\" AS e SET \"Vote_Percent\" = ((e.\"Votes\" / total_votes.total) * 100.0::real)::real FROM total_votes WHERE total_votes.total IS NOT NULL AND total_votes.total <> 0; WITH ranked_places AS (SELECT \"Election_ID\", row_number() OVER (ORDER BY \"Vote_Percent\" DESC, \"Votes\" DESC, \"Election_ID\" ASC)::real AS new_place FROM \"election\") UPDATE \"election\" AS e SET \"Place\" = ranked_places.new_place FROM ranked_places WHERE e.\"Election_ID\" = ranked_places.\"Election_ID\"; END; $$;",
+  "calls": [
+    "CALL sp(12422.0, 1.0, 12.0, 7, '1947–', 'Democratic');",
+    "CALL sp(12000.0, 2.0, 5.0, 2, '1868–1930', 'Independent');",
+    "CALL sp(12422.0, 1.0, 8.0, 7, '1947–2020', 'Republican');",
+    "CALL sp(12423.0, 1.0, 6.0, 7, '1947–', 'Green');",
+    "CALL sp(1.0, 1.0, 10.0, 2, '1868–1930', 'Libertarian');",
+    "CALL sp(0.0, 0.0, 10.0, 999, '1900–2000', 'Republican');"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "r4-base-b4",
+    "base_task": "postgres_b4_026",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "tail",
+      "statements": 9,
+      "hole_share": 0.722
+    },
+    "hidden": {
+      "removed_code": " LOOP FETCH ref_cursor INTO rec; EXIT WHEN NOT FOUND; UPDATE \"election\" SET \"Seats\" = para_Seats WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; OPEN ref_cursor2; LOOP FETCH ref_cursor2 INTO rec2; EXIT WHEN NOT FOUND; UPDATE \"representative\" SET \"Party\" = para_Party WHERE CURRENT OF ref_cursor2; END LOOP; CLOSE ref_cursor2; UPDATE \"representative\" SET \"Lifespan\" = para_Lifespan WHERE \"Representative_ID\" = para_Representative_ID; UPDATE \"election\" SET \"Votes\" = para_Votes WHERE \"Representative_ID\" = para_Representative_ID; WITH total_votes AS (SELECT SUM(\"Votes\") AS total FROM \"election\") UPDATE \"election\" AS e SET \"Vote_Percent\" = ((e.\"Votes\" / total_votes.total) * 100.0::real)::real FROM total_votes WHERE total_votes.total IS NOT NULL AND total_votes.total <> 0; WITH ranked_places AS (SELECT \"Election_ID\", row_number() OVER (ORDER BY \"Vote_Percent\" DESC, \"Votes\" DESC, \"Election_ID\" ASC)::real AS new_place FROM \"election\") UPDATE \"election\" AS e SET \"Place\" = ranked_places.new_place FROM ranked_places WHERE e.\"Election_ID\" = ranked_places.\"Election_ID\";",
+      "marker": "-- TODO: finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering\n",
+      "todo": "finish the bulk election and representative maintenance here: use the opened election cursor to refresh seats, update representative parties, apply the per-representative lifespan and vote changes, then recalculate vote percentages and ordering"
+    },
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 5739,
+      "singleturn": 2157
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 670
+    },
+    "leakage": {
+      "gated": 9,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

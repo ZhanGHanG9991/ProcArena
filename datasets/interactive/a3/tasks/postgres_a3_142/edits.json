@@ -1,0 +1,87 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 6179,
+          "end": 6429,
+          "original": "Last, delete energy-saving entries where saved energy is NULL, saved energy is <= 0, or recorded time is missing. Missing time is deleted regardless of saved energy. Saved energy exactly 0 is deleted. Positive saved energy with a recorded time stays.",
+          "replacement": "Last, enforce the energy-saving validity invariant: an entry remains if and only if its saved energy is positive and its recorded time is present.",
+          "result_start": 6179,
+          "result_end": 6325
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 489,
+          "end": 1077,
+          "original": "Only use these business facts: sensor identity, its generator and type; sensor-reading identity and value; generator identity, rated power, current maximum power and status; operating-record identity, generator, generated amount, start/end time and status; generator-to-station links; station identity, capacity and status; carbon ledger id, factor and annual tonnes; saved energy and its recorded time. Only change generator status/maximum power, operating-record status, station status, add the one carbon ledger row described below, and delete the bad energy-saving rows. Nothing else.",
+          "replacement": "Only use these business facts: sensor identity, its generator and type; sensor-reading identity and value; generator identity, rated power, current maximum power and status; operating-record identity, generator, generated amount, start/end time and status; generator-to-station links; station identity, capacity and status; carbon ledger id, factor and annual tonnes; saved energy and its recorded time. Apply the Sparrow lock. Nothing else.",
+          "result_start": 489,
+          "result_end": 930
+        },
+        {
+          "surface": "prompt",
+          "start": 1996,
+          "end": 3061,
+          "original": "For a generator that is changed, use that generator’s values from before this generator’s change. Reference power is the first non-NULL value among rated power, old maximum power, and 1000. If the average temperature is strictly greater than the first argument, set generator status to 2 and maximum power to the larger of 1 and floor(reference power * 0.5), converted to integer. Otherwise, if the average temperature is strictly greater than the third argument, use factor = 1.0 - ((average temperature - third argument) / (first argument - third argument)); if the denominator is exactly 0 or the factor is NULL, use 0.6. Clamp the factor below 0.6 up to 0.6 and above 1.0 down to 1.0. Then set generator status to 2 and maximum power to the larger of 1 and floor(reference power * factor), converted to integer. Otherwise, set generator status to 1 and maximum power to the lesser of reference power and recovery, where recovery is the first non-NULL value among old maximum power, rated power and 1000, plus floor(reference power * 0.02), converted to integer.",
+          "replacement": "For a generator that is changed, apply the Mistral comb to that generator.",
+          "result_start": 1849,
+          "result_end": 1923
+        },
+        {
+          "surface": "prompt",
+          "start": 5305,
+          "end": 6177,
+          "original": "Annual tonnes come from post-classification operating-record/station combinations whose record status is exactly 0. For each, convert station capacity and generated amount to numeric, and compute runtime hours the same way. Minimum expected generation is second argument * station capacity * 1000.0 * runtime hours. Actual generation is generated amount with NULL treated as 0. Shortfall is the larger of 0 and minimum expected generation minus actual generation; if that difference is NULL, shortfall is 0. The row contribution is shortfall * 8760.0 / runtime hours, except that when runtime hours is exactly 0 the scale factor is NULL rather than causing division by zero. Ignore NULL row contributions. If there are no contributing rows, or all contributions are NULL, use 0 as the summed total. Inserted annual tonnes are summed total / 1000.0 * the pre-insert factor.",
+          "replacement": "Annual tonnes come from the Bracken tally.",
+          "result_start": 4167,
+          "result_end": 4209
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1340,
+          "end": 1847,
+          "original": "First, reclassify generators from temperature readings. Use readings whose sensor matches a sensor of type exactly 'TemperatureSensor' and whose sensor has a generator. Group by that generator. Average the reading values, ignoring NULL values and getting NULL if there are no non-NULL values. Count non-NULL reading identities. No required order between groups. If the average is NULL or the count is less than 2, leave that generator alone. If there is no matching generator, change nothing for that group.",
+          "replacement": "First, reclassify generators from temperature readings. Use readings whose sensor matches a sensor of type exactly 'TemperatureSensor' and whose sensor has a generator. Group by that generator. Average the reading values, ignoring NULL values and getting NULL if there are no non-NULL values. Count non-NULL reading identities. No required order between groups. If the average is NULL or the count is too low, leave that generator alone. If there is no matching generator, change nothing for that group.",
+          "result_start": 1340,
+          "result_end": 1843
+        },
+        {
+          "surface": "prompt",
+          "start": 3785,
+          "end": 4165,
+          "original": "Fourth, insert exactly one carbon ledger row, even if there are no inefficient records. The new id is one greater than the current largest carbon id, treating a missing largest id as 0. The new factor is the current average factor, using 0.5 if that average is NULL. The row being inserted is not included in that average, and the same pre-insert factor is used for annual tonnes.",
+          "replacement": "Fourth, insert exactly one carbon ledger row, even if there are no inefficient records. The new id is one greater than the current largest carbon id, treating a missing largest id as 0. The new factor is the current average factor, using the fallback value if that average is NULL. The row being inserted is not included in that average, and the same pre-insert factor is used for annual tonnes.",
+          "result_start": 3781,
+          "result_end": 4176
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1358,
+          "end": 1368,
+          "original": "generators",
+          "replacement": "power_units",
+          "result_start": 1358,
+          "result_end": 1369
+        }
+      ]
+    }
+  ]
+}

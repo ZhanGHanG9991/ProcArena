@@ -1,0 +1,374 @@
+{
+  "task_id": "oracle_b4_232",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Complete the TODO block in the attached incomplete_procedure.sql. Keep the procedure named `sp` with exactly `sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 NUMBER, arg4 VARCHAR2)`, and leave everything else in the file unchanged. The four arguments are: opening value, Resort name, length threshold, speed to assign.\n\nWhere the TODO sits, the selected rides must end up in this state:\n- every ride with length strictly greater than the third argument gets the fourth argument as its speed;\nEvery ride that qualifies for a Maeve fill also gets the fourth argument as its speed; rides that already have a non-null speed are not touched by the Maeve fill.\n- the all-rides speed update to the fourth argument is applied exactly when the total length of all rides remaining (0 if no rides remain) is greater than 1000;\n- finally, rides with height less than 100 are deleted; height exactly 100 stays. This height deletion has to happen after the total-length check, because deleting those rides first would change whether the total is over 1000.\n\nDo not commit or roll back, and do not add exception handling. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "When is the all-rides speed update applied?",
+      "aliases": [
+        "What condition triggers assigning the fourth argument as the speed of every remaining ride?",
+        "In which cases does every remaining ride receive the fourth argument as its speed?"
+      ],
+      "answer": "Compute the total length of all rides remaining; if no rides remain, treat that total as 0. If that total is greater than 1000, set the speed of every remaining ride to the fourth argument. If the total is not greater than 1000, do not perform any all-rides speed update.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- if the total length of all rides remaining is greater than 1000, every",
+        "stage": "reasoning",
+        "span": [
+          683,
+          926
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- if the total length of all rides remaining is greater than 1000, every remaining ride gets the fourth argument as its speed; if no rides remain the total is 0, and if the total is not greater than 1000 no such all-rides speed update happens;",
+        "unit": "requirement:5",
+        "invariant": "The all-rides speed update to the fourth argument is applied exactly when the total length of all rides remaining (0 if no rides remain) is greater than 1000."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is a Maeve fill?",
+      "aliases": [
+        "Maeve fill",
+        "What does Maeve fill do?",
+        "What is the Maeve fill rule?"
+      ],
+      "answer": "A Maeve fill is the rule that assigns the fourth argument as speed to every ride with no speed yet and length not greater than the third argument, while rides with a non-null speed are left untouched.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- every ride with no speed yet and length not greater than the third arg",
+        "stage": "jargon",
+        "span": [
+          483,
+          682
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- every ride with no speed yet and length not greater than the third argument also gets the fourth argument as its speed; rides that already have a non-null speed are not touched by that second fill;",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null,
+      "term": "Maeve fill"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which rides are the selected rides at the TODO",
+      "aliases": [
+        "which rides are the rides that remain at the TODO",
+        "what condition selects the rides for this block",
+        "which rides are in scope where the TODO sits"
+      ],
+      "answer": "The selected rides are the rides whose opening value equals arg1 and whose park name equals arg2.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Where the TODO sits, the rides that remain must end up in this state:",
+        "stage": "mask",
+        "span": [
+          308,
+          377
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Where the TODO sits, the rides that remain must end up in this state:",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Did you mean the Park column?",
+      "aliases": [
+        "Resort",
+        "Is Resort supposed to be Park?",
+        "Which column is Resort?",
+        "Should Resort refer to Park?"
+      ],
+      "answer": "No Resort column exists in roller_coaster; the intended object is the Park column.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          261,
+          265
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Park",
+        "unit": "ref:Park",
+        "fake": "Resort",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named Resort; the real object is Park",
+          "value": "Park"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to Resort",
+          "value": "Resort"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Delete rides opened on the opening value or with no opening date",
+      "text": "Rides whose opening value equals the opening value argument, and rides with no opening value at all, are removed before any other change.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"roller_coaster\" WHERE \"Opened\" IS NULL OR \"Opened\" = para_Opened;",
+        "span": [
+          263,
+          341
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Give every remaining ride the park name",
+      "text": "After the deletion, every ride still present receives the park name argument as its park name.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Park\" = para_Park;",
+        "span": [
+          342,
+          389
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Select rides longer than the length threshold",
+      "text": "The long-ride speed rule applies only to rides with length strictly greater than the length threshold; length equal to the threshold is not enough.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Length\" > para_Length FOR UPDATE;",
+        "span": [
+          117,
+          209
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Assign speed to the selected long rides",
+      "text": "Every ride in that selected set is assigned the speed argument as its speed.",
+      "covers": [
+        "R1",
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor;",
+        "span": [
+          470,
+          547
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Fill missing speed on shorter rides",
+      "text": "Rides with no speed yet and with length not greater than the length threshold receive the speed argument as their speed. Rides that already have a non-null speed are not touched by this second fill.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE \"Speed\" IS NULL AND \"Length\" <= para_Length;",
+        "span": [
+          576,
+          675
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Compute total length of all remaining rides",
+      "text": "After the speed assignments so far, the total length of every ride still present is determined and used for the next decision.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT SUM(\"Length\") INTO v_total_length FROM \"roller_coaster\";",
+        "span": [
+          676,
+          739
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Speed all rides when total length exceeds 1000",
+      "text": "If that total is greater than 1000, every ride still present receives the speed argument as its speed.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "IF NVL(v_total_length, 0) > 1000 THEN UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed; END IF;",
+        "span": [
+          740,
+          835
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Do no all-rides speed update otherwise",
+      "text": "When the total length is 1000 or less, or no rides remain and the total is 0, no ride is given speed from the total-length rule.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "IF NVL(v_total_length, 0) > 1000 THEN UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed; END IF;",
+        "span": [
+          740,
+          835
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete rides shorter than 100 in height",
+      "text": "Rides with height less than 100 are removed; rides with height exactly 100 are not removed.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"roller_coaster\" WHERE \"Height\" < 100;",
+        "span": [
+          836,
+          886
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Run height deletion after the total-length check",
+      "text": "The height-based deletion is the last step, performed after the total-length speed decision, so deleting low rides cannot change the total used for that decision.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF NVL(v_total_length, 0) > 1000 THEN UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed; END IF; DELETE FROM \"roller_coaster\" WHERE \"Height\" < 100;",
+        "span": [
+          740,
+          886
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 1 , 1 ) , Name ( VARCHAR2 | values : Finland , Finland ) , Population ( NUMBER | values : 9047752 , 9047752 ) , Area ( NUMBER | values : 338145 , 83871 ) , Languages ( VARCHAR2 | values : Finnish Swedish , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 5 , 5 ) , Name ( VARCHAR2 | values : Twister , Ravine Flyer II ) , Park ( VARCHAR2 | values : Holiday World , Mt. Olympus ) , Country_ID ( NUMBER | values : 3 , 1 ) , Length ( NUMBER | values : 1574 , 3236 ) , Height ( NUMBER | values : 163 , 50 ) , Speed ( VARCHAR2 | values : 55 , 70 ) , Opened ( VARCHAR2 | values : August 31, 2007 , May 6, 2006 ) , Status ( VARCHAR2 | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Opened VARCHAR2, para_Park VARCHAR2, para_Length NUMBER, para_Speed VARCHAR2) IS CURSOR ref_cursor IS SELECT * FROM \"roller_coaster\" WHERE \"Length\" > para_Length FOR UPDATE; rec ref_cursor%ROWTYPE; v_total_length NUMBER; BEGIN DELETE FROM \"roller_coaster\" WHERE \"Opened\" IS NULL OR \"Opened\" = para_Opened; UPDATE \"roller_coaster\" SET \"Park\" = para_Park; OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed WHERE \"Speed\" IS NULL AND \"Length\" <= para_Length; SELECT SUM(\"Length\") INTO v_total_length FROM \"roller_coaster\"; IF NVL(v_total_length, 0) > 1000 THEN UPDATE \"roller_coaster\" SET \"Speed\" = para_Speed; END IF; DELETE FROM \"roller_coaster\" WHERE \"Height\" < 100; END;",
+  "calls": [
+    "CALL sp('nonexistent', 'FirstPark', 0, 'S1');",
+    "CALL sp(NULL, 'SecondPark', 1574, 'S2');",
+    "CALL sp('X', 'ThirdPark', NULL, NULL);",
+    "CALL sp('Y', 'FourthPark', 1000, 'S4');",
+    "CALL sp('Z', NULL, -1, 'S5');",
+    "CALL sp('', 'SixthPark', 2000, '');",
+    "CALL sp('W', 'SeventhPark', 0, 'S7');",
+    "CALL sp('August 31, 2007', 'EighthPark', 5000, 'S8');"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-ora-b4",
+    "single_task": "oracle_b4_232",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 619
+    },
+    "prompt_chars": {
+      "singleturn": 1272,
+      "multiturn": 1151
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 10,
+      "excluded": 3,
+      "wanted": 10,
+      "dropped": 0,
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

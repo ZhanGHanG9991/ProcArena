@@ -1,0 +1,55 @@
+{
+ "task_id": "postgres_a1_115",
+ "scenario": "a1",
+ "dialect": "postgres",
+ "singleturn_prompt": "Please write a create-or-replace PostgreSQL PL/pgSQL stored procedure with this signature:\n\nsp(arg1 integer, arg2 integer, arg3 text, arg4 integer, arg5 text)\n\narg1 is the school number and case selector; arg2 is the gift/financial adjustment; arg3 is the donor name; arg4 is the student count or gift-value threshold; arg5 is the team name.\n\nDo the work in the order described. Start with arg1 as the active school number and the branch label as 'init'. Pick exactly one branch by testing arg1 with strict less-than checks against 10, 20, 30, and 40. Below 10, move gifts from school number arg1 to arg1 plus arg2 and set team name to arg5 for school records with student count arg1; label it 'low'. Below 20, delete school records with student count arg4 and insert a replacement school record with that student count and team name arg5; label it 'mid'. Below 30, set donor name on gifts with school number greater than 0 to arg3, underscore, and that gift’s school number; label it 'high'. Below 40, append 'X' to team name for school records whose student count appears as a current gift school number; label it 'veryhigh'. Otherwise, assign the literal text 'default' to the gift identifier on gifts for school number arg1; label it 'reset'.\n\nThen count gifts still tied to school number arg1. If there is more than one, increase planned money by arg2 on matching financial-plan records for calendar year 2005 or later; otherwise increase invested money by arg2 on matching financial-plan records before 2005.\n\nNext, total gift value for school number arg1, using zero when there is no total. Update the school record whose own school number is arg1 as text by appending '_funded' to team name if the total exceeds arg4, otherwise '_unfunded', treating a missing team name as empty.\n\nNext, total planned money minus invested money for financial-plan records for school number arg1, again using zero when there is no total. If it is negative, increase matching gift values below arg4 by its absolute value; otherwise increase matching gift values at least arg4 by that total.\n\nIf arg5 is not NULL, append underscore and the branch label to county text for the school record whose own school number is arg1 as text. Finally, if arg3 is not NULL, set donor name on gifts for school number arg1 to the branch label, underscore, and arg3; otherwise delete school records with student count arg4.\n\nDo not add special exception handling; PostgreSQL errors should propagate normally. Return the complete stored procedure and nothing else.",
+ "materials": [],
+ "db_context": {
+  "database": "school_finance",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable School , columns = [ School_id ( text | primary key | values : 7 , 6 ) , School_name ( text | values : Culver Community , Bremen ) , Location ( text | values : Elkhart , Lakeville ) , Mascot ( text | values : Redskins , Lions ) , Enrollment ( integer | values : 601 , 379 ) , IHSAA_Class ( text | values : AAA , AAA ) , IHSAA_Football_Class ( text | values : A , A ) , County ( text | values : 71 St. Joseph , 20 Elkhart ) ]\ntable budget , columns = [ School_id ( integer | primary key | values : 4 , 4 ) , Year ( integer | values : 2006 , 2004 ) , Budgeted ( integer | values : 6803 , 6803 ) , total_budget_percent_budgeted ( real | values : 1.3 , 2.4 ) , Invested ( integer | values : 8335 , 8335 ) , total_budget_percent_invested ( real | values : 2.0 , 2.0 ) , Budget_invested_percent ( text | values : 228.8 , 146.9 ) ]\ntable endowment , columns = [ endowment_id ( integer | primary key | values : 9 , 5 ) , School_id ( integer | values : 3 , 7 ) , donator_name ( text | values : San Cristóbal , San Cristóbal ) , amount ( real | values : 8.99 , 9.73 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_id integer, para_endowment_id integer, para_donator_name text, para_Enrollment integer, para_Mascot text) LANGUAGE plpgsql AS $$ DECLARE var1 integer; var2 text; var3 integer; var4 real; var5 integer; BEGIN var1 := para_School_id; var2 := 'init'; IF var1 < 10 THEN UPDATE \"endowment\" SET \"School_id\" = para_School_id + para_endowment_id WHERE \"School_id\" = para_School_id; UPDATE \"School\" SET \"Mascot\" = para_Mascot WHERE \"Enrollment\" = para_School_id; var2 := 'low'; ELSIF var1 < 20 THEN DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; INSERT INTO \"School\" (\"Enrollment\", \"Mascot\") VALUES (para_Enrollment, para_Mascot); var2 := 'mid'; ELSIF var1 < 30 THEN UPDATE \"endowment\" SET \"donator_name\" = para_donator_name || '_' || \"School_id\" WHERE \"School_id\" > 0; var2 := 'high'; ELSIF var1 < 40 THEN UPDATE \"School\" SET \"Mascot\" = \"Mascot\" || 'X' WHERE \"Enrollment\" IN (SELECT \"School_id\" FROM \"endowment\"); var2 := 'veryhigh'; ELSE UPDATE \"endowment\" SET \"endowment_id\" = 'default' WHERE \"School_id\" = para_School_id; var2 := 'reset'; END IF; SELECT COUNT(*)::integer INTO var3 FROM \"endowment\" WHERE \"School_id\" = para_School_id; IF var3 > 1 THEN UPDATE \"budget\" SET \"Budgeted\" = \"Budgeted\" + para_endowment_id WHERE \"School_id\" = para_School_id AND \"Year\" >= 2005; ELSE UPDATE \"budget\" SET \"Invested\" = \"Invested\" + para_endowment_id WHERE \"School_id\" = para_School_id AND \"Year\" < 2005; END IF; SELECT COALESCE(SUM(\"amount\"), 0.0)::real INTO var4 FROM \"endowment\" WHERE \"School_id\" = para_School_id; IF var4 > para_Enrollment THEN UPDATE \"School\" SET \"Mascot\" = COALESCE(\"Mascot\", '') || '_funded' WHERE \"School_id\" = para_School_id::text; ELSE UPDATE \"School\" SET \"Mascot\" = COALESCE(\"Mascot\", '') || '_unfunded' WHERE \"School_id\" = para_School_id::text; END IF; SELECT COALESCE(SUM(\"Budgeted\" - \"Invested\"), 0)::integer INTO var5 FROM \"budget\" WHERE \"School_id\" = para_School_id; IF var5 < 0 THEN UPDATE \"endowment\" SET \"amount\" = \"amount\" + ABS(var5)::real WHERE \"School_id\" = para_School_id AND \"amount\" < para_Enrollment; ELSE UPDATE \"endowment\" SET \"amount\" = \"amount\" + var5::real WHERE \"School_id\" = para_School_id AND \"amount\" >= para_Enrollment; END IF; UPDATE \"School\" SET \"County\" = COALESCE(\"County\", '') || '_' || var2 WHERE \"School_id\" = para_School_id::text AND para_Mascot IS NOT NULL; IF para_donator_name IS NOT NULL THEN UPDATE \"endowment\" SET \"donator_name\" = var2 || '_' || para_donator_name WHERE \"School_id\" = para_School_id; ELSE DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; END IF; END; $$;",
+ "calls": [
+  "CALL sp(7, 0, 'Alice', 5, 'Panthers');",
+  "CALL sp(7, 2, 'Beth', 10, 'Lions');",
+  "CALL sp(3, 1, 'Bob', 5, 'Eagles');",
+  "CALL sp(4, 0, 'Carl', 100, 'Bear');",
+  "CALL sp(20, 4, 'Donor', 1, 'Tigers');",
+  "CALL sp(30, 1, NULL, 379, 'Wolf');",
+  "CALL sp(30, 2, NULL, 601, 'Hawk');"
+ ],
+ "single_turn": {
+  "recipe": "a1",
+  "base_run": "x1-base-a1",
+  "base_task": "postgres_a1_115",
+  "identity": {
+   "check": "no_material",
+   "passed": true
+  },
+  "hidden": {},
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 6532,
+   "singleturn": 4901
+  },
+  "material_chars": {},
+  "leakage": {
+   "gated": 8,
+   "enforced": true,
+   "prompt": [],
+   "materials": {}
+  }
+ }
+}

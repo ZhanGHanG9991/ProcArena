@@ -1,0 +1,11 @@
+Build a PostgreSQL PL/pgSQL procedure called `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)`.
+
+Parameter meanings: `arg1` is the school number used for the pass and final bus deletion; `arg2` is the caller’s school-bus full-time value; `arg3` is the final driver age to delete; `arg4` is the caller’s driver home city. Work only with school-bus records’ school number and full-time value, and driver records’ age and home city. Do not use separate school records or any other details.
+
+Start by setting every school-bus full-time value to `init` and removing drivers whose home city is missing. Then process the first 10 school-bus records whose school number is greater than `arg1`, ordered by school number, using each fetched school number and full-time value. For fetched school numbers greater than `1000`, delete matching school-bus records and drivers of the same age. For fetched school numbers greater than `100`, set matching school-bus full-time values to the fetched full-time value plus `_updated`, and set drivers of the same age to `UPDATED_LOG`. For the remaining fetched rows, set matching school-bus full-time values to the fetched full-time value plus `_checked`, and delete drivers of that age.
+
+After the pass, set all school-bus full-time values to `finished` and all driver home cities to `finished_log`, then remove rows with missing full-time values or home cities. Next set all school-bus full-time values to `final_pass` and all driver home cities to `final_pass_log`, then remove rows whose full-time value or home city matches `%error%`.
+
+Finally, set remaining school-bus full-time values to `arg2` and driver home cities to `arg4`. If `arg4` is missing, remove drivers with missing home city; if `arg2` is missing, remove school-bus records with missing full-time value. Only when `arg2` is present, update remaining school-bus records with school number greater than `arg1` to `arg2` plus `_above_param`. Finish by deleting the school-bus records whose school number equals `arg1` and drivers whose age equals `arg3`.
+
+Use normal PL/pgSQL error behavior; do not add custom exception handling.

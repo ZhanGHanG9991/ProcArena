@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 272,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(NULL, 0.0, 0.0);\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 39,
+          "original": "[42601] syntax error at or near \"real\"\n",
+          "replacement": "[42601]",
+          "result_start": 0,
+          "result_end": 7
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 227,
+          "end": 243,
+          "original": "fuzzy_membership",
+          "replacement": "classification_thresholds",
+          "result_start": 227,
+          "result_end": 252
+        }
+      ]
+    }
+  ]
+}

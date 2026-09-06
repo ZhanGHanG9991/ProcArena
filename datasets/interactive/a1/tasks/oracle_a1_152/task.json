@@ -1,0 +1,395 @@
+{
+  "task_id": "oracle_a1_152",
+  "scenario": "a1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create an Oracle PL/SQL stored procedure named sp with exactly four input parameters, in this order: sp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN NUMBER, arg4 IN VARCHAR2). The parameter names are placeholders; refer to the first, second, third and fourth arguments by position. The first argument is a net-worth figure in millions, the second is citizenship text, the third is a performer ID, and the fourth is a recording title. It has no output parameters and returns no value.\n\nThere is a running value that starts at 0 and a total-sales total that starts at 0. All 'rounded' means Oracle ROUND. Missing sales and missing current net worth count as 0 where stated. Use normal SQL null semantics.\n\nProceed in this order because later steps are subject to afterimage coupling.\n\n1. Set the running value to the first argument after increasing it, rounded.\n2. For every performer whose citizenship is the second argument, set that performer's net worth to the running value.\n3. Set the running value to running value × 2, rounded.\n4. For every recording whose performer link equals the third argument at this point: add its sales figure (missing = 0) to the total-sales total; if that sales figure is greater than the first argument, add 1 to the running value (rounded), otherwise subtract 1 (rounded); then delete that recording.\n5. Set the running value to running value − 5, rounded.\n6. For every recording whose performer link is the third argument, set its title to the fourth argument followed by _update.\n7. Set the running value to running value + the first argument, rounded.\n8. For every performer whose current net worth equals the first argument, set citizenship to the second argument followed by _step1.\n9. Set the running value to truncate(running value / 3) toward zero, then round that to the nearest integer.\n10. Delete every performer whose current net worth is less than the running value.\n11. Set the saved status text to exactly processing.\n12. For every recording whose current title is the fourth argument, set its performer link to the third argument + running value.\n13. Set the running value to running value + 15, rounded.\n14. For every performer whose citizenship is the second argument, set net worth to the running value.\n15. Set the running value to running value − the first argument, rounded.\n16. Delete every recording whose current title is the fourth argument followed by _old.\n17. Set the running value to running value × the first argument, rounded.\n18. For every performer whose current net worth equals the first argument, set citizenship to the saved status text (processing).\n19. Set the running value to running value + 7, rounded.\n20. For every recording whose current title is the fourth argument, set its performer link to the running value.\n21. Delete every performer whose current citizenship is the second argument followed by _step1.\n22. Set the running value to running value − 12, rounded.\n23. If the third argument is even (modulo 2 is 0; a null third argument is not even), then for every recording whose performer link is the third argument set its title to the fourth argument followed by processing; otherwise (odd or null) set those titles to the fourth argument followed by _done.\n24. For the affected performer, set net worth to current net worth (0 if missing) + total-sales total.\n25. Finally, apply the parity uplift to all performers.\n\nDo not issue COMMIT or ROLLBACK, and do not catch exceptions; let database errors propagate.\n\nStep 13: set the running value to running value + 16, rounded.\n\n Return only the complete stored procedure as your output, with nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What do 'rounded' and 'normal SQL null semantics' mean?",
+      "aliases": [
+        "Oracle ROUND and normal SQL null semantics",
+        "What does Oracle ROUND do?",
+        "What are normal SQL null semantics?",
+        "How do comparisons and IF conditions behave with NULL in SQL?"
+      ],
+      "answer": "'Rounded' means Oracle ROUND to the nearest integer. Under normal SQL null semantics, a missing value in a column does not satisfy equal/less/greater comparisons, and an IF condition that evaluates to unknown takes the otherwise/else path.",
+      "anchor": {
+        "file": "prompt",
+        "section": "There is a running value that starts at 0 and a total-sales total that",
+        "stage": "commonsense",
+        "span": [
+          482,
+          876
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "There is a running value that starts at 0 and a total-sales total that starts at 0. All 'rounded' means Oracle ROUND to the nearest integer. Missing sales and missing current net worth count as 0 where stated. Use normal SQL null semantics: a missing value in a column does not satisfy equal/less/greater comparisons, and an IF condition that evaluates to unknown takes the otherwise/else path.",
+        "unit": "requirement:1",
+        "concept": "Oracle ROUND and normal SQL null semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is afterimage coupling?",
+      "aliases": [
+        "afterimage coupling",
+        "What does afterimage coupling mean?",
+        "How does afterimage coupling affect the execution order?"
+      ],
+      "answer": "Each later step must read the stored data and the running value as they stand after all earlier steps have run, not as they were at the start of the procedure.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Proceed in this order because later steps use current stored data and ",
+        "stage": "jargon",
+        "span": [
+          701,
+          808
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Proceed in this order because later steps use current stored data and the running value from earlier steps.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null,
+      "term": "afterimage coupling"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the parity uplift?",
+      "aliases": [
+        "parity uplift",
+        "What does the parity uplift do?",
+        "Which performers does the parity uplift apply to?"
+      ],
+      "answer": "For every performer whose current net worth is greater than or equal to the running value, increase that performer's birth year by 1.",
+      "anchor": {
+        "file": "prompt",
+        "section": "25. Finally, for every performer whose current net worth is greater than o",
+        "stage": "jargon",
+        "span": [
+          3382,
+          3528
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "25. Finally, for every performer whose current net worth is greater than or equal to the running value, increase that performer's birth year by 1.",
+        "unit": "requirement:27"
+      },
+      "retracted_claim": null,
+      "term": "parity uplift"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "By how much is the first argument increased before rounding?",
+      "aliases": [
+        "What amount is added to the first argument?",
+        "What is the increment applied to the first argument in step 1?"
+      ],
+      "answer": "The first argument is increased by 10 before rounding.",
+      "anchor": {
+        "file": "prompt",
+        "section": "1. Set the running value to the first argument + 10, rounded.",
+        "stage": "mask",
+        "span": [
+          780,
+          841
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "1. Set the running value to the first argument + 10, rounded.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "Which performer is the affected performer for this net-worth update?",
+      "aliases": [
+        "Which performer's net worth is set in step 24?",
+        "For which performer is the net worth updated?"
+      ],
+      "answer": "The affected performer is the one whose ID is the third argument.",
+      "anchor": {
+        "file": "prompt",
+        "section": "24. For the performer whose ID is the third argument, set net worth to cur",
+        "stage": "mask",
+        "span": [
+          3227,
+          3351
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "24. For the performer whose ID is the third argument, set net worth to current net worth (0 if missing) + total-sales total.",
+        "unit": "requirement:26"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Does step 13 add 15 or 16 to the running value?",
+      "aliases": [
+        "Is the running value increased by 15 or 16 in step 13?",
+        "What amount is added to the running value at step 13?"
+      ],
+      "answer": "Step 13 is authoritative: the running value is increased by 15, then rounded; the closing note's 16 is erroneous.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          3494,
+          3494
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\nStep 13: set the running value to running value + 16, rounded.\n\n",
+        "unit": "requirement:15",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: 13. Set the running value to running value + 15, rounded.",
+          "text": "13. Set the running value to running value + 15, rounded.",
+          "value": "15"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "Step 13: set the running value to running value + 16, rounded.",
+          "value": "16"
+        }
+      ],
+      "truthful_side": "prompt: 13. Set the running value to running value + 15, rounded.",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Citizenship-wide net-worth overwrite",
+      "text": "Twice during the procedure, every performer whose citizenship is the second argument has net worth set to the current running value: once after initialization and again after the running value has been increased by 15.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = calc_result\n    WHERE \"Citizenship\" = para_Citizenship;\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = calc_result\n    WHERE \"Citizenship\" = para_Ci"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Linked-title rewrite after deletion",
+      "text": "Immediately after the per-recording deletions, the title of recordings linked to the third argument is rewritten to the fourth argument with no suffix. Because every such recording was just deleted, this rewrite is required to run but will match no rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"song\"\n    SET \"Title\" = para_Title || ''\n    WHERE \"Singer_ID\" = para_Singer_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Song performer-link updates by title",
+      "text": "Recordings whose current title is the fourth argument have their performer link changed at two later points: first to the third argument plus the current running value, and later to the current running value alone.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"song\"\n    SET \"Singer_ID\" = para_Singer_ID + calc_result\n    WHERE \"Title\" = para_Title;\n\n    UPDATE \"song\"\n    SET \"Singer_ID\" = calc_result\n    WHERE \"Title\" = para_Title;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Performer deletion below running value",
+      "text": "Delete every performer whose current net worth is less than the running value just after the truncated division by three.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"singer\"\n    WHERE \"Net_Worth_Millions\" < calc_result;",
+        "span": [
+          1546,
+          1612
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Recording deletion by exact title",
+      "text": "Delete every recording whose current title is exactly the fourth argument; no extra suffix is used in this deletion.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"song\"\n    WHERE \"Title\" = para_Title || '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Citizenship overwrite for matching net worth",
+      "text": "Performers whose current net worth equals the first argument have citizenship overwritten twice: first with the second argument, and later with the saved status text, which is empty, so the later overwrite clears or nullifies citizenship. The saved status text is set to empty before the later overwrite.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"singer\"\n    SET \"Citizenship\" = para_Citizenship || ''\n    WHERE \"Net_Worth_Millions\" = para_Net_Worth_Millions;\n\n    status_msg := '';\n\n    UPDATE \"singer\"\n    SET \"Citizenship\" = status_msg\n"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Performer deletion by exact citizenship",
+      "text": "Delete every performer whose current citizenship is exactly the second argument; no extra suffix is used in this deletion.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"singer\"\n    WHERE \"Citizenship\" = para_Citizenship || '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Parity-based suffix selection for linked song titles",
+      "text": "For recordings linked to the third argument, if the third argument is even and not null, their title is assigned with one suffix; if it is odd or null, the other suffix is used. In this implementation both suffixes are empty, so the assigned title is simply the fourth argument unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF MOD(para_Singer_ID, 2) = 0 THEN\n        UPDATE \"song\"\n        SET \"Title\" = para_Title || status_msg\n        WHERE \"Singer_ID\" = para_Singer_ID;\n    ELSE\n        UPDATE \"song\"\n        SET \"Title\" ="
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Target performer net worth absorbs sales total",
+      "text": "For the performer whose ID is the third argument, set net worth to the current net worth, treating a missing current net worth as 0, plus the total-sales total accumulated from the deleted recordings.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = NVL(\"Net_Worth_Millions\", 0) + total_sales\n    WHERE \"Singer_ID\" = para_Singer_ID;",
+        "span": [
+          2758,
+          2887
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Birth-year increase for high net worth",
+      "text": "Finally, every performer whose current net worth is greater than or equal to the running value has birth year increased by 1.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"singer\"\n    SET \"Birth_Year\" = \"Birth_Year\" + 1\n    WHERE \"Net_Worth_Millions\" >= calc_result;",
+        "span": [
+          2893,
+          2995
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "singer",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable singer , columns = [ Singer_ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : Liliane Bettencourt , Christy Walton ) , Birth_Year ( NUMBER | values : 1944 , 1948 ) , Net_Worth_Millions ( NUMBER | values : 30 , 28.8 ) , Citizenship ( VARCHAR2 | values : France , United States ) ]\ntable song , columns = [ Song_ID ( NUMBER | primary key | values : 1 , 2 ) , Title ( VARCHAR2 | values : Do They Know It's Christmas , F**k It (I Don't Want You Back) ) , Singer_ID ( NUMBER | values : 1 ) , Sales ( NUMBER | values : 1094000 , 552407 ) , Highest_Position ( NUMBER | values : 1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Net_Worth_Millions IN NUMBER,\n    para_Citizenship        IN VARCHAR2,\n    para_Singer_ID          IN NUMBER,\n    para_Title              IN VARCHAR2\n) IS\n    calc_result NUMBER(10) := 0;\n    status_msg  VARCHAR2(4000);\n    total_sales NUMBER := 0;\n\n    CURSOR cur_song IS\n        SELECT \"Song_ID\" AS song_id, \"Sales\" AS sales\n        FROM \"song\"\n        WHERE \"Singer_ID\" = para_Singer_ID\n        FOR UPDATE;\n    song_rec cur_song%ROWTYPE;\nBEGIN\n    calc_result := ROUND(para_Net_Worth_Millions + 10);\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = calc_result\n    WHERE \"Citizenship\" = para_Citizenship;\n\n    calc_result := ROUND(calc_result * 2);\n\n    OPEN cur_song;\n    LOOP\n        FETCH cur_song INTO song_rec;\n        EXIT WHEN cur_song%NOTFOUND;\n        total_sales := total_sales + NVL(song_rec.sales, 0);\n\n        IF NVL(song_rec.sales, 0) > para_Net_Worth_Millions THEN\n            calc_result := ROUND(calc_result + 1);\n        ELSE\n            calc_result := ROUND(calc_result - 1);\n        END IF;\n\n        DELETE FROM \"song\" WHERE CURRENT OF cur_song;\n    END LOOP;\n    CLOSE cur_song;\n\n    calc_result := ROUND(calc_result - 5);\n\n    UPDATE \"song\"\n    SET \"Title\" = para_Title || '_update'\n    WHERE \"Singer_ID\" = para_Singer_ID;\n\n    calc_result := ROUND(calc_result + para_Net_Worth_Millions);\n\n    UPDATE \"singer\"\n    SET \"Citizenship\" = para_Citizenship || '_step1'\n    WHERE \"Net_Worth_Millions\" = para_Net_Worth_Millions;\n\n    calc_result := ROUND(TRUNC(calc_result / 3));\n\n    DELETE FROM \"singer\"\n    WHERE \"Net_Worth_Millions\" < calc_result;\n\n    status_msg := 'processing';\n\n    UPDATE \"song\"\n    SET \"Singer_ID\" = para_Singer_ID + calc_result\n    WHERE \"Title\" = para_Title;\n\n    calc_result := ROUND(calc_result + 15);\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = calc_result\n    WHERE \"Citizenship\" = para_Citizenship;\n\n    calc_result := ROUND(calc_result - para_Net_Worth_Millions);\n\n    DELETE FROM \"song\"\n    WHERE \"Title\" = para_Title || '_old';\n\n    calc_result := ROUND(calc_result * para_Net_Worth_Millions);\n\n    UPDATE \"singer\"\n    SET \"Citizenship\" = status_msg\n    WHERE \"Net_Worth_Millions\" = para_Net_Worth_Millions;\n\n    calc_result := ROUND(calc_result + 7);\n\n    UPDATE \"song\"\n    SET \"Singer_ID\" = calc_result\n    WHERE \"Title\" = para_Title;\n\n    DELETE FROM \"singer\"\n    WHERE \"Citizenship\" = para_Citizenship || '_step1';\n\n    calc_result := ROUND(calc_result - 12);\n\n    IF MOD(para_Singer_ID, 2) = 0 THEN\n        UPDATE \"song\"\n        SET \"Title\" = para_Title || status_msg\n        WHERE \"Singer_ID\" = para_Singer_ID;\n    ELSE\n        UPDATE \"song\"\n        SET \"Title\" = para_Title || '_done'\n        WHERE \"Singer_ID\" = para_Singer_ID;\n    END IF;\n\n    UPDATE \"singer\"\n    SET \"Net_Worth_Millions\" = NVL(\"Net_Worth_Millions\", 0) + total_sales\n    WHERE \"Singer_ID\" = para_Singer_ID;\n\n    UPDATE \"singer\"\n    SET \"Birth_Year\" = \"Birth_Year\" + 1\n    WHERE \"Net_Worth_Millions\" >= calc_result;\nEND sp;",
+  "calls": [
+    "CALL sp(552407, 'France', 1, 'Do They Know')",
+    "CALL sp(NULL, 'France', 1, 'Novel')",
+    "CALL sp(NULL, 'France', NULL, 'Song')",
+    "CALL sp(0, NULL, 1, 'Song')",
+    "CALL sp(0, 'France', 1, NULL)",
+    "CALL sp(5, 'France', 4, 'Song')",
+    "CALL sp(-10, 'France', 1, 'Song')",
+    "CALL sp(5, 'France', 1, '')"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-ora-a1",
+    "single_task": "oracle_a1_152",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 3876,
+      "multiturn": 3637
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 5,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N1: the text is 405 characters, over 400 -- it states more than one thing",
+        "N3: the text names 'processing', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 5,
+      "backfilled": false
+    }
+  }
+}

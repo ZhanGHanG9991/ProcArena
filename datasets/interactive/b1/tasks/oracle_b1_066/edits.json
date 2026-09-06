@@ -1,0 +1,105 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1014,
+          "end": 1452,
+          "original": "Thereafter, any coaster whose operating status is not exactly the word Operating, including coasters with no status, must have its name reset to the default name; any coaster whose height is missing or is at most 100 must also be reset to the default name; and any coaster that has a park and a length, with that length strictly less than the average length of all coasters in that same park, must have its name reset to the default name.",
+          "replacement": "Thereafter, only coasters that satisfy the operating-status, height, and same-park average-length conditions may keep the provided name; any coaster that fails one of those conditions must end with the default name.",
+          "result_start": 1014,
+          "result_end": 1229
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 366,
+          "end": 598,
+          "original": "Before anything is written, the second argument must be checked: if it is null, the procedure must stop with Oracle error ORA-20001 and with a message made exactly from the second argument's own name followed by ' must not be NULL'.",
+          "replacement": "Before anything is written, the second argument must pass the cork gate.",
+          "result_start": 366,
+          "result_end": 438
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1341,
+          "end": 1581,
+          "original": "Because these last resets happen after the exact-threshold coasters are given the provided name, a coaster can satisfy the country threshold and still end up with the default name if it fails the status, height, or park-average requirement.",
+          "replacement": "Because the merit scrub happens after the exact-threshold coasters are given the provided name, a coaster can satisfy the country threshold and still end up with the default name if it fails the merit scrub.",
+          "result_start": 1181,
+          "result_end": 1388
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 439,
+          "end": 619,
+          "original": "The cursor pass must rename only coasters whose country identifier is strictly greater than the first argument; coasters exactly at the first argument are not renamed in that pass.",
+          "replacement": "The cursor pass must rename coasters whose country identifier is strictly greater than the first argument; coasters exactly at the first argument are not renamed in that pass.",
+          "result_start": 439,
+          "result_end": 614
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1070,
+          "end": 1180,
+          "original": "That park average must be computed over every coaster in the same park, including the coaster being evaluated.",
+          "replacement": "That park average must be computed over coasters in the same park, including the coaster being evaluated.",
+          "result_start": 1065,
+          "result_end": 1170
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 333,
+          "end": 337,
+          "original": "park",
+          "replacement": "Location",
+          "result_start": 333,
+          "result_end": 341
+        },
+        {
+          "surface": "change_request.md",
+          "start": 927,
+          "end": 931,
+          "original": "park",
+          "replacement": "Location",
+          "result_start": 931,
+          "result_end": 939
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1070,
+          "end": 1074,
+          "original": "park",
+          "replacement": "Location",
+          "result_start": 1078,
+          "result_end": 1086
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1126,
+          "end": 1130,
+          "original": "park",
+          "replacement": "Location",
+          "result_start": 1138,
+          "result_end": 1146
+        }
+      ]
+    }
+  ]
+}

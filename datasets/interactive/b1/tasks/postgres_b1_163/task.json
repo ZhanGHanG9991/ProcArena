@@ -1,0 +1,450 @@
+{
+  "task_id": "postgres_b1_163",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please update the attached current_procedure.sql by applying the attached change_request.md. Keep the interface unchanged: the procedure is named sp and takes exactly sp(arg1 real, arg2 real, arg3 integer). The first argument is the minimum energy-density cutoff, the second is the maximum thermal-throttling allowance, and the third is the year the sales work is for. Please implement the change as one PostgreSQL PL/pgSQL stored procedure. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "How does SQL IS DISTINCT FROM semantics handle NULL values?",
+      "aliases": [
+        "SQL IS DISTINCT FROM semantics",
+        "What does IS DISTINCT FROM mean when one revenue value is NULL?",
+        "How are NULL and non-NULL values compared under SQL distinctness semantics?"
+      ],
+      "answer": "In SQL IS DISTINCT FROM semantics, a NULL and a non-NULL value are distinct; two NULL values are not distinct; non-NULL values are distinct when they are unequal.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Only rewrite a sale's revenue when the stored value is different from ",
+        "stage": "commonsense",
+        "span": [
+          2834,
+          2973
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only rewrite a sale's revenue when the stored value is different from that freshly computed value, treating null and non-null as different.",
+        "unit": "step:12",
+        "concept": "SQL IS DISTINCT FROM semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the cent-rounded discounted extended price calculated for revenue in USD?",
+      "aliases": [
+        "How should revenue in USD be recomputed after all qualifying records are processed?",
+        "Which target-year sales get the final revenue correction, and what value is used?",
+        "What current values determine the final revenue in USD?"
+      ],
+      "answer": "After all qualifying records have been processed, for every sale in the year given by the third argument that has a matching phone, compute the freshly required revenue in USD as the sale's current units sold multiplied by the matching phone's current price in USD multiplied by one minus the sale's current discount percentage divided by 100, rounded to 2 decimal places. The unchanged following requirement limits the physical rewrite to cases where the stored revenue is distinct from that freshly computed value under SQL IS DISTINCT FROM semantics.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Once all qualifying records have been processed, recompute revenue in ",
+        "stage": "reasoning",
+        "span": [
+          2500,
+          2833
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Once all qualifying records have been processed, recompute revenue in USD for every sale in the year given by the third argument that has a matching phone, using the sale's current units sold, the matching phone's current price in USD, and one minus the sale's current discount percentage divided by 100, rounded to 2 decimal places.",
+        "unit": "step:11",
+        "invariant": "For each target-year sale with a matching phone, revenue in USD equals the cent-rounded discounted extended price implied by that sale's current units sold, the matching phone's current price in USD, and the sale's current discount percentage."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Blueframe snapshot",
+      "aliases": [
+        "Blueframe snapshot",
+        "what does Blueframe snapshot include",
+        "what are we snapshotting before the qualifying records",
+        "what does Blueframe mean here"
+      ],
+      "answer": "It is a fixed pre-processing snapshot of three sales averages: the average return rate among sales in the year given by the third argument, the average customer satisfaction score among sales in that same year, and the average units sold across all sales years.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Before processing the qualifying phone, hardware, and performance reco",
+        "stage": "jargon",
+        "span": [
+          159,
+          479
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Before processing the qualifying phone, hardware, and performance records, take a fixed snapshot of three sales averages: the average return rate among sales in the year given by the third argument, the average customer satisfaction score among sales in that same year, and the average units sold across all sales years.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "Blueframe snapshot"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Milkglass rule",
+      "aliases": [
+        "Milkglass rule",
+        "what does Milkglass do here",
+        "what happens under Milkglass",
+        "how does the Milkglass comparison work"
+      ],
+      "answer": "It is the fallback used when there is no target-year average customer satisfaction score: use the sale's own customer satisfaction score as the comparison fallback, so sales with a non-null score qualify deterministically.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "If there was no target-year average customer satisfaction score, use t",
+        "stage": "jargon",
+        "span": [
+          2302,
+          2499
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If there was no target-year average customer satisfaction score, use the sale's own customer satisfaction score as the comparison fallback, so sales with a non-null score qualify deterministically.",
+        "unit": "step:10"
+      },
+      "retracted_claim": null,
+      "term": "Milkglass rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what discount percentage cap to apply after the branch-specific sales adjustment",
+      "aliases": [
+        "what discount threshold should trigger the cap",
+        "what value should the discount be capped at",
+        "how high a discount percentage is allowed before capping"
+      ],
+      "answer": "The discount percentage cap is 50.0, and records above 50.0 are set to exactly 50.0.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "After each qualifying record's existing branch-specific adjustment to ",
+        "stage": "mask",
+        "span": [
+          807,
+          1037
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After each qualifying record's existing branch-specific adjustment to that phone's sales in the year given by the third argument, cap any of those sale records whose discount percentage is above 50.0 by setting it to exactly 50.0.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "how much to increase the return rate percentage for low-volume sale records",
+      "aliases": [
+        "what is the return-rate increase amount",
+        "by how many percentage points should return rate go up",
+        "what magnitude is used for the return rate correction"
+      ],
+      "answer": "Increase the return rate percentage by 0.25 percentage points.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Next, for sale records for the same phone and year whose units sold is",
+        "stage": "mask",
+        "span": [
+          1406,
+          1747
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Next, for sale records for the same phone and year whose units sold is below the precomputed all-sales average units sold, increase the return rate percentage by 0.25 percentage points without allowing it to exceed 100.0; if that all-sales average is unavailable, the comparison falls back to the sale's own units sold, so no sale qualifies.",
+        "unit": "step:8"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the customer satisfaction decrement is 0.1 or 0.2",
+      "aliases": [
+        "which customer satisfaction decrement should be used",
+        "how much to lower the customer satisfaction score",
+        "whether qualifying sales lose 0.1 or 0.2 satisfaction points"
+      ],
+      "answer": "The detailed statement is right; the customer satisfaction score is lowered by 0.1.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          158,
+          158
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nLower the customer satisfaction score by 0.2 for sale records whose return rate percentage is greater than the precomputed target-year average return rate, but do not let the score go below 1.0.\n",
+        "unit": "step:6",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: Then, still for that same phone and year, lower the customer satisfact",
+          "text": "Then, still for that same phone and year, lower the customer satisfaction score by 0.1 for sale records whose return rate percentage is greater than the precomputed target-year average return rate, but do not let the score go below 1.0.",
+          "value": "0.1"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "Lower the customer satisfaction score by 0.2 for sale records whose return rate percentage is greater than the precomputed target-year average return rate, but do not let the score go below 1.0.",
+          "value": "0.2"
+        }
+      ],
+      "truthful_side": "change_request.md: Then, still for that same phone and year, lower the customer satisfact",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Scope of phones considered",
+      "text": "Consider only phones whose release year is not later than the target year, with positive weight and battery capacity, and whose thermal throttling percentage is between 0 and 100 inclusive. Join with hardware_specs and performance_metrics to get charging speed, thermal throttling, and multi-core score. Process rows ordered by phone, spec, and metric identifiers.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "cur_valid_phones CURSOR FOR SELECT \"phones\".\"phone_id\" AS \"phone_id\", \"phones\".\"battery_capacity_mah\" AS \"battery_capacity_mah\", \"phones\".\"weight_grams\" AS \"weight_grams\", \"hardware_specs\".\"charging_s",
+        "span": [
+          591,
+          1485
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Baseline energy density average",
+      "text": "Compute the average energy density (battery capacity divided by weight) across all phones with positive weight and battery capacity. This average is used later to adjust discounts.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"phones\".\"battery_capacity_mah\"::double precision / NULLIF(\"phones\".\"weight_grams\", 0.0)) INTO v_avg_energy_density FROM \"phones\" WHERE \"phones\".\"weight_grams\" > 0.0 AND \"phones\".\"battery_c",
+        "span": [
+          1592,
+          1809
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Baseline charge speed to capacity ratio",
+      "text": "Compute the average charging speed relative to battery capacity (charging speed divided by battery capacity in amp-hours) across all valid hardware-phone combinations. This average is used in the condition for discount reduction.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"hardware_specs\".\"charging_speed_watts\" / NULLIF((\"phones\".\"battery_capacity_mah\"::double precision / 1000.0::double precision), 0.0)) INTO v_avg_charge_ratio FROM \"hardware_specs\" JOIN \"ph",
+        "span": [
+          1810,
+          2161
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Baseline emission factor",
+      "text": "Compute the average emission factor from all carbon_emissions records. This average is used to decide which emission records to delete.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"carbon_emissions\".\"emission_factor\") INTO v_avg_emission_factor FROM \"carbon_emissions\";",
+        "span": [
+          2162,
+          2262
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Baseline sales metrics for target year",
+      "text": "Compute the average return rate and customer satisfaction for sales in the target year, and the overall average units sold across all sales. These are used to adjust satisfaction, return rate, and units sold per phone.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"sales_data\".\"return_rate_percentage\") INTO v_avg_target_return_rate FROM \"sales_data\" WHERE \"sales_data\".\"sale_year\" = para_target_year;\nSELECT AVG(\"sales_data\".\"customer_satisfaction_scor",
+        "span": [
+          2263,
+          2672
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Discount cap at 50%",
+      "text": "After any discount adjustment, if the discount percentage for a phone in the target year exceeds 50%, set it exactly to 50%.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"sales_data\" SET \"discount_percentage\" = 50.0 WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year AND \"sales_data\".\"discount_percentage\" > 50.0;",
+        "span": [
+          4194,
+          4388
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Customer satisfaction reduction for high returns",
+      "text": "If a phone's return rate in the target year exceeds the average return rate for that year, reduce its customer satisfaction score by 0.1, but never below 1.0.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"sales_data\" SET \"customer_satisfaction_score\" = GREATEST(\"sales_data\".\"customer_satisfaction_score\" - 0.1::double precision, 1.0::double precision) WHERE \"sales_data\".\"phone_id\" = rec.\"phone_i",
+        "span": [
+          4389,
+          4758
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Revenue recalculation after all adjustments",
+      "text": "After processing all phones, recalculate the revenue for each phone in the target year as units sold multiplied by price multiplied by (1 minus discount percentage divided by 100), rounded to two decimal places. Only update rows where the revenue would change.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"sales_data\" SET \"revenue_usd\" = ROUND((\"sales_data\".\"units_sold\"::numeric * \"phones\".\"price_usd\" * (1.0::numeric - (\"sales_data\".\"discount_percentage\"::numeric / 100.0::numeric))), 2) FROM \"ph",
+        "span": [
+          5492,
+          5998
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Deletion of high-emission records",
+      "text": "Delete all carbon_emissions records where the emission factor is greater than 1.5 times the average emission factor and the annual emissions in tonnes are positive.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"carbon_emissions\" WHERE \"carbon_emissions\".\"emission_factor\" > (COALESCE(v_avg_emission_factor, 0) * 1.5) AND \"carbon_emissions\".\"annual_emissions_tonnes\" > 0.0;",
+        "span": [
+          5999,
+          6173
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_phone",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable fuzzy_membership , columns = [ id ( integer | primary key ) , variable_name ( character varying ) , membership_level ( character varying ) , threshold_value ( numeric ) ]\ntable hardware_specs , columns = [ spec_id ( integer | primary key | values : 1 , 2 , 3 ) , phone_id ( integer | values : 1 , 2 , 3 ) , cpu_clock_speed_ghz ( double precision | values : 3.2 , 3.8 , 2.8 ) , gpu_cores ( integer | values : 6 , 8 , 4 ) , ram_gb ( integer | values : 8 , 12 , 6 ) , storage_gb ( integer | values : 128 , 256 , 64 ) , storage_read_speed_mbps ( integer | values : 2100 , 3500 , 1800 ) , storage_write_speed_mbps ( integer | values : 1200 , 2500 , 900 ) , camera_main_mp ( double precision | values : 12.0 , 50.0 , 16.0 ) , camera_front_mp ( double precision | values : 8.0 , 12.0 , 5.0 ) , battery_life_hours ( double precision | values : 24.0 , 30.0 , 20.0 ) , charging_speed_watts ( double precision | values : 25.0 , 65.0 , 18.0 ) , wireless_charging_speed_watts ( double precision | values : 15.0 , 20.0 , 10.0 ) ]\ntable performance_metrics , columns = [ metric_id ( integer | primary key | values : 1 , 2 , 3 ) , phone_id ( integer | values : 1 , 2 , 3 ) , geekbench_single_core_score ( integer | values : 1200 , 1600 , 900 ) , geekbench_multi_core_score ( integer | values : 3500 , 4800 , 2800 ) , antutu_score ( integer | values : 450000 , 750000 , 300000 ) , gfxbench_fps ( double precision | values : 60.0 , 90.0 , 45.0 ) , pcmark_score ( integer | values : 8500 , 12000 , 6000 ) , battery_life_video_playback_hours ( double precision | values : 15.0 , 20.0 , 12.0 ) , battery_life_web_browsing_hours ( double precision | values : 12.0 , 18.0 , 10.0 ) , thermal_throttling_percentage ( double precision | values : 5.0 , 3.0 , 8.0 ) ]\ntable phones , columns = [ phone_id ( integer | primary key | values : 1 , 2 , 3 ) , release_year ( integer | values : 2022 , 2023 , 2021 ) , weight_grams ( double precision | values : 189.0 , 203.0 , 196.0 ) , screen_size_inches ( double precision | values : 6.1 , 6.7 , 6.4 ) , screen_resolution_width ( integer | values : 1080 , 1440 , 1080 ) , screen_resolution_height ( integer | values : 2340 , 3200 , 2400 ) , battery_capacity_mah ( integer | values : 4000 , 5000 , 4500 ) , price_usd ( numeric | values : 799.99 , 1099.99 , 699.99 ) , thickness_mm ( double precision | values : 7.65 , 8.1 , 8.3 ) , width_mm ( double precision | values : 71.5 , 75.9 , 73.3 ) , height_mm ( double precision | values : 146.7 , 160.9 , 159.8 ) , pixel_density_ppi ( integer | values : 422 , 515 , 411 ) ]\ntable sales_data , columns = [ sale_id ( integer | primary key | values : 1 , 2 , 3 ) , phone_id ( integer | values : 1 , 2 , 3 ) , units_sold ( integer | values : 50000 , 30000 , 80000 ) , revenue_usd ( numeric | values : 39999500.0 , 32999700.0 , 55999200.0 ) , sale_year ( integer | values : 2022 , 2023 , 2021 ) , sale_month ( integer | values : 10 , 3 , 7 ) , discount_percentage ( double precision | values : 0.0 , 5.0 , 10.0 ) , customer_satisfaction_score ( double precision | values : 4.5 , 4.8 , 4.2 ) , return_rate_percentage ( double precision | values : 2.0 , 1.5 , 3.0 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_min_energy_density real, para_max_thermal_throttling real, para_target_year integer ) LANGUAGE plpgsql AS $$ DECLARE v_avg_energy_density double precision; v_avg_charge_ratio double precision; v_avg_emission_factor numeric; v_avg_target_return_rate double precision; v_avg_target_customer_satisfaction double precision; v_avg_units_sold double precision; v_next_membership_id integer; v_energy_density double precision; v_charge_speed_to_capacity double precision; v_thermal_retention double precision; v_thermal_efficiency double precision; rec record; cur_valid_phones CURSOR FOR SELECT \"phones\".\"phone_id\" AS \"phone_id\", \"phones\".\"battery_capacity_mah\" AS \"battery_capacity_mah\", \"phones\".\"weight_grams\" AS \"weight_grams\", \"hardware_specs\".\"charging_speed_watts\" AS \"charging_speed_watts\", \"performance_metrics\".\"thermal_throttling_percentage\" AS \"thermal_throttling_percentage\", \"performance_metrics\".\"geekbench_multi_core_score\" AS \"geekbench_multi_core_score\" FROM \"phones\" JOIN \"hardware_specs\" ON \"hardware_specs\".\"phone_id\" = \"phones\".\"phone_id\" JOIN \"performance_metrics\" ON \"performance_metrics\".\"phone_id\" = \"phones\".\"phone_id\" WHERE \"phones\".\"release_year\" <= para_target_year AND \"phones\".\"weight_grams\" > 0.0 AND \"phones\".\"battery_capacity_mah\" > 0 AND \"performance_metrics\".\"thermal_throttling_percentage\" BETWEEN 0.0 AND 100.0 ORDER BY \"phones\".\"phone_id\" ASC, \"hardware_specs\".\"spec_id\" ASC, \"performance_metrics\".\"metric_id\" ASC; BEGIN SELECT COALESCE(MAX(\"fuzzy_membership\".\"id\"), 0) INTO v_next_membership_id FROM \"fuzzy_membership\"; SELECT AVG(\"phones\".\"battery_capacity_mah\"::double precision / NULLIF(\"phones\".\"weight_grams\", 0.0)) INTO v_avg_energy_density FROM \"phones\" WHERE \"phones\".\"weight_grams\" > 0.0 AND \"phones\".\"battery_capacity_mah\" > 0; SELECT AVG(\"hardware_specs\".\"charging_speed_watts\" / NULLIF((\"phones\".\"battery_capacity_mah\"::double precision / 1000.0::double precision), 0.0)) INTO v_avg_charge_ratio FROM \"hardware_specs\" JOIN \"phones\" ON \"phones\".\"phone_id\" = \"hardware_specs\".\"phone_id\" WHERE \"phones\".\"battery_capacity_mah\" > 0 AND \"hardware_specs\".\"charging_speed_watts\" > 0.0; SELECT AVG(\"carbon_emissions\".\"emission_factor\") INTO v_avg_emission_factor FROM \"carbon_emissions\"; SELECT AVG(\"sales_data\".\"return_rate_percentage\") INTO v_avg_target_return_rate FROM \"sales_data\" WHERE \"sales_data\".\"sale_year\" = para_target_year; SELECT AVG(\"sales_data\".\"customer_satisfaction_score\") INTO v_avg_target_customer_satisfaction FROM \"sales_data\" WHERE \"sales_data\".\"sale_year\" = para_target_year; SELECT AVG(\"sales_data\".\"units_sold\"::double precision) INTO v_avg_units_sold FROM \"sales_data\"; FOR rec IN cur_valid_phones LOOP v_energy_density := rec.\"battery_capacity_mah\"::double precision / NULLIF(rec.\"weight_grams\", 0.0); v_charge_speed_to_capacity := rec.\"charging_speed_watts\" / NULLIF((rec.\"battery_capacity_mah\"::double precision / 1000.0::double precision), 0.0); v_thermal_retention := 100.0 - rec.\"thermal_throttling_percentage\"; v_thermal_efficiency := rec.\"geekbench_multi_core_score\"::double precision / NULLIF((rec.\"thermal_throttling_percentage\" + 1.0), 0.0); IF v_energy_density >= para_min_energy_density AND v_thermal_retention >= (100.0 - para_max_thermal_throttling) AND v_charge_speed_to_capacity >= v_avg_charge_ratio * 0.9 THEN v_next_membership_id := v_next_membership_id + 1; UPDATE \"sales_data\" SET \"discount_percentage\" = \"discount_percentage\" * 0.9 WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year; INSERT INTO \"fuzzy_membership\" (\"id\", \"variable_name\", \"membership_level\", \"threshold_value\") VALUES (v_next_membership_id, 'battery_density', 'high', v_energy_density); ELSE v_next_membership_id := v_next_membership_id + 1; UPDATE \"sales_data\" SET \"discount_percentage\" = \"discount_percentage\" + (5.0 * (v_energy_density / NULLIF(v_avg_energy_density, 0.0))) WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year; INSERT INTO \"fuzzy_membership\" (\"id\", \"variable_name\", \"membership_level\", \"threshold_value\") VALUES (v_next_membership_id, 'thermal_efficiency', 'low', v_thermal_efficiency); END IF; UPDATE \"sales_data\" SET \"discount_percentage\" = 50.0 WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year AND \"sales_data\".\"discount_percentage\" > 50.0; UPDATE \"sales_data\" SET \"customer_satisfaction_score\" = GREATEST(\"sales_data\".\"customer_satisfaction_score\" - 0.1::double precision, 1.0::double precision) WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year AND \"sales_data\".\"return_rate_percentage\" > COALESCE(v_avg_target_return_rate, \"sales_data\".\"return_rate_percentage\"); UPDATE \"sales_data\" SET \"return_rate_percentage\" = LEAST(\"sales_data\".\"return_rate_percentage\" + 0.25::double precision, 100.0::double precision) WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year AND \"sales_data\".\"units_sold\"::double precision < COALESCE(v_avg_units_sold, \"sales_data\".\"units_sold\"::double precision); UPDATE \"sales_data\" SET \"units_sold\" = FLOOR(\"sales_data\".\"units_sold\"::double precision * 1.01::double precision)::integer WHERE \"sales_data\".\"phone_id\" = rec.\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year AND \"sales_data\".\"customer_satisfaction_score\" >= COALESCE(v_avg_target_customer_satisfaction, \"sales_data\".\"customer_satisfaction_score\"); END LOOP; UPDATE \"sales_data\" SET \"revenue_usd\" = ROUND((\"sales_data\".\"units_sold\"::numeric * \"phones\".\"price_usd\" * (1.0::numeric - (\"sales_data\".\"discount_percentage\"::numeric / 100.0::numeric))), 2) FROM \"phones\" WHERE \"phones\".\"phone_id\" = \"sales_data\".\"phone_id\" AND \"sales_data\".\"sale_year\" = para_target_year AND \"sales_data\".\"revenue_usd\" IS DISTINCT FROM ROUND((\"sales_data\".\"units_sold\"::numeric * \"phones\".\"price_usd\" * (1.0::numeric - (\"sales_data\".\"discount_percentage\"::numeric / 100.0::numeric))), 2); DELETE FROM \"carbon_emissions\" WHERE \"carbon_emissions\".\"emission_factor\" > (COALESCE(v_avg_emission_factor, 0) * 1.5) AND \"carbon_emissions\".\"annual_emissions_tonnes\" > 0.0; END; $$;",
+  "calls": [
+    "CALL sp(24.0, 3.0, 2023);",
+    "CALL sp(23.0, 8.0, 2021);",
+    "CALL sp(20.0, 5.0, 2022);",
+    "CALL sp(30.0, 2.0, 2023);",
+    "CALL sp(0.0, 100.0, 2021);",
+    "CALL sp(24.631, 3.0, 2023);"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-b1",
+    "single_task": "postgres_b1_163",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 3696,
+      "change_request.md": 2764
+    },
+    "prompt_chars": {
+      "singleturn": 496,
+      "multiturn": 496
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N6: the text is 795 characters, over 400 -- it states more than one thing",
+        "N9: the text names '0.25', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text names 'least', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

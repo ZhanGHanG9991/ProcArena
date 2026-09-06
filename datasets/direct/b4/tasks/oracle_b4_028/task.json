@@ -1,0 +1,75 @@
+{
+  "task_id": "oracle_b4_028",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Fill in only the TODO inside incomplete_procedure.sql using only school bus and driver records. The procedure is named sp and takes exactly these six arguments, in order, with no defaults, and returns nothing: sp(arg1 NUMBER, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2, arg5 VARCHAR2, arg6 NUMBER). Args are school cutoff, driver cutoff, full-time flag, home city, name, age. Driver ages become arg6; home-city match gets arg6 - 1; name match gets arg6 + 1, name wins. Surviving school bus years working = existing loop count, or count + 1 when school number > arg1 and driver number > arg2. Leave the rest unchanged; no commit, rollback, or exception handling. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "school_bus",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable driver , columns = [ Driver_ID ( NUMBER | primary key | values : 5 , 11 ) , Name ( VARCHAR2 | values : Edwin Vargas , Angel Acre ) , Party ( VARCHAR2 | values : Dem , Rep ) , Home_city ( VARCHAR2 | values : Hartford , Hartford ) , Age ( NUMBER | values : 38 , 52 ) ]\ntable school , columns = [ School_ID ( NUMBER | primary key | values : 1 , 3 ) , Grade ( VARCHAR2 | values : 1st-3rd grade , Kindergarten ) , School ( VARCHAR2 | values : Columbia University , Harvard Law School ) , Location ( VARCHAR2 | values : Los Angeles, California , Jakarta, Indonesia ) , Type ( VARCHAR2 | values : Private Catholic , Private ) ]\ntable school_bus , columns = [ School_ID ( NUMBER | primary key | values : 4 , 4 ) , Driver_ID ( NUMBER | values : 9 , 7 ) , Years_Working ( NUMBER | values : 6 , 8 ) , If_full_time ( VARCHAR2 | values : F , F ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID NUMBER, para_Driver_ID NUMBER, para_If_full_time VARCHAR2, para_Home_city VARCHAR2, para_Name VARCHAR2, para_Age NUMBER) IS CURSOR ref_cursor IS SELECT * FROM \"school_bus\" FOR UPDATE; CURSOR ref_cursor2 IS SELECT * FROM \"driver\" FOR UPDATE; rec \"school_bus\" % ROWTYPE; rec2 \"driver\" % ROWTYPE; v_count NUMBER := 0; BEGIN DELETE FROM \"school_bus\" WHERE \"School_ID\" < para_School_ID OR \"Driver_ID\" < para_Driver_ID; OPEN ref_cursor; LOOP FETCH ref_cursor INTO rec; EXIT WHEN ref_cursor%NOTFOUND; v_count := v_count + 1; UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time WHERE CURRENT OF ref_cursor; END LOOP; CLOSE ref_cursor; OPEN ref_cursor2; LOOP FETCH ref_cursor2 INTO rec2; EXIT WHEN ref_cursor2%NOTFOUND; UPDATE \"driver\" SET \"Age\" = para_Age WHERE CURRENT OF ref_cursor2; END LOOP; CLOSE ref_cursor2; UPDATE \"driver\" SET \"Age\" = para_Age - 1 WHERE \"Home_city\" = para_Home_city; UPDATE \"driver\" SET \"Age\" = para_Age + 1 WHERE \"Name\" = para_Name; UPDATE \"school_bus\" SET \"Years_Working\" = v_count; UPDATE \"school_bus\" SET \"Years_Working\" = v_count + 1 WHERE \"School_ID\" > para_School_ID AND \"Driver_ID\" > para_Driver_ID; END;",
+  "calls": [
+    "BEGIN sp(4, 7, 'T', 'Boston', 'John Smith', 20); END;",
+    "BEGIN sp(4, 8, 'F', 'Hartford', 'John Smith', 30); END;",
+    "BEGIN sp(NULL, 8, 'T', 'Hartford', 'Edwin Vargas', 40); END;",
+    "BEGIN sp(4, NULL, 'F', NULL, 'John Smith', 50); END;",
+    "BEGIN sp(3, 6, NULL, 'Hartford', NULL, 60); END;",
+    "BEGIN sp(0, 0, 'T', 'Boston', 'John Smith', 0); END;",
+    "BEGIN sp(3, 6, '', 'Hartford', 'John Smith', -5); END;",
+    "BEGIN sp(4, 10, 'F', 'Boston', 'John Smith', NULL); END;"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "o1-base-b4",
+    "base_task": "oracle_b4_028",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "tail",
+      "statements": 6,
+      "hole_share": 0.406
+    },
+    "hidden": {
+      "removed_code": " LOOP FETCH ref_cursor2 INTO rec2; EXIT WHEN ref_cursor2%NOTFOUND; UPDATE \"driver\" SET \"Age\" = para_Age WHERE CURRENT OF ref_cursor2; END LOOP; CLOSE ref_cursor2; UPDATE \"driver\" SET \"Age\" = para_Age - 1 WHERE \"Home_city\" = para_Home_city; UPDATE \"driver\" SET \"Age\" = para_Age + 1 WHERE \"Name\" = para_Name; UPDATE \"school_bus\" SET \"Years_Working\" = v_count; UPDATE \"school_bus\" SET \"Years_Working\" = v_count + 1 WHERE \"School_ID\" > para_School_ID AND \"Driver_ID\" > para_Driver_ID;",
+      "marker": "-- TODO: TODO: finish the remaining driver age adjustments and update the school bus years-working totals from the counted rows.\n",
+      "todo": "TODO: finish the remaining driver age adjustments and update the school bus years-working totals from the counted rows."
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 3557,
+      "singleturn": 1122
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 831
+    },
+    "leakage": {
+      "gated": 12,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

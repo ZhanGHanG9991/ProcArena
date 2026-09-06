@@ -1,0 +1,69 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 4459,
+          "end": 4985,
+          "original": "Then delete invalid current charging sessions only for users matching the region rule, or all users if unrestricted. A session is invalid when energy <= 0, cost <= 0, or end <= start. Null comparisons don’t count as true. Capture the actual deleted count. If it is > 0, insert exactly one carbon summary row: factor is 0.42 + deleted count / greatest(original session count, 1) * 0.001, using real division; annual tonnes are deleted count * saved global average energy * 52.0 * that factor / 1000.0. Advance the entry number.",
+          "replacement": "Then delete invalid current charging sessions only for users matching the region rule, or all users if unrestricted. A session is invalid under PostgreSQL three-valued comparison semantics when energy <= 0, cost <= 0, or end <= start. Capture the actual deleted count. If it is > 0, insert exactly one carbon summary row: factor is 0.42 + deleted count / greatest(original session count, 1) * 0.001, using real division; annual tonnes are deleted count * saved global average energy * 52.0 * that factor / 1000.0. Advance the entry number.",
+          "result_start": 4459,
+          "result_end": 4998
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 522,
+          "end": 912,
+          "original": "Only use these business fields: bike number; battery number, bike number, range, capacity, voltage; motor number, bike number, power, type; charging session bike, station, user, energy, cost, start, end; station number, location, open slots; maintenance bike and cost; user number and address; carbon-emissions entry number, factor, and annual tonnes. Don’t consult or change anything else.",
+          "replacement": "Only use these business fields: bike number; battery number, bike number, range, capacity, voltage; motor number, bike number, power, type; charging session bike, station, user, energy, cost, start, end; station number, location, open slots; maintenance bike and cost; user number and address; carbon-emissions entry number, factor, and annual tonnes. Keep the Blue-tab canon.",
+          "result_start": 522,
+          "result_end": 898
+        },
+        {
+          "surface": "prompt",
+          "start": 5000,
+          "end": 5487,
+          "original": "Finally, after that deletion, adjust maintenance costs. A current maintenance cost strictly greater than the second argument changes only if that bike still has at least one remaining charging session with energy > 0, cost > 0, end later than start, and a matching station in the region. New maintenance cost is floor((current cost * 1.02 + saved global average energy) * 100.0) / 100.0. Everything else stays unchanged. Let normal PostgreSQL errors happen; don’t add exception handling.",
+          "replacement": "Finally, after that deletion, apply the Quayside true-up to maintenance costs. Everything else stays unchanged. Let normal PostgreSQL errors happen; don’t add exception handling.",
+          "result_start": 4986,
+          "result_end": 5164
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 3127,
+          "end": 3647,
+          "original": "Otherwise, including null or otherwise non-true comparison, set every battery range for the bike to the greater of 1 and floor(that row’s current range * 0.98 - maintenance total / 200.0), as an integer. For only that bike’s charging sessions, change cost to current cost * 0.9 + 0.5 only when current cost is strictly greater than the second argument and current cost minus the saved fleet average cost is strictly greater than saved global average energy * 0.1. Leave the rest alone and don’t insert a bike carbon row.",
+          "replacement": "Otherwise, including null or otherwise non-true comparison, set every battery range for the bike to the greater of 1 and floor(that row’s current range * 0.98 - maintenance total / 200.0), as an integer. For only that bike’s charging sessions, change cost to current cost * 0.9 plus a fixed amount only when current cost is strictly greater than the second argument and current cost minus the saved fleet average cost is strictly greater than saved global average energy * 0.1. Leave the rest alone and don’t insert a bike carbon row.",
+          "result_start": 3127,
+          "result_end": 3661
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 5178,
+          "end": 5178,
+          "original": "",
+          "replacement": "\n\nFor bikes whose efficiency is strictly greater than the first argument, set every battery range for the bike to the greater of 1 and floor(expected range * 0.90 + maintenance total / 100.0), as an integer.",
+          "result_start": 5178,
+          "result_end": 5385
+        }
+      ]
+    }
+  ]
+}

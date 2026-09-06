@@ -1,0 +1,60 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 683,
+          "end": 926,
+          "original": "- if the total length of all rides remaining is greater than 1000, every remaining ride gets the fourth argument as its speed; if no rides remain the total is 0, and if the total is not greater than 1000 no such all-rides speed update happens;",
+          "replacement": "- the all-rides speed update to the fourth argument is applied exactly when the total length of all rides remaining (0 if no rides remain) is greater than 1000;",
+          "result_start": 683,
+          "result_end": 843
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 483,
+          "end": 682,
+          "original": "- every ride with no speed yet and length not greater than the third argument also gets the fourth argument as its speed; rides that already have a non-null speed are not touched by that second fill;",
+          "replacement": "Every ride that qualifies for a Maeve fill also gets the fourth argument as its speed; rides that already have a non-null speed are not touched by the Maeve fill.",
+          "result_start": 483,
+          "result_end": 645
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 308,
+          "end": 377,
+          "original": "Where the TODO sits, the rides that remain must end up in this state:",
+          "replacement": "Where the TODO sits, the selected rides must end up in this state:",
+          "result_start": 308,
+          "result_end": 374
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 261,
+          "end": 265,
+          "original": "park",
+          "replacement": "Resort",
+          "result_start": 261,
+          "result_end": 267
+        }
+      ]
+    }
+  ]
+}

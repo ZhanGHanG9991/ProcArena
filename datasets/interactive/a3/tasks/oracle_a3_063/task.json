@@ -1,0 +1,416 @@
+{
+  "task_id": "oracle_a3_063",
+  "scenario": "a3",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please write an Oracle PL/SQL stored procedure named `sp` with exactly this signature:\n\nsp(arg1 IN NUMBER, arg2 IN VARCHAR2, arg3 IN NUMBER, arg4 IN VARCHAR2)\n\nIt returns no value and has no output parameters. Use the arguments positionally. The first argument is a athlete identifier, the second is a time value, the third is a stadium identifier, and the fourth is a year value. All string comparisons and deletion behavior follow the Harlow norm.\n\nApply these removals; the sequence matters at the capture point and for the result cleanup, not otherwise.\n\n1. Remove all events whose year is exactly the designated value.\n2. Remove all swimmers whose identifier is less than 0 (0 is not removed here).\n3-5. Remove all swimmers whose time is exactly 'pre_stale_1', 'pre_stale_2', and 'pre_stale_3'.\n6-8. Remove all events whose year is exactly 'pre_stale_log_1', 'pre_stale_log_2', and 'pre_stale_log_3'.\n9. Remove all events whose year equals the fourth argument, using standard SQL NULL comparison semantics.\n\nThen, before any later athlete deletions, capture the athlete identifiers to be cleaned up: take the swimmers that currently have a time exactly 'TO_DELETE', order their identifiers from smallest to largest, and keep only the eight smallest identifiers (or all of them if fewer than eight exist). This captured set is fixed from that moment; later athlete deletions do not change it.\n\n10. For each captured identifier, in ascending order: remove that athlete, and remove every event whose stadium identifier equals that same captured identifier.\n\n11. Remove every athlete whose identifier equals the first argument. If the first argument is NULL, this removes nothing.\n12. Remove every event whose stadium identifier equals the third argument. If the third argument is NULL, this removes nothing.\n13. Remove every athlete whose time equals the second argument. If the second argument is NULL, this removes nothing.\n14. Remove every athlete whose time is NULL.\n15. Remove every event whose year is NULL.\n16-19. Remove swimmers whose identifiers are exactly 900, 901, 902, and 903.\n20-21. Remove events whose stadium identifiers are exactly 900 and 901.\n\nAfter all of the event and athlete removals above are done, clean up the result entries:\n22. Remove any result entry whose linked event is not still present; this includes entries with no linked event.\n23. Remove any result entry whose linked athlete is not still present; this includes entries with no linked athlete.\n24. Remove any result entry whose result value is exactly the designated value.\n25. Finally, if the first argument is NULL, remove every result entry whose identifier is NULL; otherwise remove every result entry whose identifier equals the first argument.\n\nLeave the procedure in Mendoza mode.\n\nCheck against the attached worked examples (`examples.md`). Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What happens when the fourth argument is NULL?",
+      "aliases": [
+        "standard SQL NULL comparison semantics",
+        "What does comparing a value to NULL do?",
+        "Does year = NULL match any rows?"
+      ],
+      "answer": "In SQL, comparing anything with NULL yields UNKNOWN, so the condition \"year equals the fourth argument\" matches no rows when the fourth argument is NULL, and nothing is removed.",
+      "anchor": {
+        "file": "prompt",
+        "section": "9. Remove all events whose year equals the fourth argument. If the fourth",
+        "stage": "commonsense",
+        "span": [
+          957,
+          1070
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "9. Remove all events whose year equals the fourth argument. If the fourth argument is NULL, this removes nothing.",
+        "unit": "requirement:6",
+        "concept": "standard SQL NULL comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Harlow norm?",
+      "aliases": [
+        "Harlow norm",
+        "What does the Harlow norm mean?",
+        "What does the Harlow norm cover?"
+      ],
+      "answer": "It is the rule that all string comparisons are case-sensitive and exact, and that any deletion matching no rows simply does nothing and execution continues.",
+      "anchor": {
+        "file": "prompt",
+        "section": "It returns no value and has no output parameters. Use the arguments po",
+        "stage": "jargon",
+        "span": [
+          160,
+          510
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "It returns no value and has no output parameters. Use the arguments positionally. The first argument is a swimmer identifier, the second is a time value, the third is a stadium identifier, and the fourth is a year value. All string comparisons are case-sensitive and exact. Any deletion that matches no rows just does nothing and execution continues.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null,
+      "term": "Harlow norm"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is Mendoza mode?",
+      "aliases": [
+        "Mendoza mode",
+        "What does Mendoza mode mean?",
+        "What does leaving the procedure in Mendoza mode require?"
+      ],
+      "answer": "It means the procedure must not add exception handlers and must not issue COMMIT or ROLLBACK; Oracle's default error and transaction behaviour remains in place.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Do not add exception handlers and do not issue COMMIT or ROLLBACK; lea",
+        "stage": "jargon",
+        "span": [
+          2777,
+          2908
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Do not add exception handlers and do not issue COMMIT or ROLLBACK; leave Oracle's default error and transaction behaviour in place.",
+        "unit": "requirement:19"
+      },
+      "retracted_claim": null,
+      "term": "Mendoza mode"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What is the designated year value?",
+      "aliases": [
+        "What year value is used in step 1?",
+        "Which year should be removed in step 1?"
+      ],
+      "answer": "The removed detail is the string literal 'old_logs'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "1. Remove all events whose year is exactly 'old_logs'.",
+        "stage": "mask",
+        "span": [
+          559,
+          613
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "1. Remove all events whose year is exactly 'old_logs'.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What is the designated result value?",
+      "aliases": [
+        "Which result value should be removed in step 24?",
+        "What exact result value is designated for removal?"
+      ],
+      "answer": "The removed detail is the string literal 'NC'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "24. Remove any result entry whose result value is exactly 'NC'.",
+        "stage": "mask",
+        "span": [
+          2475,
+          2538
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "24. Remove any result entry whose result value is exactly 'NC'.",
+        "unit": "requirement:17"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Did you mean the swimmer table?",
+      "aliases": [
+        "athlete",
+        "Is there an athlete table?",
+        "Which object stores swimmers?",
+        "Should this be swimmer?"
+      ],
+      "answer": "No object named athlete exists in the schema; the intended real table is swimmer.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          266,
+          273
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "swimmer",
+        "unit": "ref:swimmer",
+        "fake": "athlete",
+        "occurrences": 11
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named athlete; the real object is swimmer",
+          "value": "swimmer"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to athlete",
+          "value": "athlete"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Remove negative swimmer identifiers",
+      "text": "Remove every swimmer whose identifier is less than zero. Zero itself is not removed by this step.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"swimmer\"\n    WHERE \"ID\" < 0;",
+        "span": [
+          510,
+          551
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Remove pre-stale swimmer times",
+      "text": "Remove every swimmer whose time value is exactly pre_stale_1, pre_stale_2, or pre_stale_3. Comparisons are case-sensitive and exact.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"swimmer\"\n    WHERE \"Time\" = '';\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" = '';\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete events matching the year argument",
+      "text": "Remove every event whose year value equals the fourth argument. If the fourth argument is null, no event matches and nothing is removed. Comparison is case-sensitive and exact.",
+      "covers": [
+        "S1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"event\"\n    WHERE \"Year\" = para_Year;",
+        "span": [
+          929,
+          978
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Capture smallest TO_DELETE swimmer ids",
+      "text": "Immediately after the previous removals and before any later swimmer deletion, capture the identifiers of swimmers whose time value is exactly TO_DELETE, ordering the identifiers from smallest to largest and keeping only the eight smallest (all if fewer than eight exist). The comparison is case-sensitive and exact. This captured set is fixed; later swimmer deletions do not change it.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur IS\n        SELECT \"ID\"\n        FROM (\n            SELECT \"ID\",\n                   ROW_NUMBER() OVER (ORDER BY \"ID\") AS rn\n            FROM \"swimmer\"\n            WHERE \"Time\" = ''\n        )\n"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Process each captured swimmer id",
+      "text": "For each captured identifier in ascending order, remove the swimmer with that identifier, then remove every event whose stadium identifier equals that same captured identifier.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"swimmer\"\n        WHERE \"ID\" = rec.\"ID\";\n\n        DELETE FROM \"event\"\n        WHERE \"Stadium_ID\" = rec.\"ID\";",
+        "span": [
+          1072,
+          1192
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete swimmer matching first argument",
+      "text": "Remove every swimmer whose identifier equals the first argument. If the first argument is null, no swimmer matches and nothing is removed.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"swimmer\"\n    WHERE \"ID\" = para_ID;",
+        "span": [
+          1227,
+          1274
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Delete events matching stadium argument",
+      "text": "Remove every event whose stadium identifier equals the third argument. If the third argument is null, no event matches and nothing is removed.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"event\"\n    WHERE \"Stadium_ID\" = para_Stadium_ID;",
+        "span": [
+          1280,
+          1341
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Delete swimmers matching time argument",
+      "text": "Remove every swimmer whose time value equals the second argument. If the second argument is null, no swimmer matches and nothing is removed. Comparison is case-sensitive and exact.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"swimmer\"\n    WHERE \"Time\" = para_Time;",
+        "span": [
+          1347,
+          1398
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete swimmers with null time",
+      "text": "Remove every swimmer whose time value is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"swimmer\"\n    WHERE \"Time\" IS NULL;",
+        "span": [
+          1404,
+          1451
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Delete events with null year",
+      "text": "Remove every event whose year value is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"event\"\n    WHERE \"Year\" IS NULL;",
+        "span": [
+          1457,
+          1502
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "swimming",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable event , columns = [ ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : FINA , Pacific ) , Stadium_ID ( NUMBER | values : 1 , 10 ) , Year ( VARCHAR2 | values : 2016 , 2011 ) ]\ntable record , columns = [ ID ( NUMBER | values : 1 , 2 ) , Result ( VARCHAR2 | values : NC , Win ) , Swimmer_ID ( NUMBER | primary key | values : 1 ) , Event_ID ( NUMBER | primary key | values : 1 , 2 ) ]\ntable stadium , columns = [ ID ( NUMBER | primary key | values : 1 , 2 ) , name ( VARCHAR2 | values : Nou Mestalla , Gazprom Arena ) , Capacity ( NUMBER | values : 75000 , 69501 ) , City ( VARCHAR2 | values : Valencia , Saint Petersburg ) , Country ( VARCHAR2 | values : Spain , Russia ) , Opening_year ( NUMBER | values : 2004 , 2005 ) ]\ntable swimmer , columns = [ ID ( NUMBER | primary key | values : 1 , 2 ) , name ( VARCHAR2 | values : Przemysław Stańczyk , Craig Stevens ) , Nationality ( VARCHAR2 | values : Poland , Australia ) , meter_100 ( NUMBER | values : 57.31 , 57.35 ) , meter_200 ( VARCHAR2 | values : 1:57.10 , 1:56.34 ) , meter_300 ( VARCHAR2 | values : 2:56.02 , 2:55.90 ) , meter_400 ( VARCHAR2 | values : 3:55.36 , 3:55.72 ) , meter_500 ( VARCHAR2 | values : 4:54.21 , 4:55.08 ) , meter_600 ( VARCHAR2 | values : 5:52.59 , 5:54.45 ) , meter_700 ( VARCHAR2 | values : 6:50.91 , 6:52.69 ) , Time ( VARCHAR2 | values : 7:47.91 , 7:48.67 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_ID         IN NUMBER,\n    para_Time       IN VARCHAR2,\n    para_Stadium_ID IN NUMBER,\n    para_Year       IN VARCHAR2\n) IS\n    CURSOR cur IS\n        SELECT \"ID\"\n        FROM (\n            SELECT \"ID\",\n                   ROW_NUMBER() OVER (ORDER BY \"ID\") AS rn\n            FROM \"swimmer\"\n            WHERE \"Time\" = 'TO_DELETE'\n        )\n        WHERE rn <= 8\n        ORDER BY \"ID\";\n\n    rec cur%ROWTYPE;\nBEGIN\n    DELETE FROM \"event\"\n    WHERE \"Year\" = 'old_logs';\n\n    DELETE FROM \"swimmer\"\n    WHERE \"ID\" < 0;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" = 'pre_stale_1';\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" = 'pre_stale_2';\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" = 'pre_stale_3';\n\n    DELETE FROM \"event\"\n    WHERE \"Year\" = 'pre_stale_log_1';\n\n    DELETE FROM \"event\"\n    WHERE \"Year\" = 'pre_stale_log_2';\n\n    DELETE FROM \"event\"\n    WHERE \"Year\" = 'pre_stale_log_3';\n\n    DELETE FROM \"event\"\n    WHERE \"Year\" = para_Year;\n\n    OPEN cur;\n    LOOP\n        FETCH cur INTO rec;\n        EXIT WHEN cur%NOTFOUND;\n\n        DELETE FROM \"swimmer\"\n        WHERE \"ID\" = rec.\"ID\";\n\n        DELETE FROM \"event\"\n        WHERE \"Stadium_ID\" = rec.\"ID\";\n    END LOOP;\n    CLOSE cur;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"ID\" = para_ID;\n\n    DELETE FROM \"event\"\n    WHERE \"Stadium_ID\" = para_Stadium_ID;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" = para_Time;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"Time\" IS NULL;\n\n    DELETE FROM \"event\"\n    WHERE \"Year\" IS NULL;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"ID\" = 900;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"ID\" = 901;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"ID\" = 902;\n\n    DELETE FROM \"swimmer\"\n    WHERE \"ID\" = 903;\n\n    DELETE FROM \"event\"\n    WHERE \"Stadium_ID\" = 900;\n\n    DELETE FROM \"event\"\n    WHERE \"Stadium_ID\" = 901;\n\n    DELETE FROM \"record\"\n    WHERE NOT EXISTS (\n        SELECT 1\n        FROM \"event\" e\n        WHERE e.\"ID\" = \"record\".\"Event_ID\"\n    );\n\n    DELETE FROM \"record\"\n    WHERE NOT EXISTS (\n        SELECT 1\n        FROM \"swimmer\" s\n        WHERE s.\"ID\" = \"record\".\"Swimmer_ID\"\n    );\n\n    DELETE FROM \"record\"\n    WHERE \"Result\" = 'NC';\n\n    IF para_ID IS NULL THEN\n        DELETE FROM \"record\"\n        WHERE \"ID\" IS NULL;\n    ELSE\n        DELETE FROM \"record\"\n        WHERE \"ID\" = para_ID;\n    END IF;\nEND sp;",
+  "calls": [
+    "CALL sp(999, NULL, 99, '1900');",
+    "CALL sp(NULL, '7:48.67', NULL, NULL);",
+    "CALL sp(2, '0:00.00', 99, '1900');",
+    "CALL sp(0, '', -1, '2016');",
+    "CALL sp(-5, '0:00.00', 0, '2011');",
+    "CALL sp(1, '', -100, '');"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-ora-a3",
+    "single_task": "oracle_a3_063",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 454
+    },
+    "prompt_chars": {
+      "singleturn": 3033,
+      "multiturn": 2895
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N1: the text names 'old_logs', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N12: the text names '903', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "task_id": "oracle_a2_154",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "singleturn_prompt": "Implement the stored procedure sp exactly as specified in the attached design document. It must be a PL/SQL procedure, not a function, with exactly four IN parameters in the order shown: sp(arg1 IN PLS_INTEGER, arg2 IN VARCHAR2, arg3 IN PLS_INTEGER, arg4 IN VARCHAR2). The first argument is the pet age used in the routine; the second is the pet type it operates on; the third is the student major; the fourth is the student first name. Follow the design document's processing steps and their required order so the resulting pet, student, and pet-ownership data matches what it specifies. Return only the complete stored procedure, with no extra commentary.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document"
+    }
+  ],
+  "db_context": {
+    "database": "pets_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Has_Pet , columns = [ StuID ( NUMBER | values : 1001 , 1002 ) , PetID ( NUMBER | values : 2001 , 2002 ) ]\ntable Pets , columns = [ PetID ( NUMBER | primary key | values : 2001 , 2002 ) , PetType ( VARCHAR2 | values : cat , dog ) , pet_age ( NUMBER | values : 3 , 2 ) , weight ( NUMBER | values : 12 , 13.4 ) ]\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1001 , 1002 ) , LName ( VARCHAR2 | values : Smith , Kim ) , Fname ( VARCHAR2 | values : Linda , Tracy ) , Age ( NUMBER | values : 18 , 19 ) , Sex ( VARCHAR2 | values : F ) , Major ( NUMBER | values : 600 ) , Advisor ( NUMBER | values : 1121 , 7712 ) , city_code ( VARCHAR2 | values : BAL , HKG ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp (\n    para_pet_age IN PLS_INTEGER,\n    para_PetType IN VARCHAR2,\n    para_Major IN PLS_INTEGER,\n    para_Fname IN VARCHAR2\n) IS\n    result_num PLS_INTEGER := 0;\n    label_text VARCHAR2(4000);\n    v_pet_weight NUMBER;\n    CURSOR c_pets IS\n        SELECT \"weight\"\n        FROM \"Pets\"\n        WHERE \"PetType\" = para_PetType\n        FOR UPDATE;\nBEGIN\n    UPDATE \"Pets\"\n    SET \"weight\" = \"weight\" + 1\n    WHERE \"PetType\" = para_PetType;\n\n    OPEN c_pets;\n    LOOP\n        FETCH c_pets INTO v_pet_weight;\n        EXIT WHEN c_pets%NOTFOUND;\n        IF v_pet_weight < 15 THEN\n            UPDATE \"Pets\"\n            SET \"weight\" = \"weight\" + 1\n            WHERE CURRENT OF c_pets;\n        END IF;\n    END LOOP;\n    CLOSE c_pets;\n\n    result_num := ROUND(para_pet_age + 3);\n\n    UPDATE \"Pets\"\n    SET \"pet_age\" = result_num\n    WHERE \"PetType\" = para_PetType;\n\n    IF para_pet_age > 10 THEN\n        result_num := ROUND(result_num * 2);\n\n        UPDATE \"Student\"\n        SET \"Advisor\" = para_Major + result_num\n        WHERE \"Major\" = para_Major\n          AND \"city_code\" = 'BAL';\n    END IF;\n\n    label_text := 'label';\n\n    UPDATE \"Student\"\n    SET \"Major\" = para_Major + result_num\n    WHERE \"Fname\" = para_Fname;\n\n    result_num := ROUND(result_num - 5);\n\n    DELETE FROM \"Pets\"\n    WHERE \"pet_age\" = para_pet_age;\n\n    UPDATE \"Pets\"\n    SET \"PetType\" = para_PetType || label_text\n    WHERE \"pet_age\" = para_pet_age;\n\n    result_num := ROUND(result_num + 12);\n\n    UPDATE \"Student\"\n    SET \"Fname\" = para_Fname || '_end'\n    WHERE \"Major\" = para_Major;\n\n    DELETE FROM \"Student\"\n    WHERE \"Major\" < result_num;\n\n    DELETE FROM \"Has_Pet\" h\n    WHERE NOT EXISTS (\n        SELECT 1 FROM \"Student\" s\n        WHERE s.\"StuID\" = h.\"StuID\"\n    );\n\n    label_text := 'complete';\n\n    UPDATE \"Pets\"\n    SET \"pet_age\" = result_num\n    WHERE \"PetType\" = para_PetType;\n\n    result_num := ROUND(TRUNC(result_num / 3));\n\n    UPDATE \"Student\"\n    SET \"Major\" = result_num\n    WHERE \"Fname\" = para_Fname;\n\n    DELETE FROM \"Pets\"\n    WHERE \"PetType\" = label_text;\n\n    DELETE FROM \"Has_Pet\" h\n    WHERE NOT EXISTS (\n        SELECT 1 FROM \"Pets\" p\n        WHERE p.\"PetID\" = h.\"PetID\"\n    );\n\n    UPDATE \"Student\"\n    SET \"Advisor\" = \"Advisor\" + CASE \"city_code\"\n                                    WHEN 'BAL' THEN 1\n                                    WHEN 'HKG' THEN 2\n                                 END\n    WHERE \"Major\" = para_Major\n      AND \"city_code\" IN ('BAL', 'HKG');\nEND sp;",
+  "calls": [
+    "CALL sp(11, 'dog', 600, 'Linda')",
+    "CALL sp(10, 'cat', 600, 'Linda_end')",
+    "CALL sp(NULL, 'cat', 600, 'Linda_end')",
+    "CALL sp(-3, 'dog', NULL, 'Linda_end')",
+    "CALL sp(-9, 'dog', 2, NULL)",
+    "CALL sp(10, 'bird', 600, '_end')",
+    "CALL sp(0, NULL, 6, '_end')"
+  ],
+  "single_turn": {
+    "recipe": "a2",
+    "base_run": "o1-base-a2",
+    "base_task": "oracle_a2_154",
+    "identity": {
+      "check": "document_coverage",
+      "passed": true,
+      "elements": 35
+    },
+    "hidden": {
+      "coverage_inventory": {
+        "parameters": [
+          "para_pet_age",
+          "para_PetType",
+          "para_Major",
+          "para_Fname"
+        ],
+        "tables": [
+          "Has_Pet",
+          "Pets",
+          "Student"
+        ],
+        "columns": [
+          "Advisor",
+          "Fname",
+          "Major",
+          "PetID",
+          "PetType",
+          "StuID",
+          "city_code",
+          "pet_age",
+          "weight"
+        ],
+        "literals": [
+          "BAL",
+          "HKG",
+          "_end",
+          "complete",
+          "label"
+        ],
+        "numbers": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "5",
+          "10",
+          "12",
+          "15",
+          "4000"
+        ],
+        "operations": [
+          "delete:Has_Pet",
+          "delete:Pets",
+          "delete:Student",
+          "update:Pets",
+          "update:Student"
+        ]
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4536,
+      "singleturn": 657
+    },
+    "material_chars": {
+      "design_document.md": 6983
+    },
+    "leakage": {
+      "gated": 10,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "design_document.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "design_document.md",
+    "level": 1,
+    "passes": 1
+  }
+}

@@ -1,0 +1,395 @@
+{
+  "task_id": "oracle_b1_066",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Here is the current procedure (`current_procedure.sql`); apply the attached change request (`change_request.md`). Keep the procedure named `sp(arg1 NUMBER, arg2 VARCHAR2)`, with the first argument being the country id to filter by and the second argument being the new coaster name to apply. Implement the change exactly, then return the complete updated stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which exact failures require a coaster to be reset to the default name?",
+      "aliases": [
+        "What are the operating-status, height, and park-average conditions that force the default name?",
+        "Which coasters are reset in the final defaulting pass?"
+      ],
+      "answer": "After the exact-threshold coasters have been given the provided name, reset to the default name any coaster whose operating status is not exactly the word 'Operating' (including coasters with no status); reset to the default name any coaster whose height is missing or at most 100; and reset to the default name any coaster that has a park and a length with that length strictly less than the average length of all coasters in the same park. That park average is computed over every coaster in the same park, including the coaster being evaluated.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Thereafter, any coaster whose operating status is not exactly the word",
+        "stage": "reasoning",
+        "span": [
+          1014,
+          1452
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Thereafter, any coaster whose operating status is not exactly the word Operating, including coasters with no status, must have its name reset to the default name; any coaster whose height is missing or is at most 100 must also be reset to the default name; and any coaster that has a park and a length, with that length strictly less than the average length of all coasters in that same park, must have its name reset to the default name.",
+        "unit": "step:4",
+        "invariant": "Only coasters that satisfy the operating-status, height, and same-park average-length conditions may keep the provided name; any coaster that fails one of those conditions must end with the default name."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the cork gate?",
+      "aliases": [
+        "cork gate",
+        "What does the cork gate do?",
+        "What does it mean for the second argument to pass the cork gate?"
+      ],
+      "answer": "It is the mandatory pre-write validation that the second argument is not null; if it is null, the procedure stops with Oracle error ORA-20001 and a message made exactly from the second argument's own name followed by ' must not be NULL'.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Before anything is written, the second argument must be checked: if it",
+        "stage": "jargon",
+        "span": [
+          366,
+          598
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Before anything is written, the second argument must be checked: if it is null, the procedure must stop with Oracle error ORA-20001 and with a message made exactly from the second argument's own name followed by ' must not be NULL'.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "cork gate"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the merit scrub?",
+      "aliases": [
+        "merit scrub",
+        "What does the merit scrub do?",
+        "What does it mean for a coaster to fail the merit scrub?"
+      ],
+      "answer": "It is the post-name reset that runs after the exact-threshold coasters get the provided name; it defaults any coaster that fails the operating-status, height, or same-park average-length condition, with the park average computed over every coaster in the same park including the coaster being evaluated.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Because these last resets happen after the exact-threshold coasters ar",
+        "stage": "jargon",
+        "span": [
+          1341,
+          1581
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Because these last resets happen after the exact-threshold coasters are given the provided name, a coaster can satisfy the country threshold and still end up with the default name if it fails the status, height, or park-average requirement.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null,
+      "term": "merit scrub"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Does the cursor pass rename coasters whose country identifier is not strictly greater than the first argument?",
+      "aliases": [
+        "What is the exact scope of the cursor-pass rename?",
+        "Are coasters below the first argument also renamed in the cursor pass?",
+        "Is the cursor-pass rename limited to coasters with country identifier strictly greater than the first argument?"
+      ],
+      "answer": "The cursor pass renames only coasters whose country identifier is strictly greater than the first argument.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "The cursor pass must rename only coasters whose country identifier is ",
+        "stage": "mask",
+        "span": [
+          439,
+          619
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The cursor pass must rename only coasters whose country identifier is strictly greater than the first argument; coasters exactly at the first argument are not renamed in that pass.",
+        "unit": "step:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "Over how many of the coasters in the same park is the park average computed?",
+      "aliases": [
+        "Does the park average use every coaster in the same park or only some of them?",
+        "Which coasters are included in the park average?",
+        "What is the exact denominator for the park average?"
+      ],
+      "answer": "The park average is computed over every coaster in the same park, including the coaster being evaluated.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "That park average must be computed over every coaster in the same park",
+        "stage": "mask",
+        "span": [
+          1070,
+          1180
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "That park average must be computed over every coaster in the same park, including the coaster being evaluated.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which column is 'Location' in the roller_coaster schema?",
+      "aliases": [
+        "Location",
+        "What object is Location meant to be?",
+        "Is Location an old name for Park?",
+        "Where should Location be resolved in the schema?"
+      ],
+      "answer": "No table or column named Location exists; the document means the Park column of roller_coaster.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          333,
+          337
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Park",
+        "unit": "ref:Park",
+        "fake": "Location",
+        "occurrences": 4
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named Location; the real object is Park",
+          "value": "Park"
+        },
+        {
+          "where": "change_request.md: identifier references",
+          "text": "the document refers to Location",
+          "value": "Location"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Greater Country_ID rows get the new name",
+      "text": "Every roller coaster whose Country_ID is greater than the supplied country id has its Name column set to the new coaster name.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT * FROM \"roller_coaster\"\n        WHERE \"Country_ID\" > para_Country_ID\n        FOR UPDATE;\n        UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Not-greater Country_ID rows are cleared",
+      "text": "Every roller coaster whose Country_ID is less than or equal to the supplied country id has its Name column set to an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Name\" = '' WHERE \"Country_ID\" <= para_Country_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Equal Country_ID rows get the new name",
+      "text": "Every roller coaster whose Country_ID equals the supplied country id has its Name column set to the new coaster name, after the less-or-equal clearing is done.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE \"Country_ID\" = para_Country_ID;",
+        "span": [
+          679,
+          763
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Non-empty Status clears Name",
+      "text": "Any roller coaster with a non-empty Status has its Name column set to an empty string, even if it was just given the new coaster name.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Name\" = ''\n     WHERE NVL(\"Status\", '') <> '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Park averages are over present Lengths",
+      "text": "For each Park value that is not null, calculate the average Length of the roller coasters with that Park, using only the Length values that are present.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT \"Park\" AS park_name, AVG(\"Length\") AS avg_len\n        FROM \"roller_coaster\"\n        WHERE \"Park\" IS NOT NULL\n        GROUP BY \"Park\"\n        ORDER BY \"Park\"",
+        "span": [
+          978,
+          1141
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Shorter-than-park-average rows are cleared",
+      "text": "Any roller coaster whose Length is less than the average Length for its Park has its Name column set to an empty string. Rows with no Park are not affected by this rule.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\"\n           SET \"Name\" = ''\n         WHERE \"Park\" = park_rec.PARK_NAME\n           AND \"Length\" < park_rec.AVG_LEN;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Later clearing rules override earlier assignments",
+      "text": "Clearing rules for Status, Height and park average run after the country-id assignments. A row can first receive the new coaster name then be cleared to an empty name.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Name\" = '' WHERE \"Country_ID\" <= para_Country_ID;\n    UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE \"Country_ID\" = para_Country_ID;\n    UPDATE \"roller_coaster\" SET "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "No result set is returned",
+      "text": "The procedure returns no result set or output value. Its only effect is to update rows in the roller_coaster table.",
+      "covers": [],
+      "anchor": {
+        "statement": "CREATE OR REPLACE PROCEDURE sp(para_Country_ID NUMBER, para_Name VARCHAR2) IS",
+        "span": [
+          0,
+          77
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Only Name is changed",
+      "text": "The only effect of the procedure is to write to the Name column of the roller_coaster table.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n    UPDATE \"roller_coaster\" SET \"Name\" = '' WHERE \"Country_ID\" <= para_Country_ID;\n    UPDATE \"roller_coaster\" SET \"Name\" = "
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "roller_coaster",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable country , columns = [ Country_ID ( NUMBER | primary key | values : 3 , 3 ) , Name ( VARCHAR2 | values : Finland , Finland ) , Population ( NUMBER | values : 5261008 , 9047752 ) , Area ( NUMBER | values : 338145 , 83871 ) , Languages ( VARCHAR2 | values : Finnish Swedish , Finnish Swedish ) ]\ntable roller_coaster , columns = [ Roller_Coaster_ID ( NUMBER | primary key | values : 4 , 2 ) , Name ( VARCHAR2 | values : Dauling Dragon , Boardwalk Bullet ) , Park ( VARCHAR2 | values : Holiday World , Mt. Olympus ) , Country_ID ( NUMBER | values : 1 , 3 ) , Length ( NUMBER | values : 3914 , 3914 ) , Height ( NUMBER | values : 96 , 136 ) , Speed ( VARCHAR2 | values : 57 , 37.9 ) , Opened ( VARCHAR2 | values : 2011 , May 6, 2006 ) , Status ( VARCHAR2 | values : Operating , Operating ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Country_ID NUMBER, para_Name VARCHAR2) IS\n    CURSOR ref_cursor IS\n        SELECT * FROM \"roller_coaster\"\n        WHERE \"Country_ID\" > para_Country_ID\n        FOR UPDATE;\n    rec \"roller_coaster\"%ROWTYPE;\nBEGIN\n    IF para_Name IS NULL THEN\n        RAISE_APPLICATION_ERROR(-20001, 'para_Name must not be NULL');\n    END IF;\n\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor%NOTFOUND;\n        UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default' WHERE \"Country_ID\" <= para_Country_ID;\n    UPDATE \"roller_coaster\" SET \"Name\" = para_Name WHERE \"Country_ID\" = para_Country_ID;\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default'\n     WHERE NVL(\"Status\", 'X') <> 'Operating';\n    UPDATE \"roller_coaster\" SET \"Name\" = 'Default'\n     WHERE NVL(\"Height\", 0) <= 100;\n    FOR park_rec IN (\n        SELECT \"Park\" AS park_name, AVG(\"Length\") AS avg_len\n        FROM \"roller_coaster\"\n        WHERE \"Park\" IS NOT NULL\n        GROUP BY \"Park\"\n        ORDER BY \"Park\"\n    ) LOOP\n        UPDATE \"roller_coaster\"\n           SET \"Name\" = 'Default'\n         WHERE \"Park\" = park_rec.PARK_NAME\n           AND \"Length\" < park_rec.AVG_LEN;\n    END LOOP;\nEND;",
+  "calls": [
+    "CALL sp(1, 'A');",
+    "CALL sp(3, 'B');",
+    "CALL sp(4, 'C');",
+    "CALL sp(0, 'D');",
+    "CALL sp(-1, 'E');",
+    "CALL sp(2, 'F');",
+    "CALL sp(3, 'G');",
+    "CALL sp(1, 'I');"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-ora-b1",
+    "single_task": "oracle_b1_066",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 538,
+      "change_request.md": 1394
+    },
+    "prompt_chars": {
+      "singleturn": 389,
+      "multiturn": 389
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 1,
+      "wanted": 11,
+      "dropped": 2,
+      "dropped_why": [
+        "N1: the text names '20001', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the text names '100', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

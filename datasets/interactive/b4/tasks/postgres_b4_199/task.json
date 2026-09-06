@@ -1,0 +1,385 @@
+{
+  "task_id": "postgres_b4_199",
+  "scenario": "b4",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please finish the attached incomplete procedure by filling only the TODO hole. Nothing outside that missing block should change. The interface is fixed as `sp(arg1 integer, arg2 integer, arg3 integer, arg4 integer)`: the first argument is the rank value, the second is the age value, the third is the pilot number, and the fourth is the record number.\n\nAt the hole, work only with current pilots, their records, and the aircraft fuel lookup. Apply each effect using standard set-based SQL DML semantics. The checks and changes must see the data left by earlier effects in the same call, because those changes can alter later matches.\n\nUse the Brindle handoff. The missing pass’s dependent checks must maintain this ordered signed-correction invariant: the current truth of the fourth record number/third pilot number match, the existence of any current pilot at the second age with nationality exactly United States, the Diesel fuel status of the current fourth-numbered record’s aircraft, and the current third-numbered pilot being on exactly Virginia Union are paired respectively with that pilot’s age, the fourth-numbered record’s aircraft assignment, the third-numbered pilot’s rank, and all that pilot’s records’ aircraft assignments; each true fact is the positive case and each false fact the equal negative case, with unit magnitude except for the final aircraft-assignment pairing, whose magnitude is the current local count.\n\nAfter those dependent checks, the local count has to be advanced by 1, then the rest of the missing cleanup must leave the data as follows before the attached age-based deletion runs: pilots at the second age have rank set to the current running value plus the local count; records for pilots numbered strictly greater than the current running value are gone; the running value is raised; records for the third-numbered pilot have their record number set to the fourth argument plus the local count; pilots ranked strictly below the current running value are gone; the local count is doubled; pilots whose rank equals the first argument have age set to the second argument plus the running value; and the fourth-numbered record has its pilot number set to the third argument minus the local count.\n\nUse exact integer comparisons and exact text matching. Don’t add exception handling, transaction control, retries, custom errors, or any extra result output. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are standard set-based SQL DML semantics for matching rows?",
+      "aliases": [
+        "standard set-based SQL DML semantics",
+        "What happens under standard SQL DML when rows match or no rows match?",
+        "How do normal set-based SQL updates and deletes apply to matching rows?",
+        "Under SQL DML, what does an effect do when there are zero matching rows?"
+      ],
+      "answer": "Every effect applies to all current rows that match; no match just means no data change.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Every effect applies to all current rows that match; no match just mea",
+        "stage": "commonsense",
+        "span": [
+          442,
+          530
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Every effect applies to all current rows that match; no match just means no data change.",
+        "unit": "requirement:5",
+        "concept": "standard set-based SQL DML semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "For each paired current fact, which target is increased when true and decreased when false, and in what order?",
+      "aliases": [
+        "Which four conditional updates does the signed-correction invariant require?",
+        "What are the true and false branches for the dependent checks?",
+        "How do the current predicates translate into age, aircraft-assignment, and rank changes?"
+      ],
+      "answer": "Evaluate and apply these four dependent checks in the listed order, each against the current state left by previous effects. First, if a record currently has record number equal to the fourth argument and pilot number equal to the third argument, increase the third-numbered pilot’s age by 1; otherwise decrease that pilot’s age by 1. Second, if any current pilot has age equal to the second argument and nationality exactly United States, increase the fourth-numbered record’s aircraft assignment by 1; otherwise decrease it by 1. Third, if the current fourth-numbered record is tied to an aircraft whose fuel is exactly Diesel, increase the third-numbered pilot’s rank by 1; otherwise decrease it by 1. Fourth, if the current third-numbered pilot is on exactly Virginia Union, increase all that pilot’s records’ aircraft assignment by the current local count; otherwise decrease all those aircraft assignments by the current local count.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The missing pass is: whether a record currently has both the fourth re",
+        "stage": "reasoning",
+        "span": [
+          708,
+          1404
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The missing pass is: whether a record currently has both the fourth record number and third pilot number decides whether that pilot’s age goes up by 1 or down by 1; whether any current pilot has the second age and nationality exactly United States decides whether the fourth-numbered record’s aircraft assignment goes up by 1 or down by 1; whether the current fourth-numbered record is tied to an aircraft whose fuel is exactly Diesel decides whether the third-numbered pilot’s rank goes up by 1 or down by 1; whether the current third-numbered pilot is on exactly Virginia Union decides whether all that pilot’s records have aircraft assignment increased or decreased by the current local count.",
+        "unit": "requirement:8",
+        "invariant": "The missing pass’s dependent checks maintain an ordered signed-correction invariant: each listed current fact is paired with its target value, truth is the positive case, falsity is the equal negative case, and the final aircraft-assignment pairing uses the current local count as its magnitude while the others use unit magnitude."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Brindle handoff",
+      "aliases": [
+        "Brindle handoff",
+        "what does Brindle handoff refer to",
+        "which values are in the Brindle handoff",
+        "what should I use for the Brindle handoff"
+      ],
+      "answer": "The Brindle handoff is the current running value and local count left by the attached code.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use the current running value and local count left by the attached cod",
+        "stage": "jargon",
+        "span": [
+          635,
+          707
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use the current running value and local count left by the attached code.",
+        "unit": "requirement:7"
+      },
+      "retracted_claim": null,
+      "term": "Brindle handoff"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "by how much the running value is raised",
+      "aliases": [
+        "what amount is added to the running value",
+        "the increment applied to the running value",
+        "how far the running value is advanced"
+      ],
+      "answer": "The running value is raised by 5.",
+      "anchor": {
+        "file": "prompt",
+        "section": "After those dependent checks, the local count has to be advanced by 1,",
+        "stage": "mask",
+        "span": [
+          1437,
+          2239
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After those dependent checks, the local count has to be advanced by 1, then the rest of the missing cleanup must leave the data as follows before the attached age-based deletion runs: pilots at the second age have rank set to the current running value plus the local count; records for pilots numbered strictly greater than the current running value are gone; the running value is raised by 5; records for the third-numbered pilot have their record number set to the fourth argument plus the local count; pilots ranked strictly below the current running value are gone; the local count is doubled; pilots whose rank equals the first argument have age set to the second argument plus the running value; and the fourth-numbered record has its pilot number set to the third argument minus the local count.",
+        "unit": "requirement:9"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the checks use the current state or the original state",
+      "aliases": [
+        "whether later matches see earlier effects",
+        "whether the pass checks current relationships or original relationships",
+        "whether the dependent checks are based on data left by prior changes"
+      ],
+      "answer": "The correct statement is that the checks use the current state: they must see the data left by earlier effects in the same call.",
+      "anchor": {
+        "file": "incomplete_procedure.sql",
+        "section": "the TODO comment",
+        "stage": "contradiction",
+        "span": [
+          674,
+          1044
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "-- TODO: TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the current pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete.",
+        "inserted": "-- TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the original pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete.",
+        "unit": "requirement:6",
+        "mode": "replace"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: The checks and changes must see the data left by earlier effects in th",
+          "text": "The checks and changes must see the data left by earlier effects in the same call, because those changes can alter later matches.",
+          "value": "current"
+        },
+        {
+          "where": "incomplete_procedure.sql: the TODO comment",
+          "text": "-- TODO: TODO: restore the mid-procedure pilot and record adjustment pass after the rank branch: check the original pilot/record relationships and related nationality, fuel, and team attributes to nudge ages, aircraft assignments, and ranks, then advance the local counter/result bookkeeping and apply the follow-up pilot/record cleanup before the final age-based delete.",
+          "value": "original"
+        }
+      ],
+      "truthful_side": "prompt: The checks and changes must see the data left by earlier effects in th",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Rank negative: set running value and update pilot rank",
+      "text": "If the rank parameter is negative, the running value is set to rank plus 10, and all pilots with the given age have their rank set to that running value.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Rank < 0 THEN result_val := para_Rank + 10; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Age\" = para_Age;",
+        "span": [
+          199,
+          313
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Rank between 0 and 9: set running value and delete pilots",
+      "text": "If the rank parameter is less than 10 (and not negative), the running value is set to rank times 2, and all pilots with that rank are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Rank < 10 THEN result_val := para_Rank * 2; DELETE FROM \"pilot\" WHERE \"Rank\" = para_Rank;",
+        "span": [
+          314,
+          414
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Rank between 10 and 19: set running value and update record pilot",
+      "text": "If the rank parameter is less than 20 (and at least 10), the running value is set to rank minus 3, and the record with the given record ID has its pilot ID set to the given pilot ID plus that running value.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Rank < 20 THEN result_val := para_Rank - 3; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID + result_val WHERE \"Record_ID\" = para_Record_ID;",
+        "span": [
+          415,
+          571
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Rank 20 or more: set running value and delete pilot records",
+      "text": "If the rank parameter is 20 or greater, the running value is set to rank divided by 2, and all pilot records for the given pilot ID are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE result_val := para_Rank / 2; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" = para_Pilot_ID;",
+        "span": [
+          572,
+          666
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Adjust pilot age based on record existence",
+      "text": "If a pilot record exists with both the given record ID and pilot ID, increase that pilot's age by 1; otherwise decrease it by 1.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF EXISTS (SELECT 1 FROM \"pilot_record\" WHERE \"Record_ID\" = para_Record_ID AND \"Pilot_ID\" = para_Pilot_ID) THEN UPDATE \"pilot\" SET \"Age\" = \"Age\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilo",
+        "span": [
+          675,
+          941
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Advance counter, update pilot rank, delete records, increase running value",
+      "text": "The local counter is increased by 1. Then all pilots with the given age have their rank set to the current running value plus the counter. Then all pilot records with a pilot ID greater than the current running value are deleted. Then the running value is increased by 5.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "counter := counter + 1; UPDATE \"pilot\" SET \"Rank\" = result_val + counter WHERE \"Age\" = para_Age; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" > result_val; result_val := result_val + 5;",
+        "span": [
+          1934,
+          2118
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Update record IDs, delete pilots, double counter",
+      "text": "All records for the given pilot have their record ID set to the given record ID plus the current counter. Then all pilots with rank less than the current running value are deleted. Then the local counter is doubled.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID + counter WHERE \"Pilot_ID\" = para_Pilot_ID; DELETE FROM \"pilot\" WHERE \"Rank\" < result_val; counter := counter * 2;",
+        "span": [
+          2119,
+          2288
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update pilot age and record pilot ID",
+      "text": "All pilots with rank equal to the given rank have their age set to the given age plus the current running value. Then the record with the given record ID has its pilot ID set to the given pilot ID minus the current counter.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"pilot\" SET \"Age\" = para_Age + result_val WHERE \"Rank\" = para_Rank; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID - counter WHERE \"Record_ID\" = para_Record_ID;",
+        "span": [
+          2289,
+          2462
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete pilots with age, adjust running value, update record IDs",
+      "text": "All pilots with the given age are deleted. Then the running value is decreased by 4. Then all records for the given pilot have their record ID set to twice the given record ID.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"pilot\" WHERE \"Age\" = para_Age; result_val := result_val - 4; UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID * 2 WHERE \"Pilot_ID\" = para_Pilot_ID;",
+        "span": [
+          2463,
+          2629
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "pilot_record",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable aircraft , columns = [ Aircraft_ID ( integer | primary key | values : 4 , 4 ) , Order_Year ( integer | values : 1992 , 1998 ) , Manufacturer ( text | values : Gillig , Gillig ) , Model ( text | values : Phantom (High Floor) , Phantom (High Floor) ) , Fleet_Series ( text | values : 468-473 (6) , 468-473 (6) ) , Powertrain ( text | values : DD S50 Allison WB-400R , Cummins Westport ISL-G Allison WB-400R ) , Fuel_Propulsion ( text | values : Diesel , Diesel ) ]\ntable pilot , columns = [ Pilot_ID ( integer | primary key | values : 4 , 2 ) , Pilot_name ( text | values : Hakeem Olajuwon , Hakeem Olajuwon ) , Rank ( integer | values : 13 , 13 ) , Age ( integer | values : 33 , 22 ) , Nationality ( text | values : United States , United States ) , Position ( text | values : Forward-Center Team , Forward-Center Team ) , Join_Year ( integer | values : 1999 , 2010 ) , Team ( text | values : Virginia Union , Fordham ) ]\ntable pilot_record , columns = [ Record_ID ( integer | primary key | values : 6 , 4 ) , Pilot_ID ( integer | values : 1 , 1 ) , Aircraft_ID ( integer | values : 2 , 2 ) , integer ( text | values : 2003/01/04 , 2004/01/04 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Rank integer, para_Age integer, para_Pilot_ID integer, para_Record_ID integer) LANGUAGE plpgsql AS $$ DECLARE result_val integer := 0; counter integer := 1; BEGIN IF para_Rank < 0 THEN result_val := para_Rank + 10; UPDATE \"pilot\" SET \"Rank\" = result_val WHERE \"Age\" = para_Age; ELSIF para_Rank < 10 THEN result_val := para_Rank * 2; DELETE FROM \"pilot\" WHERE \"Rank\" = para_Rank; ELSIF para_Rank < 20 THEN result_val := para_Rank - 3; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID + result_val WHERE \"Record_ID\" = para_Record_ID; ELSE result_val := para_Rank / 2; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot_record\" WHERE \"Record_ID\" = para_Record_ID AND \"Pilot_ID\" = para_Pilot_ID) THEN UPDATE \"pilot\" SET \"Age\" = \"Age\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot\" SET \"Age\" = \"Age\" - 1 WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot\" WHERE \"Age\" = para_Age AND \"Nationality\" = 'United States') THEN UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" + 1 WHERE \"Record_ID\" = para_Record_ID; ELSE UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" - 1 WHERE \"Record_ID\" = para_Record_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot_record\" JOIN \"aircraft\" ON \"aircraft\".\"Aircraft_ID\" = \"pilot_record\".\"Aircraft_ID\" WHERE \"pilot_record\".\"Record_ID\" = para_Record_ID AND \"aircraft\".\"Fuel_Propulsion\" = 'Diesel') THEN UPDATE \"pilot\" SET \"Rank\" = \"Rank\" + 1 WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot\" SET \"Rank\" = \"Rank\" - 1 WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; IF EXISTS (SELECT 1 FROM \"pilot\" WHERE \"Pilot_ID\" = para_Pilot_ID AND \"Team\" = 'Virginia Union') THEN UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" + counter WHERE \"Pilot_ID\" = para_Pilot_ID; ELSE UPDATE \"pilot_record\" SET \"Aircraft_ID\" = \"Aircraft_ID\" - counter WHERE \"Pilot_ID\" = para_Pilot_ID; END IF; counter := counter + 1; UPDATE \"pilot\" SET \"Rank\" = result_val + counter WHERE \"Age\" = para_Age; DELETE FROM \"pilot_record\" WHERE \"Pilot_ID\" > result_val; result_val := result_val + 5; UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID + counter WHERE \"Pilot_ID\" = para_Pilot_ID; DELETE FROM \"pilot\" WHERE \"Rank\" < result_val; counter := counter * 2; UPDATE \"pilot\" SET \"Age\" = para_Age + result_val WHERE \"Rank\" = para_Rank; UPDATE \"pilot_record\" SET \"Pilot_ID\" = para_Pilot_ID - counter WHERE \"Record_ID\" = para_Record_ID; DELETE FROM \"pilot\" WHERE \"Age\" = para_Age; result_val := result_val - 4; UPDATE \"pilot_record\" SET \"Record_ID\" = para_Record_ID * 2 WHERE \"Pilot_ID\" = para_Pilot_ID; END; $$;",
+  "calls": [
+    "CALL sp(9, 22, 2, 4);",
+    "CALL sp(10, 33, 1, 4);",
+    "CALL sp(-1, 33, 1, 8);",
+    "CALL sp(20, 33, 1, 16);"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-b4",
+    "single_task": "postgres_b4_199",
+    "surface": [
+      "prompt",
+      "incomplete_procedure.sql"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 1216
+    },
+    "prompt_chars": {
+      "singleturn": 2449,
+      "multiturn": 2448
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N6: the text names 'United States', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N7: the text names 'Diesel', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N8: the text names 'Virginia Union', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

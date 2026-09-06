@@ -1,0 +1,70 @@
+{
+  "task_id": "postgres_b4_102",
+  "scenario": "b4",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please finish the attached incomplete_procedure.sql. Keep the interface fixed as sp(arg1 real, arg2 text): the first argument is the EER cutoff, and the second is the operating mode to target. Only fill the TODO gap; don’t change anything outside it.\n\nIn that gap, for the unit currently being handled, use the same consumption-entry matching rule as the existing usage-scaling line. If the sampled average humidity is known and is over 60.0, those entries’ fan setting ends up as 'High'; otherwise leave it alone.\n\nThermostat changes only apply for the exact case-sensitive mode texts. For 'Heating', when the sampled average outdoor temperature is known and below 15.0, matching entries’ thermostat setting ends up 1.0 higher but not above 28.0; an entry whose setting was null ends at 28.0. For 'Cooling', when the sampled average thermostat setting and indoor temperature are both known and the indoor average is more than 2.0 above that setting average, matching entries’ thermostat setting ends up 1.0 lower but not below 18.0; a null setting ends at 18.0.\n\nIf the already computed capacity ratio is below 0.85, the unit’s rated power is increased by the lower of 1.5 and 1.0 plus 1.0 minus that ratio. Null rated power stays null. The per-entry logged power cap must use the rated power after that possible increase: logged power greater than the current rating ends up equal to the rating; equal, lower, or null logged power is left alone, and no cap happens if the current rating is null.\n\nSet the annual emissions value used by the existing insert. If the already sampled distinct-day count is strictly greater than 0, use the already sampled total energy from before any scaling, divided by that day count, times 365.0, times 0.000233. If the day count is 0, use the unit’s rated power as it was when this unit was first read, before any increase: divide by 1000.0, multiply by 1000.0, then by 0.000233; if that starting rating was null, the emissions value is null.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "lc_air_conditioner",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable air_conditioner_info , columns = [ ac_id ( integer | primary key | values : 1 , 2 , 3 ) , manufacturer ( character varying | values : Daikin , Mitsubishi , LG ) , model ( character varying | values : FTXS35LVMA , MSZ-FH09NA , LP1419IVSM ) , production_year ( integer | values : 2022 , 2021 , 2023 ) , cooling_capacity_btu ( integer | values : 12000 , 9000 , 14000 ) , heating_capacity_btu ( integer | values : 13000 , 10000 , 15000 ) , energy_efficiency_ratio ( numeric | values : 3.5 , 4.0 , 3.8 ) , power_consumption_watts ( numeric | values : 1100.0 , 900.0 , 1200.0 ) , refrigerant_type ( character varying | values : R410A , R32 , R410A ) , noise_level_db ( numeric | values : 19.0 , 20.0 , 21.0 ) , weight_kg ( numeric | values : 32.5 , 28.0 , 34.0 ) , dimensions ( character varying | values : 800x300x200 , 780x290x210 , 820x310x220 ) , warranty_period_months ( integer | values : 60 , 72 , 60 ) ]\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable energy_consumption , columns = [ energy_id ( integer | primary key | values : 1 , 2 , 3 ) , ac_id ( integer | values : 1 , 2 , 3 ) , record_date ( character varying | values : 2023-10-01 , 2023-10-02 , 2023-10-03 ) , energy_consumption_kwh ( numeric | values : 5.5 , 8.0 , 6.0 ) , power_consumption_watts ( numeric | values : 1100.0 , 900.0 , 1200.0 ) , temperature_setting_celsius ( numeric | values : 22.0 , 24.0 , 26.0 ) , mode ( character varying | values : Cooling , Heating , Cooling ) , fan_speed ( character varying | values : High , Medium , Low ) , indoor_temperature_celsius ( numeric | values : 25.0 , 20.0 , 28.0 ) , outdoor_temperature_celsius ( numeric | values : 35.0 , 10.0 , 38.0 ) , humidity_percent ( numeric | values : 60.0 , 50.0 , 65.0 ) ]\ntable refrigerant_properties , columns = [ refrigerant_type ( character varying | primary key ) , phase_change_heat_kj_per_kg ( double precision ) , refrigerant_flow_rate_kg_per_s ( double precision ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_eer_threshold real, para_target_mode text ) LANGUAGE plpgsql AS $$ DECLARE rec RECORD; var_theoretical_btu numeric; var_capacity_ratio numeric; var_actual_eer numeric; var_actual_cop numeric; var_carnot_cop numeric; var_total_kwh numeric; var_sample_days integer; var_avg_indoor numeric; var_avg_outdoor numeric; var_avg_humidity numeric; var_avg_setting numeric; var_effective_rated_power numeric; var_annual_emissions numeric; var_next_id integer; var_emission_factor numeric := 0.000233; BEGIN DELETE FROM \"carbon_emissions\" WHERE \"annual_emissions_tonnes\" <= 0; SELECT COALESCE(MAX(\"id\"), 0) + 1 INTO var_next_id FROM \"carbon_emissions\"; FOR rec IN SELECT a.\"ac_id\", a.\"manufacturer\", a.\"model\", a.\"cooling_capacity_btu\", a.\"power_consumption_watts\", a.\"energy_efficiency_ratio\", a.\"refrigerant_type\", r.\"phase_change_heat_kj_per_kg\", r.\"refrigerant_flow_rate_kg_per_s\" FROM \"air_conditioner_info\" a LEFT JOIN \"refrigerant_properties\" r ON a.\"refrigerant_type\" = r.\"refrigerant_type\" ORDER BY a.\"ac_id\" LOOP IF rec.\"phase_change_heat_kj_per_kg\" IS NOT NULL AND rec.\"refrigerant_flow_rate_kg_per_s\" IS NOT NULL THEN var_theoretical_btu := rec.\"phase_change_heat_kj_per_kg\" * rec.\"refrigerant_flow_rate_kg_per_s\" * 3412.14; var_capacity_ratio := var_theoretical_btu / NULLIF(rec.\"cooling_capacity_btu\", 0); var_actual_eer := rec.\"cooling_capacity_btu\" / NULLIF(rec.\"power_consumption_watts\", 0); ELSE var_capacity_ratio := 1.0; var_actual_eer := rec.\"energy_efficiency_ratio\"; END IF; var_actual_cop := var_actual_eer / 3.412; SELECT COALESCE(SUM(e.\"energy_consumption_kwh\"), 0), COUNT(DISTINCT e.\"record_date\")::integer, AVG(e.\"indoor_temperature_celsius\"), AVG(e.\"outdoor_temperature_celsius\"), AVG(e.\"humidity_percent\"), AVG(e.\"temperature_setting_celsius\") INTO var_total_kwh, var_sample_days, var_avg_indoor, var_avg_outdoor, var_avg_humidity, var_avg_setting FROM \"energy_consumption\" e WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; var_carnot_cop := NULL; IF var_avg_indoor IS NOT NULL AND var_avg_outdoor IS NOT NULL AND var_avg_outdoor > var_avg_indoor THEN var_carnot_cop := (var_avg_indoor + 273.15) / (var_avg_outdoor - var_avg_indoor); END IF; IF var_capacity_ratio < 0.85 OR var_actual_eer < para_eer_threshold OR (var_carnot_cop IS NOT NULL AND var_actual_cop < 0.04 * var_carnot_cop) THEN UPDATE \"energy_consumption\" e SET \"energy_consumption_kwh\" = e.\"energy_consumption_kwh\" * CASE WHEN var_capacity_ratio > 0 THEN 1.0 / var_capacity_ratio ELSE 1.0 END WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; IF var_avg_humidity IS NOT NULL AND var_avg_humidity > 60.0 THEN UPDATE \"energy_consumption\" e SET \"fan_speed\" = 'High' WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; END IF; IF para_target_mode = 'Heating' AND var_avg_outdoor IS NOT NULL AND var_avg_outdoor < 15.0 THEN UPDATE \"energy_consumption\" e SET \"temperature_setting_celsius\" = LEAST(e.\"temperature_setting_celsius\" + 1.0, 28.0) WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; END IF; IF para_target_mode = 'Cooling' AND var_avg_setting IS NOT NULL AND var_avg_indoor IS NOT NULL AND var_avg_indoor > var_avg_setting + 2.0 THEN UPDATE \"energy_consumption\" e SET \"temperature_setting_celsius\" = GREATEST(e.\"temperature_setting_celsius\" - 1.0, 18.0) WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; END IF; IF var_capacity_ratio < 0.85 THEN UPDATE \"air_conditioner_info\" a SET \"power_consumption_watts\" = a.\"power_consumption_watts\" * LEAST(1.5, 1.0 + (1.0 - var_capacity_ratio)) WHERE a.\"ac_id\" = rec.\"ac_id\"; END IF; SELECT a.\"power_consumption_watts\" INTO var_effective_rated_power FROM \"air_conditioner_info\" a WHERE a.\"ac_id\" = rec.\"ac_id\"; UPDATE \"energy_consumption\" e SET \"power_consumption_watts\" = var_effective_rated_power WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode AND var_effective_rated_power IS NOT NULL AND e.\"power_consumption_watts\" > var_effective_rated_power; IF var_sample_days > 0 THEN var_annual_emissions := (var_total_kwh / var_sample_days) * 365.0 * var_emission_factor; ELSE var_annual_emissions := (rec.\"power_consumption_watts\" / 1000.0) * 1000.0 * var_emission_factor; END IF; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") VALUES (var_next_id, var_emission_factor, var_annual_emissions); var_next_id := var_next_id + 1; END IF; END LOOP; END; $$;",
+  "calls": [
+    "CALL sp(CAST(3.8 AS real), 'Cooling');",
+    "CALL sp(CAST(4.0 AS real), 'Heating');",
+    "CALL sp(CAST(4.1 AS real), 'Heating');",
+    "CALL sp(CAST(3.9 AS real), 'Cooling');",
+    "CALL sp(CAST(4.1 AS real), 'Cooling');",
+    "CALL sp(CAST(4.1 AS real), 'Heating');",
+    "CALL sp(CAST(4.0 AS real), 'Cooling');",
+    "CALL sp(CAST(4.1 AS real), 'Cooling');"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "x1-base-b4",
+    "base_task": "postgres_b4_102",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "hole",
+      "statements": 7,
+      "hole_share": 0.368
+    },
+    "hidden": {
+      "removed_code": " IF var_avg_humidity IS NOT NULL AND var_avg_humidity > 60.0 THEN UPDATE \"energy_consumption\" e SET \"fan_speed\" = 'High' WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; END IF; IF para_target_mode = 'Heating' AND var_avg_outdoor IS NOT NULL AND var_avg_outdoor < 15.0 THEN UPDATE \"energy_consumption\" e SET \"temperature_setting_celsius\" = LEAST(e.\"temperature_setting_celsius\" + 1.0, 28.0) WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; END IF; IF para_target_mode = 'Cooling' AND var_avg_setting IS NOT NULL AND var_avg_indoor IS NOT NULL AND var_avg_indoor > var_avg_setting + 2.0 THEN UPDATE \"energy_consumption\" e SET \"temperature_setting_celsius\" = GREATEST(e.\"temperature_setting_celsius\" - 1.0, 18.0) WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode; END IF; IF var_capacity_ratio < 0.85 THEN UPDATE \"air_conditioner_info\" a SET \"power_consumption_watts\" = a.\"power_consumption_watts\" * LEAST(1.5, 1.0 + (1.0 - var_capacity_ratio)) WHERE a.\"ac_id\" = rec.\"ac_id\"; END IF; SELECT a.\"power_consumption_watts\" INTO var_effective_rated_power FROM \"air_conditioner_info\" a WHERE a.\"ac_id\" = rec.\"ac_id\"; UPDATE \"energy_consumption\" e SET \"power_consumption_watts\" = var_effective_rated_power WHERE e.\"ac_id\" = rec.\"ac_id\" AND e.\"mode\" = para_target_mode AND var_effective_rated_power IS NOT NULL AND e.\"power_consumption_watts\" > var_effective_rated_power; IF var_sample_days > 0 THEN var_annual_emissions := (var_total_kwh / var_sample_days) * 365.0 * var_emission_factor; ELSE var_annual_emissions := (rec.\"power_consumption_watts\" / 1000.0) * 1000.0 * var_emission_factor; END IF;",
+      "marker": "-- TODO: Apply operational corrections for the flagged unit before logging emissions: adjust fan and thermostat settings from the sampled conditions, refresh rated power when capacity looks off, sync consumption rows to that rating, and derive the annual emissions value for the insert below.\n",
+      "todo": "Apply operational corrections for the flagged unit before logging emissions: adjust fan and thermostat settings from the sampled conditions, refresh rated power when capacity looks off, sync consumption rows to that rating, and derive the annual emissions value for the insert below."
+    },
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 10436,
+      "singleturn": 2033
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 3090
+    },
+    "leakage": {
+      "gated": 22,
+      "enforced": false,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

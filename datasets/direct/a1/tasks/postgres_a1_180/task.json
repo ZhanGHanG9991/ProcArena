@@ -1,0 +1,53 @@
+{
+  "task_id": "postgres_a1_180",
+  "scenario": "a1",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please write a PostgreSQL PL/pgSQL stored procedure named sp with exactly this interface, replacing any existing one with the same signature: sp(arg1 real, arg2 real, arg3 text, arg4 integer, arg5 real, arg6 text). It has no output parameters and returns no result set.\n\nUse the arguments by position like this: the first is the new January temperature value, the second is the April temperature value to look for, the third is the scoreline text, the fourth is the game id / numeric cutoff, the fifth is the new gross domestic product value for municipalities, and the sixth is the romanized-name / host-place text.\n\nAfter it runs, every weather-by-month row whose April reading equals the second argument must have its January reading set to the first argument. Count exactly how many weather rows matched that April equality; if none match, the count is 0.\n\nDelete every sports game record where the scoreline equals the third argument, or the game id is strictly below the fourth argument, or the result text equals the third argument repeated twice with no separator. The repeated text must use PostgreSQL concat-style null handling, so a null part is treated as empty text.\n\nFor municipality records, set the gross domestic product value to the fifth argument wherever the romanized Chinese name equals the sixth argument repeated twice with no separator, using the same PostgreSQL concat null handling. Also set that same gross domestic product value wherever the regional population count is strictly below the fourth argument. A row that qualifies both ways still ends with the fifth argument.\n\nFor event-host records, rows whose game id equals the fourth argument must get their host place set to the sixth argument, but rows whose event year equals the weather-match count must get their host place set to the third argument. If a row qualifies for both host changes, the event-year-based value wins, so its final host place is the third argument.\n\nUse normal PostgreSQL comparison behavior: equality and less-than checks that are unknown, including because of nulls, do not match. Assigning a null argument writes null. Don’t touch any other data. Don’t add special exception handling, retries, commits, or rollbacks; let errors propagate normally.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [],
+  "db_context": {
+    "database": "city_record",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable city , columns = [ City_ID ( integer | primary key | values : 12 , 3 ) , City ( text | values : Hangzhou ( Zhejiang ) , Jiaxing ( Zhejiang ) ) , Hanzi ( text | values : 金华/ 金華 , 苏州/ 蘇州 ) , Hanyu_Pinyin ( text | values : Sūzhōu , Jiāxīng ) , Regional_Population ( integer | values : 23019148 , 4614100 ) , GDP ( real | values : 688.02 , 244.77 ) ]\ntable hosting_city , columns = [ Year ( integer | primary key | values : 2010 , 2013 ) , Match_ID ( integer | values : 864 , 1296 ) , Host_City ( text | values : 2 , 6 ) ]\ntable match , columns = [ Match_ID ( integer | primary key | values : 4 , 1 ) , integer ( text | values : 18 February 1992 , 23 July 1992 ) , Venue ( text | values : Estadio Cuscatlán , San Salvador , El Salvador , Estadio Cuscatlán , San Salvador , El Salvador ) , Score ( text | values : 3-0 , 1-0 ) , Result ( text | values : 2-0 , 5-1 ) , Competition ( text | values : Friendly match , 1994 FIFA World Cup qualification ) ]\ntable temperature , columns = [ City_ID ( integer | primary key | values : 4 , 10 ) , Jan ( real | values : 18.9 , 17.2 ) , Feb ( real | values : 26.1 , 18.3 ) , Mar ( real | values : 18.3 , 27.8 ) , Apr ( real | values : 26.1 , 28.3 ) , Jun ( real | values : 27.8 , 20.6 ) , Jul ( real | values : 31.1 , 28.9 ) , Aug ( real | values : 31.7 , 31.1 ) , Sep ( real | values : 23.3 , 23.3 ) , Oct ( real | values : 22.8 , 22.8 ) , Nov ( real | values : 20.0 , 20.0 ) , Dec ( real | values : 26.7 , 18.3 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Jan real, para_Apr real, para_Score text, para_Match_ID integer, para_GDP real, para_Hanyu_Pinyin text) LANGUAGE plpgsql AS $$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"temperature\";\n    rec RECORD;\n    apr_match_count integer := 0;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        IF rec.\"Apr\" = para_Apr THEN\n            apr_match_count := apr_match_count + 1;\n            UPDATE \"temperature\" SET \"Jan\" = para_Jan WHERE CURRENT OF ref_cursor;\n        END IF;\n    END LOOP;\n\n    DELETE FROM \"match\" WHERE \"Score\" = para_Score OR \"Match_ID\" < para_Match_ID OR \"Result\" = CONCAT(para_Score, para_Score);\n    UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Hanyu_Pinyin\" = CONCAT(para_Hanyu_Pinyin, para_Hanyu_Pinyin);\n    UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Regional_Population\" < para_Match_ID;\n    UPDATE \"hosting_city\" SET \"Host_City\" = para_Hanyu_Pinyin WHERE \"Match_ID\" = para_Match_ID;\n    UPDATE \"hosting_city\" SET \"Host_City\" = para_Score WHERE \"Year\" = apr_match_count;\n    CLOSE ref_cursor;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(0.0, 26.1, 'no-score', 2, 999.99, 'Alpha');",
+    "CALL sp(19.5, 99.9, '3-0', 864, 888.88, 'Ningbo');",
+    "CALL sp(15.5, 28.3, '1-0', 5000000, 777.77, 'Wenzhou');",
+    "CALL sp(-5.0, 26.1, 'x', 1296, 666.66, 'Hangzhou');",
+    "CALL sp(17.2, 28.3, 'x', 30000000, 555.55, 'Suzhou');"
+  ],
+  "single_turn": {
+    "recipe": "a1",
+    "base_run": "x1-base-a1",
+    "base_task": "postgres_a1_180",
+    "identity": {
+      "check": "no_material",
+      "passed": true
+    },
+    "hidden": {},
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4743,
+      "singleturn": 2317
+    },
+    "material_chars": {},
+    "leakage": {
+      "gated": 12,
+      "enforced": true,
+      "prompt": [],
+      "materials": {}
+    }
+  }
+}

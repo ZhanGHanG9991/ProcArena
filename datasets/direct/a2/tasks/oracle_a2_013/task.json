@@ -1,0 +1,109 @@
+{
+  "task_id": "oracle_a2_013",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "singleturn_prompt": "Please implement the Oracle stored procedure named sp, with exactly the signature sp(arg1 NUMBER, arg2 VARCHAR2, arg3 NUMBER, arg4 VARCHAR2). The first argument is the minimum language-usage percentage, the second is the official-status value to apply, the third is the previous national-output value and threshold, and the fourth is the city name. In business terms: sp should align official-status flags on the language statistics that qualify under the attached design document, then, depending on how many flags were changed, either add a new country record with the third argument as its previous national output or set every city's name to the fourth argument. The attached design document is the authoritative specification for eligibility, branch selection, and all surrounding behaviour; follow it exactly. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document"
+    }
+  ],
+  "db_context": {
+    "database": "world_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable city , columns = [ ID ( NUMBER | primary key | values : 20 , 9 ) , Name ( VARCHAR2 | values : Zaanstad , Apeldoorn ) , CountryCode ( VARCHAR2 | values : NLD , NLD ) , District ( VARCHAR2 | values : Gelderland , Qandahar ) , Population ( NUMBER | values : 440900 , 138020 ) ]\ntable country , columns = [ Code ( VARCHAR2 | primary key | values : EST , ESP ) , Name ( VARCHAR2 | values : United Kingdom , Eritrea ) , Continent ( VARCHAR2 | values : Africa , Africa ) , Region ( VARCHAR2 | values : Northern Africa , Central Africa ) , SurfaceArea ( NUMBER | values : 48511 , 43094 ) , IndepYear ( NUMBER | values : 1991 , 1991 ) , Population ( NUMBER | values : 59225700 , 68470000 ) , LifeExpectancy ( NUMBER | values : 73.2 , 55.8 ) , GNP ( NUMBER | values : 15846 , 5328 ) , GNPOld ( NUMBER | values : 5924 , 6180 ) , LocalName ( VARCHAR2 | values : Ertra , Eesti ) , GovernmentForm ( VARCHAR2 | values : Constitutional Monarchy , Part of Denmark ) , HeadOfState ( VARCHAR2 | values : Negasso Gidada , Josefa Iloilo ) , Capital ( NUMBER | values : 3791 , 608 ) , Code2 ( VARCHAR2 | values : GH , FK ) ]\ntable countrylanguage , columns = [ CountryCode ( VARCHAR2 | primary key | values : ABW , AGO ) , Language ( VARCHAR2 | values : Ambo , Turkmenian ) , IsOfficial ( VARCHAR2 | values : F , F ) , Percentage ( NUMBER | values : 5.4 , 97.9 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Percentage NUMBER, para_IsOfficial VARCHAR2, para_GNPOld NUMBER, para_Name VARCHAR2) IS\n  CURSOR ref_cursor IS\n    SELECT cl.*\n    FROM \"countrylanguage\" cl\n    WHERE cl.\"Percentage\" >= para_Percentage\n      AND DECODE(cl.\"IsOfficial\", para_IsOfficial, 1, 0) = 0\n      AND cl.\"Percentage\" < (\n            SELECT MAX(cl2.\"Percentage\")\n            FROM \"countrylanguage\" cl2\n            WHERE cl2.\"CountryCode\" = cl.\"CountryCode\"\n          )\n      AND EXISTS (\n            SELECT 1\n            FROM \"country\" co\n            WHERE co.\"Code\" = cl.\"CountryCode\"\n              AND co.\"Continent\" = 'Europe'\n              AND co.\"LifeExpectancy\" > (\n                    SELECT AVG(co2.\"LifeExpectancy\")\n                    FROM \"country\" co2\n                    WHERE co2.\"Continent\" = co.\"Continent\"\n              )\n              AND co.\"GNP\" < para_GNPOld\n          )\n    FOR UPDATE;\n  rec ref_cursor%ROWTYPE;\n  total_count INTEGER := 0;\nBEGIN\n  SAVEPOINT sp_start;\n  OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;\n    UPDATE \"countrylanguage\"\n    SET \"IsOfficial\" = para_IsOfficial\n    WHERE CURRENT OF ref_cursor;\n    total_count := total_count + 1;\n  END LOOP;\n  CLOSE ref_cursor;\n  IF total_count < 3 THEN\n    INSERT INTO \"country\" (\"GNPOld\") VALUES (para_GNPOld);\n  ELSE\n    UPDATE \"city\" SET \"Name\" = para_Name;\n  END IF;\nEXCEPTION\n  WHEN OTHERS THEN\n    ROLLBACK TO sp_start;\n    RAISE;\nEND;",
+  "calls": [
+    "CALL sp(0, '', 100000, 'C');",
+    "CALL sp(0, 'F', 100000, NULL);",
+    "CALL sp(0, 'X', 100000, 'H');",
+    "CALL sp(-1, 'F', 100000, 'Zaanstad');",
+    "CALL sp(0, 'Z', 100000, 'Apeldoorn');",
+    "CALL sp(0, 'X', 100000, 'Zaanstad');",
+    "CALL sp(0, 'F', 1000000000, 'Apeldoorn');",
+    "CALL sp(-1, 'X', 1000000000, 'Rotterdam');"
+  ],
+  "single_turn": {
+    "recipe": "a2",
+    "base_run": "o1-base-a2",
+    "base_task": "oracle_a2_013",
+    "identity": {
+      "check": "document_coverage",
+      "passed": true,
+      "elements": 23
+    },
+    "hidden": {
+      "coverage_inventory": {
+        "parameters": [
+          "para_Percentage",
+          "para_IsOfficial",
+          "para_GNPOld",
+          "para_Name"
+        ],
+        "tables": [
+          "city",
+          "country",
+          "countrylanguage"
+        ],
+        "columns": [
+          "Code",
+          "Continent",
+          "CountryCode",
+          "GNP",
+          "GNPOld",
+          "IsOfficial",
+          "LifeExpectancy",
+          "Name",
+          "Percentage"
+        ],
+        "literals": [
+          "Europe"
+        ],
+        "numbers": [
+          "0",
+          "1",
+          "3"
+        ],
+        "operations": [
+          "insert:country",
+          "update:city",
+          "update:countrylanguage"
+        ]
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 3685,
+      "singleturn": 870
+    },
+    "material_chars": {
+      "design_document.md": 7501
+    },
+    "leakage": {
+      "gated": 9,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "design_document.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "design_document.md",
+    "level": 2,
+    "passes": 2
+  }
+}

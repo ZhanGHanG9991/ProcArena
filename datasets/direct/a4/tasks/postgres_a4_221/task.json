@@ -1,0 +1,149 @@
+{
+ "task_id": "postgres_a4_221",
+ "scenario": "a4",
+ "dialect": "postgres",
+ "singleturn_prompt": "Build the stale-data cleanup procedure for the manager/railway/train area. It should clear old marked records and reconcile the related manager-to-railway links for one target manager and one target railway.\n\nCreate procedure `sp(arg1 integer, arg2 text, arg3 integer, arg4 integer, arg5 text, arg6 integer)`. Parameters, in order: reference age, reference text value, compatibility level value, target manager number, reference year/text value, and target railway number.\n\nUse `template.sql` as the procedure wrapper and fill only the slots described in `slots.md`. Don’t change anything outside the slots. Return the complete stored procedure, and nothing else.",
+ "materials": [
+  {
+   "file": "template.sql",
+   "kind": "template"
+  },
+  {
+   "file": "slots.md",
+   "kind": "slot dictionary"
+  }
+ ],
+ "db_context": {
+  "database": "railway",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable manager , columns = [ Manager_ID ( integer | primary key | values : 6 , 4 ) , Name ( text | values : Sandy Lyle , Sandy Lyle ) , Country ( text | values : United States , United States ) , Working_year_starts ( text | values : 1999 , 2001 ) , Age ( integer | values : 55 , 46 ) , Level ( integer | values : 5 , 7 ) ]\ntable railway , columns = [ Railway_ID ( integer | primary key | values : 3 , 3 ) , Railway ( text | values : SECR , GWRSn ) , Builder ( text | values : Swindon Works , GWR Swindon ) , Built ( text | values : 1907 , 1909 ) , Wheels ( text | values : 4-4-2 , 4-6-0 ) , Location ( text | values : Barrow Hill , Bressingham ) , ObjectNumber ( text | values : 1975-7005 , 1975-7005 ) ]\ntable railway_manage , columns = [ Railway_ID ( integer | primary key | values : 8 , 8 ) , Manager_ID ( integer | values : 3 , 2 ) , From_Year ( text | values : 2011 , 2013 ) ]\ntable train , columns = [ Train_ID ( integer | primary key | values : 6 , 9 ) , Train_Num ( text | values : 16032 , 16032 ) , Name ( text | values : Andaman Exp , Andaman Exp ) , From ( text | values : Ballarshah , Wardha ) , Arrival ( text | values : 08:54 , 09:48 ) , Railway_ID ( integer | values : 2 , 3 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Age integer, para_Working_year_starts text, para_Level integer, para_Manager_ID integer, para_From_Year text, para_Railway_ID integer) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; v_del_count integer := 0; v_batch_limit integer := 8; cur CURSOR FOR SELECT \"Age\" FROM \"manager\" WHERE \"Working_year_starts\" = 'MARK_FOR_DELETION' ORDER BY \"Age\" ASC NULLS LAST, \"Manager_ID\" ASC LIMIT v_batch_limit; BEGIN UPDATE \"manager\" SET \"Level\" = -1; OPEN cur; LOOP FETCH cur INTO rec_id; EXIT WHEN NOT FOUND; DELETE FROM \"manager\" WHERE \"Age\" = rec_id; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = rec_id; DELETE FROM \"manager\" WHERE \"Level\" = rec_id; DELETE FROM \"railway_manage\" WHERE \"Railway_ID\" = rec_id; v_del_count := v_del_count + 1; END LOOP; CLOSE cur; DELETE FROM \"train\" t USING \"railway\" r WHERE t.\"Railway_ID\" = r.\"Railway_ID\" AND r.\"Railway_ID\" = para_Railway_ID AND r.\"Builder\" = para_Working_year_starts AND r.\"Built\" = para_From_Year; DELETE FROM \"train\" WHERE \"Railway_ID\" = para_Railway_ID AND \"Name\" = para_Working_year_starts; DELETE FROM \"railway\" WHERE \"Railway_ID\" = para_Railway_ID AND \"Built\" = para_From_Year; DELETE FROM \"train\" WHERE \"From\" = para_Working_year_starts AND \"Arrival\" = para_From_Year; UPDATE \"manager\" SET \"Level\" = -2; UPDATE \"railway_manage\" SET \"Railway_ID\" = v_del_count WHERE \"Manager_ID\" = para_Manager_ID; IF v_del_count = v_batch_limit THEN DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID AND \"From_Year\" IS NOT DISTINCT FROM para_From_Year; ELSE UPDATE \"railway_manage\" SET \"From_Year\" = para_From_Year WHERE \"Manager_ID\" = para_Manager_ID AND \"Railway_ID\" = v_del_count; END IF; DELETE FROM \"manager\" WHERE \"Working_year_starts\" IS NULL; DELETE FROM \"railway_manage\" WHERE \"From_Year\" IS NULL; DELETE FROM \"manager\" WHERE \"Level\" < 0; DELETE FROM \"railway_manage\" WHERE \"Railway_ID\" < 0; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 1; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 1; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 2; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 2; DELETE FROM \"manager\" WHERE \"Age\" = para_Age - 3; DELETE FROM \"railway_manage\" WHERE \"Manager_ID\" = para_Manager_ID - 3; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = 'extra_stale'; DELETE FROM \"railway_manage\" WHERE \"From_Year\" = 'extra_stale_log'; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = 'more_stale'; DELETE FROM \"railway_manage\" WHERE \"From_Year\" = 'more_stale_log'; DELETE FROM \"manager\" WHERE \"Working_year_starts\" = 'final_stale'; DELETE FROM \"railway_manage\" WHERE \"From_Year\" = 'final_stale_log'; END; $$;",
+ "calls": [
+  "CALL sp(46, 'GWR Swindon', 7, 3, '1909', 3);",
+  "CALL sp(55, 'Andaman Exp', 5, 3, '2014', 2);",
+  "CALL sp(46, 'Ballarshah', 7, 3, '08:54', 2);",
+  "CALL sp(55, 'Swindon Works', 5, 3, '1907', 3);",
+  "CALL sp(0, 'Wardha', 0, 3, '09:48', 3);",
+  "CALL sp(46, 'SECR', 7, 3, 'extra_stale_log', 3);"
+ ],
+ "single_turn": {
+  "recipe": "a4",
+  "base_run": "x2-base-a4",
+  "base_task": "postgres_a4_221",
+  "identity": {
+   "check": "substitute",
+   "passed": true,
+   "slots": 37,
+   "slot_share": 0.507
+  },
+  "hidden": {
+   "bindings": {
+    "{SLOT_1}": "\"Level\"",
+    "{SLOT_2}": "-1",
+    "{SLOT_3}": "\"Age\" = rec_id",
+    "{SLOT_4}": "\"Manager_ID\" = rec_id",
+    "{SLOT_5}": "\"Level\" = rec_id",
+    "{SLOT_6}": "\"Railway_ID\" = rec_id",
+    "{SLOT_7}": "v_del_count + 1",
+    "{SLOT_8}": "t.\"Railway_ID\" = r.\"Railway_ID\" AND r.\"Railway_ID\" = para_Railway_ID AND r.\"Builder\" = para_Working_year_starts AND r.\"Built\" = para_From_Year",
+    "{SLOT_9}": "\"Railway_ID\" = para_Railway_ID AND \"Name\" = para_Working_year_starts",
+    "{SLOT_10}": "\"Railway_ID\" = para_Railway_ID AND \"Built\" = para_From_Year",
+    "{SLOT_11}": "\"From\" = para_Working_year_starts AND \"Arrival\" = para_From_Year",
+    "{SLOT_12}": "\"Level\"",
+    "{SLOT_13}": "-2",
+    "{SLOT_14}": "\"Railway_ID\"",
+    "{SLOT_15}": "v_del_count",
+    "{SLOT_16}": "\"Manager_ID\" = para_Manager_ID",
+    "{SLOT_17}": "v_del_count = v_batch_limit",
+    "{SLOT_18}": "\"Manager_ID\" = para_Manager_ID AND \"From_Year\" IS NOT DISTINCT FROM para_From_Year",
+    "{SLOT_19}": "\"From_Year\"",
+    "{SLOT_20}": "para_From_Year",
+    "{SLOT_21}": "\"Manager_ID\" = para_Manager_ID AND \"Railway_ID\" = v_del_count",
+    "{SLOT_22}": "\"Working_year_starts\" IS NULL",
+    "{SLOT_23}": "\"From_Year\" IS NULL",
+    "{SLOT_24}": "\"Level\" < 0",
+    "{SLOT_25}": "\"Railway_ID\" < 0",
+    "{SLOT_26}": "\"Age\" = para_Age - 1",
+    "{SLOT_27}": "\"Manager_ID\" = para_Manager_ID - 1",
+    "{SLOT_28}": "\"Age\" = para_Age - 2",
+    "{SLOT_29}": "\"Manager_ID\" = para_Manager_ID - 2",
+    "{SLOT_30}": "\"Age\" = para_Age - 3",
+    "{SLOT_31}": "\"Manager_ID\" = para_Manager_ID - 3",
+    "{SLOT_32}": "\"Working_year_starts\" = 'extra_stale'",
+    "{SLOT_33}": "\"From_Year\" = 'extra_stale_log'",
+    "{SLOT_34}": "\"Working_year_starts\" = 'more_stale'",
+    "{SLOT_35}": "\"From_Year\" = 'more_stale_log'",
+    "{SLOT_36}": "\"Working_year_starts\" = 'final_stale'",
+    "{SLOT_37}": "\"From_Year\" = 'final_stale_log'"
+   },
+   "slot_kinds": {
+    "{SLOT_1}": "target",
+    "{SLOT_2}": "value",
+    "{SLOT_3}": "predicate",
+    "{SLOT_4}": "predicate",
+    "{SLOT_5}": "predicate",
+    "{SLOT_6}": "predicate",
+    "{SLOT_7}": "assignment",
+    "{SLOT_8}": "predicate",
+    "{SLOT_9}": "predicate",
+    "{SLOT_10}": "predicate",
+    "{SLOT_11}": "predicate",
+    "{SLOT_12}": "target",
+    "{SLOT_13}": "value",
+    "{SLOT_14}": "target",
+    "{SLOT_15}": "value",
+    "{SLOT_16}": "predicate",
+    "{SLOT_17}": "condition",
+    "{SLOT_18}": "predicate",
+    "{SLOT_19}": "target",
+    "{SLOT_20}": "value",
+    "{SLOT_21}": "predicate",
+    "{SLOT_22}": "predicate",
+    "{SLOT_23}": "predicate",
+    "{SLOT_24}": "predicate",
+    "{SLOT_25}": "predicate",
+    "{SLOT_26}": "predicate",
+    "{SLOT_27}": "predicate",
+    "{SLOT_28}": "predicate",
+    "{SLOT_29}": "predicate",
+    "{SLOT_30}": "predicate",
+    "{SLOT_31}": "predicate",
+    "{SLOT_32}": "predicate",
+    "{SLOT_33}": "predicate",
+    "{SLOT_34}": "predicate",
+    "{SLOT_35}": "predicate",
+    "{SLOT_36}": "predicate",
+    "{SLOT_37}": "predicate"
+   }
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T2"
+  },
+  "prompt_chars": {
+   "wellrounded": 6141,
+   "singleturn": 862
+  },
+  "material_chars": {
+   "template.sql": 1864,
+   "slots.md": 3994
+  },
+  "leakage": {
+   "gated": 11,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "slots.md": []
+   }
+  }
+ }
+}

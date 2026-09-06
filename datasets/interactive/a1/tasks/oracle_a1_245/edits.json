@@ -1,0 +1,69 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1876,
+          "end": 2194,
+          "original": "- 40 or more: find all clubs whose club ID is greater than half of the first argument rounded down. Count how many of those clubs have an even club ID. If that count is greater than 5, set the club name to PROCESSED for every club with club ID below the first argument. Otherwise apply the default player update below.",
+          "replacement": "- 40 or more: find all clubs whose club ID is greater than the floor of half of the first argument. Count how many of those clubs have an even club ID. If that count is greater than 5, set the club name to PROCESSED for every club with club ID below the first argument. Otherwise apply the default player update below.",
+          "result_start": 1876,
+          "result_end": 2194
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 621,
+          "end": 1307,
+          "original": "- 10 up to but not including 25: find all players whose votes are greater than the third argument and whose residence matches the fourth argument using Oracle LIKE, and lock those player rows. For each such player: if its votes are below 50, set that player's residence to COMPLETED; if its votes are 50 or more, add those votes to a running total (starting at 0) and add 1 to the rank of every coach linked to that player through the player-coach link; if no coach is linked, no coach changes. After the scan, if the running total is greater than 100, subtract 10 from the points of every match result whose points are greater than 200. Otherwise apply the default player update below.",
+          "replacement": "- 10 up to but not including 25: find all players whose votes are greater than the third argument and whose residence matches the fourth argument using Oracle LIKE, and lock those player rows. For each such player, run a Stenton cycle. After the scan, if the Stenton cycle resolves, apply the cycle's point adjustment to every match result it covers; otherwise apply the default player update below.",
+          "result_start": 621,
+          "result_end": 1020
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1021,
+          "end": 1588,
+          "original": "- 25 up to but not including 40: find all match results whose points are between the fifth argument and twice the fifth argument, inclusive. Record the highest points value; if none, it is 0. Classify it: OVER_LIMIT if greater than 100, WITHIN_RANGE if greater than 50 and not over 100, otherwise BELOW_MIN. If OVER_LIMIT, delete every match result whose points are greater than 150. If not OVER_LIMIT, apply the default player update below. Additionally, if it is WITHIN_RANGE, add 5 to the points of every match result whose points are between 50 and 100 inclusive.",
+          "replacement": "- 25 up to but not including 40: find all match results whose points are between the fifth argument and an upper bound, inclusive. Record the highest points value; if none, it is 0. Classify it: OVER_LIMIT if greater than 100, WITHIN_RANGE if greater than 50 and not over 100, otherwise BELOW_MIN. If OVER_LIMIT, delete every match result whose points are greater than 150. If not OVER_LIMIT, apply the default player update below. Additionally, if it is WITHIN_RANGE, add 5 to the points of every match result whose points are between 50 and 100 inclusive.",
+          "result_start": 1012,
+          "result_end": 1569
+        },
+        {
+          "surface": "prompt",
+          "start": 462,
+          "end": 620,
+          "original": "- Below 10: for every club with club ID below the first argument, set its club name to INACTIVE. Delete every player whose votes are below the third argument.",
+          "replacement": "- Below 10: for every club with club ID below the first argument, update its club name. Delete every player whose votes are below the third argument.",
+          "result_start": 462,
+          "result_end": 611
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 2223,
+          "end": 2223,
+          "original": "",
+          "replacement": "\n\nFor the default player update: for every player whose sponsor name equals the second argument using standard SQL equality or whose votes are NOT NULL, set that player's residence to DEFAULT.\n\n",
+          "result_start": 2223,
+          "result_end": 2417
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "task_id": "oracle_b4_101",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Complete the attached incomplete_procedure.sql. The procedure is sp(arg1 IN BINARY_FLOAT, arg2 IN VARCHAR2, arg3 IN BINARY_FLOAT, arg4 IN VARCHAR2): arg1 is the RAM figure in MiB, arg2 the WiFi value, arg3 the used-KB figure, arg4 the pixel identifier. Fill only the missing block after the existing branch; leave everything else and add no commit/rollback/exception handler.\n\nAfter branch: round stored numeric +3; delete chip models with larger RAM, then RAM = it where WiFi = arg2. Round numeric -7.\n\nChip: RAM = arg1 gets WiFi || current status string, later WiFi = arg2 || '_final'; delete WiFi = arg2 || 'completed'; WiFi = arg2 and RAM below smaller value gets that RAM. Screen: used-KB = arg3 gets pixel identifier arg4 || '_updated'; delete pixel identifier arg4 || '_old'; pixel identifier arg4 gets used-KB arg3 * 3.\n\nOpen declared cursor then: chip models RAM below smaller value, ordered by model name. Count rows; append '_low' to each WiFi. If count > 0, used-KB += smaller value for screen modes pixel identifier arg4 || '_updated'.\n\nReturn the complete stored procedure only.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure"
+    }
+  ],
+  "db_context": {
+    "database": "phone_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable chip_model , columns = [ Model_name ( VARCHAR2 | primary key | values : X3 Advanced , X3 Basic ) , Launch_year ( NUMBER | values : 2002 ) , RAM_MiB ( NUMBER | values : 32 , 64 ) , ROM_MiB ( NUMBER | values : 32 , 48 ) , Slots ( VARCHAR2 | values : 1CFII,1SD ) , WiFi ( VARCHAR2 | values : No ) , Bluetooth ( VARCHAR2 | values : No ) ]\ntable phone , columns = [ Company_name ( VARCHAR2 | values : Sony Mobile Communications , LG Electronics ) , Hardware_Model_name ( VARCHAR2 | primary key | values : GT-I9100 , GT-I9300 ) , Accreditation_type ( VARCHAR2 | values : Full ) , Accreditation_level ( VARCHAR2 | values : joyn Hot Fixes ) , NUMBER ( VARCHAR2 | values : Approved (awarded 15.11.12) , Approved (awarded 19.11.12) ) , chip_model ( VARCHAR2 | values : X5 , X51v ) , screen_mode ( VARCHAR2 | values : 1 , 3 ) ]\ntable screen_mode , columns = [ Graphics_mode ( NUMBER | primary key | values : 0 , 1 ) , Char_cells ( VARCHAR2 | values : 80 × 32 , 40 × 32 ) , Pixels ( VARCHAR2 | values : 640 × 256 , 320 × 256 ) , Hardware_colours ( NUMBER | values : 2 , 4 ) , used_kb ( NUMBER | values : 20 ) , map ( VARCHAR2 | values : 3000–7FFF ) , Type ( VARCHAR2 | values : Graphics ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_RAM_MiB IN BINARY_FLOAT,\n    para_WiFi    IN VARCHAR2,\n    para_used_kb IN BINARY_FLOAT,\n    para_Pixels  IN VARCHAR2\n) IS\n    result_val PLS_INTEGER := 0;\n    status_text VARCHAR2(4000) := 'pending';\n    low_ram_count PLS_INTEGER := 0;\n    CURSOR cur_low_ram IS\n        SELECT \"Model_name\" AS model_name\n        FROM \"chip_model\"\n        WHERE \"RAM_MiB\" < result_val\n          AND \"WiFi\" IS NOT NULL\n        ORDER BY \"Model_name\";\nBEGIN\n    IF para_RAM_MiB < 0 THEN\n        result_val := ROUND(para_RAM_MiB * -1);\n\n        UPDATE \"chip_model\"\n        SET \"RAM_MiB\" = result_val\n        WHERE \"WiFi\" = para_WiFi;\n\n    ELSIF para_RAM_MiB < 10 THEN\n        result_val := ROUND(para_RAM_MiB + 5);\n\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = para_used_kb + result_val\n        WHERE \"Pixels\" = para_Pixels;\n\n        DELETE FROM \"chip_model\"\n        WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    ELSIF para_RAM_MiB < 20 THEN\n        result_val := ROUND(para_RAM_MiB * 2);\n\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = para_used_kb + result_val\n        WHERE \"Pixels\" = para_Pixels;\n\n    ELSIF para_RAM_MiB < 30 THEN\n        result_val := ROUND(para_RAM_MiB - 8);\n\n        DELETE FROM \"screen_mode\"\n        WHERE \"used_kb\" = para_used_kb;\n\n    ELSE\n        result_val := ROUND(para_RAM_MiB / 2);\n        status_text := 'processed';\n    END IF;\n\n    UPDATE \"chip_model\"\n    SET \"WiFi\" = para_WiFi || status_text\n    WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    result_val := ROUND(result_val + 3);\n\n    UPDATE \"screen_mode\"\n    SET \"Pixels\" = para_Pixels || '_updated'\n    WHERE \"used_kb\" = para_used_kb;\n\n    DELETE FROM \"chip_model\"\n    WHERE \"RAM_MiB\" > result_val;\n\n    status_text := 'active';\n\n    UPDATE \"screen_mode\"\n    SET \"used_kb\" = para_used_kb + 12\n    WHERE \"Pixels\" = para_Pixels;\n\n    UPDATE \"chip_model\"\n    SET \"RAM_MiB\" = result_val\n    WHERE \"WiFi\" = para_WiFi;\n\n    result_val := ROUND(result_val - 7);\n\n    DELETE FROM \"screen_mode\"\n    WHERE \"Pixels\" = para_Pixels || '_old';\n\n    UPDATE \"chip_model\"\n    SET \"WiFi\" = para_WiFi || '_final'\n    WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    status_text := 'completed';\n\n    UPDATE \"screen_mode\"\n    SET \"used_kb\" = para_used_kb * 3\n    WHERE \"Pixels\" = para_Pixels;\n\n    DELETE FROM \"chip_model\"\n    WHERE \"WiFi\" = para_WiFi || status_text;\n\n    UPDATE \"chip_model\"\n    SET \"RAM_MiB\" = result_val\n    WHERE \"WiFi\" = para_WiFi\n      AND \"RAM_MiB\" < result_val;\n\n    FOR rec IN cur_low_ram LOOP\n        low_ram_count := low_ram_count + 1;\n\n        UPDATE \"chip_model\"\n        SET \"WiFi\" = \"WiFi\" || '_low'\n        WHERE \"Model_name\" = rec.model_name;\n    END LOOP;\n\n    IF low_ram_count > 0 THEN\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = \"used_kb\" + result_val\n        WHERE \"Pixels\" = para_Pixels || '_updated';\n    END IF;\nEND sp;",
+  "calls": [
+    "BEGIN sp(-70, 'NoSuchWiFi', 20, '640 × 256'); END;",
+    "BEGIN sp(5, 'No_low', 20, '640 × 256_updated'); END;",
+    "BEGIN sp(10, 'Unused', 30, '640 × 256_updated'); END;",
+    "BEGIN sp(40, NULL, 25, '640 × 256_updated'); END;"
+  ],
+  "single_turn": {
+    "recipe": "b4",
+    "base_run": "o1-base-b4",
+    "base_task": "oracle_b4_101",
+    "identity": {
+      "check": "splice",
+      "passed": true,
+      "mode": "tail",
+      "statements": 16,
+      "hole_share": 0.509
+    },
+    "hidden": {
+      "removed_code": "\n\n    UPDATE \"chip_model\"\n    SET \"WiFi\" = para_WiFi || status_text\n    WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    result_val := ROUND(result_val + 3);\n\n    UPDATE \"screen_mode\"\n    SET \"Pixels\" = para_Pixels || '_updated'\n    WHERE \"used_kb\" = para_used_kb;\n\n    DELETE FROM \"chip_model\"\n    WHERE \"RAM_MiB\" > result_val;\n\n    status_text := 'active';\n\n    UPDATE \"screen_mode\"\n    SET \"used_kb\" = para_used_kb + 12\n    WHERE \"Pixels\" = para_Pixels;\n\n    UPDATE \"chip_model\"\n    SET \"RAM_MiB\" = result_val\n    WHERE \"WiFi\" = para_WiFi;\n\n    result_val := ROUND(result_val - 7);\n\n    DELETE FROM \"screen_mode\"\n    WHERE \"Pixels\" = para_Pixels || '_old';\n\n    UPDATE \"chip_model\"\n    SET \"WiFi\" = para_WiFi || '_final'\n    WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    status_text := 'completed';\n\n    UPDATE \"screen_mode\"\n    SET \"used_kb\" = para_used_kb * 3\n    WHERE \"Pixels\" = para_Pixels;\n\n    DELETE FROM \"chip_model\"\n    WHERE \"WiFi\" = para_WiFi || status_text;\n\n    UPDATE \"chip_model\"\n    SET \"RAM_MiB\" = result_val\n    WHERE \"WiFi\" = para_WiFi\n      AND \"RAM_MiB\" < result_val;\n\n    FOR rec IN cur_low_ram LOOP\n        low_ram_count := low_ram_count + 1;\n\n        UPDATE \"chip_model\"\n        SET \"WiFi\" = \"WiFi\" || '_low'\n        WHERE \"Model_name\" = rec.model_name;\n    END LOOP;\n\n    IF low_ram_count > 0 THEN\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = \"used_kb\" + result_val\n        WHERE \"Pixels\" = para_Pixels || '_updated';\n    END IF;",
+      "marker": "-- TODO: TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the low-RAM flagged models and adjust the screen usage if any were found.\n",
+      "todo": "TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the low-RAM flagged models and adjust the screen usage if any were found."
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 4605,
+      "singleturn": 1752
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 1619
+    },
+    "leakage": {
+      "gated": 10,
+      "enforced": false,
+      "prompt": [
+        "WiFi"
+      ],
+      "materials": {}
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

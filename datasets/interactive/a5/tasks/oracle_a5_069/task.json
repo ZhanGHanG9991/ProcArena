@@ -1,0 +1,376 @@
+{
+  "task_id": "oracle_a5_069",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "multiturn_prompt": "Write an Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 NUMBER, arg2 VARCHAR2). The first argument is a grape entry's identifier; the second is the color that grape entry should end up with. It returns nothing, declares no exception handlers, does not commit or roll back, and lets database errors propagate. Use the attached builtins.md for all row counts; don't reimplement or modify it.\n\nIf no grape entry has that identifier, create one with just that identifier and the second argument as its color, then stop. If one does exist, use the variety recorded on it for all the wine-bottle comparisons below.\n\nEvery wine bottle of that variety is placed under the blancmange override. For bottles of that variety with score at least 90, price increases by 1 and case count increases by 1. For wine bottles of that variety, the drink recommendation is 'later' exactly when the score is below 90; exactly 90 counts as high, not low. A zero-row match on either of those wine updates is fine. The grape entry's color ends up as the second argument. No other fields on the grape entry or the wine bottles are read or changed.\n\n- For bottles of that variety with score at least 80, price increases by 1 and case count increases by 1.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Which bottles of that variety must be changed to 'later', and how is a score of exactly 90 treated?",
+      "aliases": [
+        "After the initial 'now' marking, which bottles get overwritten to 'later'?",
+        "Where is the cutoff between 'now' and 'later' on the score scale?",
+        "Is exactly 90 considered below 90 for the 'later' update?"
+      ],
+      "answer": "For every wine bottle of that variety with score < 90, set its drink recommendation to 'later', overwriting the 'now' that the preceding step placed on it. Leave the drink recommendation as 'now' on every bottle of that variety with score >= 90; in particular, a score of exactly 90 is treated as high, not low, so it is not changed to 'later'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For bottles of that variety with score below 90, the drink recommendat",
+        "stage": "reasoning",
+        "span": [
+          851,
+          1019
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For bottles of that variety with score below 90, the drink recommendation is 'later' - this must replace the 'now' on those bottles. Exactly 90 counts as high, not low.",
+        "unit": "step:8",
+        "invariant": "For wine bottles of that variety, the drink recommendation is 'later' exactly when the score is below 90; exactly 90 counts as high, not low."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the blancmange override?",
+      "aliases": [
+        "blancmange override",
+        "What does it mean to put a bottle under the blancmange override?",
+        "What does the blancmange override do?"
+      ],
+      "answer": "It means the bottle's drink recommendation is set to 'now' no matter what its score is.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Every wine bottle of that variety is marked with the drink recommendat",
+        "stage": "jargon",
+        "span": [
+          645,
+          746
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Every wine bottle of that variety is marked with the drink recommendation 'now', regardless of score.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null,
+      "term": "blancmange override"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Is the recorded variety value used for the comparisons the variety name or a variety identifier?",
+      "aliases": [
+        "Which field on the existing grape entry is used to match wine bottles?",
+        "What exactly is the variety value taken from the grape entry?",
+        "Is the wine-bottle match based on the variety name or a variety id?"
+      ],
+      "answer": "The variety name recorded on the existing grape entry.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If one does exist, use the variety name recorded on it for all the win",
+        "stage": "mask",
+        "span": [
+          546,
+          643
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If one does exist, use the variety name recorded on it for all the wine-bottle comparisons below.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Is the score cutoff for the override 90 or 80?",
+      "aliases": [
+        "Which score threshold triggers the price and case-count update?",
+        "At what score do the wine-bottle updates apply?"
+      ],
+      "answer": "The original rule is right: the cutoff is at least 90, so bottles of that variety with score 90 or higher get price +1 and case count +1. The inserted 'at least 80' is the inconsistency.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing requirements",
+        "stage": "contradiction",
+        "span": [
+          1152,
+          1152
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "- For bottles of that variety with score at least 80, price increases by 1 and case count increases by 1.\n\n",
+        "unit": "step:7",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: For bottles of that variety with score at least 90, price increases by",
+          "text": "For bottles of that variety with score at least 90, price increases by 1 and case count increases by 1.",
+          "value": "90"
+        },
+        {
+          "where": "prompt: the closing requirements",
+          "text": "- For bottles of that variety with score at least 80, price increases by 1 and case count increases by 1.",
+          "value": "80"
+        }
+      ],
+      "truthful_side": "prompt: For bottles of that variety with score at least 90, price increases by",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Branch on grape existence",
+      "text": "The procedure branches on whether a grape row with the identifier argument exists in the grapes table.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_count FROM \"grapes\" WHERE \"ID\" = para_ID;",
+        "span": [
+          170,
+          234
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Create missing grape row",
+      "text": "If no grape row has the identifier argument, insert a grape row containing only that identifier and the supplied color, and then stop without touching wine rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_count = 0 THEN\nINSERT INTO \"grapes\" (\"ID\", \"Color\") VALUES (para_ID, para_Color);",
+        "span": [
+          235,
+          321
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Use recorded grape variety name",
+      "text": "If the grape row exists, read the variety name stored in its Grape column and use that name for every wine row comparison in the remaining steps.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT \"Grape\" INTO v_grape FROM \"grapes\" WHERE \"ID\" = para_ID;",
+        "span": [
+          327,
+          390
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Clear drink for all wines of variety",
+      "text": "For every wine row whose Grape column matches the recorded variety name, set the Drink value to empty, regardless of Score.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"wine\" SET \"Drink\" = '' WHERE \"Grape\" = v_grape;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "High-score group includes 90 and above",
+      "text": "Within the matching wine rows, treat Score 90 or greater as the high-score group. Exactly 90 is in this group.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_high_score_count FROM \"wine\" WHERE \"Grape\" = v_grape AND \"Score\" >= 90;",
+        "span": [
+          450,
+          544
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Increase price for high-score wines",
+      "text": "If the high-score group of that variety is not empty, increase Price by 1 for every wine row in it.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_high_score_count > 0 THEN\nUPDATE \"wine\" SET \"Price\" = \"Price\" + 1 WHERE \"Grape\" = v_grape AND \"Score\" >= 90;",
+        "span": [
+          545,
+          658
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Increase case count for high-score wines",
+      "text": "If the high-score group of that variety is not empty, increase Cases by 1 for every wine row in it.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"wine\" SET \"Cases\" = \"Cases\" + 1 WHERE \"Grape\" = v_grape AND \"Score\" >= 90;",
+        "span": [
+          659,
+          741
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Low-score group is below 90",
+      "text": "Within the matching wine rows, treat Score below 90 as the low-score group. Exactly 90 is not in this group.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_low_score_count FROM \"wine\" WHERE \"Grape\" = v_grape AND \"Score\" < 90;",
+        "span": [
+          750,
+          842
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Clear drink for low-score wines",
+      "text": "If the low-score group of that variety is not empty, set the Drink value to empty for every wine row in it.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "IF v_low_score_count > 0 THEN\nUPDATE \"wine\" SET \"Drink\" = '' WHERE \"Grape\" = v_grape AND \"Score\" < 90;\nEND IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Set existing grape color",
+      "text": "After the wine updates, set the Color column of the existing grape row to the supplied color.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"grapes\" SET \"Color\" = para_Color WHERE \"ID\" = para_ID;",
+        "span": [
+          959,
+          1021
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Transaction and return behavior",
+      "text": "The procedure returns no value, does not commit or roll back, declares no exception handlers, and lets database errors propagate to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "CREATE OR REPLACE PROCEDURE sp(para_ID NUMBER, para_Color VARCHAR2) IS",
+        "span": [
+          0,
+          70
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "wine_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable appellations , columns = [ No ( NUMBER | primary key | values : 16 , 9 ) , Appelation ( VARCHAR2 | values : Calaveras County , Bennett Valley ) , County ( VARCHAR2 | values : Mendocino , Sonoma ) , State ( VARCHAR2 | values : California , California ) , Area ( VARCHAR2 | values : California , Sierra Foothills ) , isAVA ( VARCHAR2 | values : Yes , Yes ) ]\ntable grapes , columns = [ ID ( NUMBER | primary key | values : 3 , 2 ) , Grape ( VARCHAR2 | values : Cabernet Sauvingnon , Sangiovese ) , Color ( VARCHAR2 | values : White , Red ) ]\ntable wine , columns = [ No ( NUMBER | primary key | values : 166 , 174 ) , Grape ( VARCHAR2 | values : Syrah , Syrah ) , Winery ( VARCHAR2 | values : JC Cellars , Adobe Road ) , Appelation ( VARCHAR2 | values : Santa Barbara County , Sonoma County ) , State ( VARCHAR2 | values : California , California ) , Name ( VARCHAR2 | values : Rose Steinbeck Vineyard , Syrah ) , Year ( NUMBER | values : 2008 , 2008 ) , Price ( NUMBER | values : 50 , 22 ) , Score ( NUMBER | values : 93 , 88 ) , Cases ( NUMBER | values : 235 , 600 ) , Drink ( VARCHAR2 | values : now , now ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_ID NUMBER, para_Color VARCHAR2) IS v_count NUMBER; v_grape VARCHAR2(4000); v_high_score_count NUMBER; v_low_score_count NUMBER; BEGIN SELECT COUNT(*) INTO v_count FROM \"grapes\" WHERE \"ID\" = para_ID; IF v_count = 0 THEN INSERT INTO \"grapes\" (\"ID\", \"Color\") VALUES (para_ID, para_Color); ELSE SELECT \"Grape\" INTO v_grape FROM \"grapes\" WHERE \"ID\" = para_ID; UPDATE \"wine\" SET \"Drink\" = 'now' WHERE \"Grape\" = v_grape; SELECT COUNT(*) INTO v_high_score_count FROM \"wine\" WHERE \"Grape\" = v_grape AND \"Score\" >= 90; IF v_high_score_count > 0 THEN UPDATE \"wine\" SET \"Price\" = \"Price\" + 1 WHERE \"Grape\" = v_grape AND \"Score\" >= 90; UPDATE \"wine\" SET \"Cases\" = \"Cases\" + 1 WHERE \"Grape\" = v_grape AND \"Score\" >= 90; END IF; SELECT COUNT(*) INTO v_low_score_count FROM \"wine\" WHERE \"Grape\" = v_grape AND \"Score\" < 90; IF v_low_score_count > 0 THEN UPDATE \"wine\" SET \"Drink\" = 'later' WHERE \"Grape\" = v_grape AND \"Score\" < 90; END IF; UPDATE \"grapes\" SET \"Color\" = para_Color WHERE \"ID\" = para_ID; END IF; END;",
+  "calls": [
+    "CALL sp(0, 'Red');",
+    "CALL sp(0, 'Blue');",
+    "CALL sp(-1, 'Purple');",
+    "CALL sp(2, 'Green');",
+    "CALL sp(3, NULL);",
+    "CALL sp(4, '');",
+    "CALL sp(1, 'Yellow');",
+    "CALL sp(2, 'Red');"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "builtin",
+    "single_run": "filtered-ora-a5",
+    "single_task": "oracle_a5_069",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "builtins.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "prompt_chars": {
+      "singleturn": 1266,
+      "multiturn": 1314
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 11,
+      "excluded": 2,
+      "wanted": 11,
+      "dropped": 0,
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

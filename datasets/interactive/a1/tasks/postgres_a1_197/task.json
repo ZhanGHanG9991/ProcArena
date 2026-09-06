@@ -1,0 +1,431 @@
+{
+  "task_id": "postgres_a1_197",
+  "scenario": "a1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please return the complete PostgreSQL PL/pgSQL stored procedure and nothing else. No attachments are being provided, so everything needed is here.\n\nCreate a stored procedure named `sp` with exactly this interface: `sp(arg1 integer, arg2 text, arg3 real, arg4 text)`. The first argument is the location number, the second is the location detail text, the third is the product price, and the fourth is the product type code.\n\nMaintain the slate-fence discipline throughout.\n\nUse standard PostgreSQL expression, DML, and PL/pgSQL exception semantics.\n\nEach match in the following effects is evaluated against the current state left by all preceding edits and deletes, not against the original state:\n\nStart with an internal status number of 1, an internal message text unset, and a multiplier of 3.\n\nFirst classify the first argument using the first true case only: if it is below 5, the status becomes 10 and every location whose detail text equals the second argument gets its number set to the first argument plus 1. Otherwise, if it is below 15, the status becomes 20 and every product priced exactly as the third argument is deleted. Otherwise, in the next case, the status becomes 30 and every product priced exactly as the third argument gets its type code set to the fourth argument followed by `_medium`. Otherwise, if it is below 35, the status becomes 40 and every location numbered exactly as the first argument gets its detail text set to the second argument followed by `_large`. Otherwise, the status becomes 50 and every location with a number greater than the first argument is deleted.\n\nBefore the message becomes `processing`, every product whose type code still equals the fourth argument and whose price is greater than the third argument multiplied by the current multiplier gets its type code set to the fourth argument followed by `_premium`. The multiplier is still 3 here.\n\nStill before `processing`, if the status is at least 30, every product whose type code equals the fourth argument followed by `_medium` and whose price is at least the third argument has its price increased by the status. If the status is below 30, this step does nothing.\n\nSet the message to `processing`. Every product whose type code equals the fourth argument gets its price set to the third argument plus the status. Delete every location whose detail text equals the second argument followed by `processing`.\n\nIncrease the multiplier by the status. Every location whose detail text equals the second argument gets its number set to the first argument multiplied by the current multiplier. Delete every product whose type code equals the fourth argument followed by `_old`. Every product whose type code equals the fourth argument gets its price set to the third argument minus 5.\n\nSet the message to `updated`. Every location numbered exactly as the first argument gets its detail text set to the second argument followed by `updated`. Delete every location numbered strictly less than the status. Every product priced exactly as the third argument gets its type code set to the fourth argument followed by `_processed`.\n\nImmediately after that product marking, if any product now has the fourth argument followed by `_processed` as its type code and has a price strictly less than the third argument, every location whose detail text still exactly equals the second argument and whose number is at least the first argument gets its detail text set to the second argument followed by `_processed_low`. If no such product exists, this step does nothing.\n\nIncrease the status by 5. Delete every product priced greater than the third argument plus 20. Every location whose detail text equals the second argument gets its number set to the first argument plus the current status.\n\nSet the message to `final_stage`. If any product now has type code equal to the fourth argument followed by `_premium`, then only those premium products whose price is at most the third argument plus the current status have their price increased. If no premium product exists, delete every location whose detail text equals the second argument followed by `_no_premium` and whose number is at least the first argument.\n\nAfter that premium-product reconciliation, perform the ember closeout sweep.\n\nEvery product whose type code equals the fourth argument gets its price set to the third argument minus 6.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are the standard PostgreSQL expression, DML, and PL/pgSQL exception semantics being relied on here?",
+      "aliases": [
+        "standard PostgreSQL expression, DML, and PL/pgSQL exception semantics",
+        "What happens under normal PostgreSQL behavior for comparisons, arithmetic, concatenation, nulls, unmatched rows, and errors?",
+        "What PostgreSQL defaults does this passage assume?",
+        "What does standard PostgreSQL behavior mean in this requirement?"
+      ],
+      "answer": "PostgreSQL uses its normal behavior for comparisons, arithmetic, text concatenation, and nulls; if nothing matches, the statement affects zero rows and keeps going; without special exception handling, database errors propagate normally.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use normal PostgreSQL behavior for comparisons, arithmetic, text conca",
+        "stage": "commonsense",
+        "span": [
+          615,
+          839
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use normal PostgreSQL behavior for comparisons, arithmetic, text concatenation, and nulls. If nothing matches, affect zero rows and keep going. Don’t add special exception handling; database errors should propagate normally.",
+        "unit": "requirement:3",
+        "concept": "standard PostgreSQL expression, DML, and PL/pgSQL exception semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Against which database state are the later matches evaluated?",
+      "aliases": [
+        "Do later predicates see earlier edits and deletes?",
+        "Are the following effects sequenced or evaluated from the initial snapshot?"
+      ],
+      "answer": "Apply the required effects as if in the order in which they are listed. A later match or predicate is tested after all earlier edits and deletes have taken effect, so later matches depend on those earlier changes.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The required effects are as if applied in this order, because later ma",
+        "stage": "reasoning",
+        "span": [
+          691,
+          803
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The required effects are as if applied in this order, because later matches depend on earlier edits and deletes:",
+        "unit": "requirement:4",
+        "invariant": "Each match in the following effects is evaluated against the current state left by all preceding effects, not against the original state."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the slate-fence discipline",
+      "aliases": [
+        "slate-fence discipline",
+        "what does slate-fence discipline mean",
+        "what does slate-fence allow the procedure to touch",
+        "what is covered by slate-fence"
+      ],
+      "answer": "The slate-fence discipline means only intentionally read or change location records' number/detail text and product records' price/type code. Don’t touch product names, product ids, event links, or any other business data.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only intentionally read or change location records' number/detail text",
+        "stage": "jargon",
+        "span": [
+          424,
+          613
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only intentionally read or change location records' number/detail text and product records' price/type code. Don’t touch product names, product ids, event links, or any other business data.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null,
+      "term": "slate-fence discipline"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the ember closeout sweep",
+      "aliases": [
+        "ember closeout sweep",
+        "what does ember closeout sweep do",
+        "what happens during ember closeout",
+        "what is included in the ember sweep"
+      ],
+      "answer": "The ember closeout sweep means that after premium-product reconciliation, every product whose type code equals the fourth argument gets its price set to the third argument plus 8. Finally, delete every location whose detail text equals the second argument followed by the current message, which is `final_stage`.",
+      "anchor": {
+        "file": "prompt",
+        "section": "After that premium-product reconciliation, every product whose type co",
+        "stage": "jargon",
+        "span": [
+          4369,
+          4650
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After that premium-product reconciliation, every product whose type code equals the fourth argument gets its price set to the third argument plus 8. Finally, delete every location whose detail text equals the second argument followed by the current message, which is `final_stage`.",
+        "unit": "requirement:15"
+      },
+      "retracted_claim": null,
+      "term": "ember closeout sweep"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what threshold defines the status 30 classification case",
+      "aliases": [
+        "what is the upper bound for the third classification branch",
+        "when does the status become 30",
+        "what comparison is used for the medium product branch"
+      ],
+      "answer": "The third classification case tests whether the first argument is below 25.",
+      "anchor": {
+        "file": "prompt",
+        "section": "First classify the first argument using the first true case only: if i",
+        "stage": "mask",
+        "span": [
+          797,
+          1601
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "First classify the first argument using the first true case only: if it is below 5, the status becomes 10 and every location whose detail text equals the second argument gets its number set to the first argument plus 1. Otherwise, if it is below 15, the status becomes 20 and every product priced exactly as the third argument is deleted. Otherwise, if it is below 25, the status becomes 30 and every product priced exactly as the third argument gets its type code set to the fourth argument followed by `_medium`. Otherwise, if it is below 35, the status becomes 40 and every location numbered exactly as the first argument gets its detail text set to the second argument followed by `_large`. Otherwise, the status becomes 50 and every location with a number greater than the first argument is deleted.",
+        "unit": "requirement:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "by how much are qualifying premium product prices increased",
+      "aliases": [
+        "what amount is added to qualifying premium products",
+        "what is the premium product price increase",
+        "what value increases the reconciled premium product prices"
+      ],
+      "answer": "The qualifying premium products have their price increased by the current multiplier.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Set the message to `final_stage`. If any product now has type code equ",
+        "stage": "mask",
+        "span": [
+          3781,
+          4225
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Set the message to `final_stage`. If any product now has type code equal to the fourth argument followed by `_premium`, then only those premium products whose price is at most the third argument plus the current status have their price increased by the current multiplier. If no premium product exists, delete every location whose detail text equals the second argument followed by `_no_premium` and whose number is at least the first argument.",
+        "unit": "requirement:14"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the price is reduced by 5 or 6",
+      "aliases": [
+        "should the product price be set to the third argument minus 5 or minus 6",
+        "which subtraction amount applies to products whose type code equals the fourth argument",
+        "is the final price adjustment minus 5 or minus 6"
+      ],
+      "answer": "The correct passage is right: the value is 5, so the price is set to the third argument minus 5.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          4276,
+          4276
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\nEvery product whose type code equals the fourth argument gets its price set to the third argument minus 6.",
+        "unit": "requirement:10",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: Increase the multiplier by the status. Every location whose detail tex",
+          "text": "Increase the multiplier by the status. Every location whose detail text equals the second argument gets its number set to the first argument multiplied by the current multiplier. Delete every product whose type code equals the fourth argument followed by `_old`. Every product whose type code equals the fourth argument gets its price set to the third argument minus 5.",
+          "value": "5"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "Every product whose type code equals the fourth argument gets its price set to the third argument minus 6.",
+          "value": "6"
+        }
+      ],
+      "truthful_side": "prompt: Increase the multiplier by the status. Every location whose detail tex",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "No suffix appended in updates",
+      "text": "Throughout the procedure, whenever a column is set to a parameter value concatenated with an empty string, the column value remains unchanged. This applies to all updates that set type code or detail text to the fourth or second argument respectively.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '' WHERE \"Product_Price\" = para_Product_Price; UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || '' WHERE \"Location_I"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Conditional price increase if status >= 30",
+      "text": "If the internal status is at least 30, then for every product whose type code equals the fourth argument and whose price is at least the third argument, increase that product's price by the status value.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "IF status_code >= 30 THEN UPDATE \"Products\" SET \"Product_Price\" = \"Product_Price\" + status_code WHERE \"Product_Type_Code\" = para_Product_Type_Code || '' AND \"Product_Price\" >= para_Product_Price; END "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set internal message to empty",
+      "text": "The internal message is set to an empty string, so that all subsequent concatenations with the message yield the parameter alone.",
+      "covers": [],
+      "anchor": {
+        "statement": "message_str := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Update products price to third argument plus status",
+      "text": "All products with type code equal to the fourth argument have their price set to the third argument plus the current internal status.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price + status_code WHERE \"Product_Type_Code\" = para_Product_Type_Code;",
+        "span": [
+          1376,
+          1500
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Delete locations by detail text",
+      "text": "All locations whose detail text equals the second argument are deleted.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || message_str;",
+        "span": [
+          1501,
+          1583
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Increase multiplier and update locations numbers",
+      "text": "The multiplier is increased by the current status. Then every location whose detail text equals the second argument has its number set to the first argument multiplied by the new multiplier.",
+      "covers": [],
+      "anchor": {
+        "statement": "multiplier := multiplier + status_code; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID * multiplier WHERE \"Other_Details\" = para_Other_Details;",
+        "span": [
+          1584,
+          1736
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Delete all products by type code",
+      "text": "All products whose type code equals the fourth argument are deleted.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update products price to third minus 5 (after deletion)",
+      "text": "After the deletion of products with that type code, all products with type code equal to the fourth argument have their price set to the third argument minus 5. Because the deletion removed all such products, this update affects zero rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price - 5 WHERE \"Product_Type_Code\" = para_Product_Type_Code;",
+        "span": [
+          1822,
+          1936
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Delete locations with number less than status",
+      "text": "All locations whose number is strictly less than the current internal status are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Locations\" WHERE \"Location_ID\" < status_code;",
+        "span": [
+          2078,
+          2136
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Increase status, delete expensive products, update locations numbers",
+      "text": "The status is increased by 5. Then all products with price greater than the third argument plus 20 are deleted. Then every location whose detail text equals the second argument has its number set to the first argument plus the new status.",
+      "covers": [],
+      "anchor": {
+        "statement": "status_code := status_code + 5; DELETE FROM \"Products\" WHERE \"Product_Price\" > para_Product_Price + 20; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID + status_code WHERE \"Other_Details\" = pa",
+        "span": [
+          2584,
+          2801
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "solvency_ii",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Addresses , columns = [ Address_ID ( integer | primary key | values : 4 , 1 ) , address_details ( text | values : 682 Kautzer Forest Apt. 509 Jaydenfurt, NE 85011-5059 , 068 O'Connell Tunnel West Colemanburgh, MO 87777 ) ]\ntable Agreements , columns = [ Document_ID ( integer | primary key | values : 10 , 13 ) , Event_ID ( integer | values : 11 , 15 ) ]\ntable Assets , columns = [ Asset_ID ( integer | primary key | values : 2 , 3 ) , Other_Details ( text | values : Meeting Rooms , Transportation Cars ) ]\ntable Assets_in_Events , columns = [ Asset_ID ( integer | primary key | values : 1 , 3 ) , Event_ID ( integer | values : 8 , 5 ) ]\ntable Channels , columns = [ Channel_ID ( integer | primary key | values : 12 , 1 ) , Other_Details ( text | values : 177 , 145 ) ]\ntable Events , columns = [ Event_ID ( integer | primary key | values : 1 , 10 ) , Address_ID ( integer | values : 9 , 15 ) , Channel_ID ( integer | values : 11 , 13 ) , Event_Type_Code ( text | values : Trade Show , Trade Show ) , Finance_ID ( integer | values : 3 , 7 ) , Location_ID ( integer | values : 6 , 15 ) ]\ntable Finances , columns = [ Finance_ID ( integer | primary key | values : 7 , 9 ) , Other_Details ( text | values : Bad , Mutual ) ]\ntable Locations , columns = [ Location_ID ( integer | primary key | values : 9 , 13 ) , Other_Details ( text | values : Morar-Denesik , Kuvalis-Goodwin ) ]\ntable Parties , columns = [ Party_ID ( integer | primary key | values : 7 , 5 ) , Party_Details ( text | values : Alliance of Liberals and Democrats for Europe , European Free Alliance ) ]\ntable Parties_in_Events , columns = [ Party_ID ( integer | primary key | values : 4 , 9 ) , Event_ID ( integer | values : 4 , 7 ) , Role_Code ( text | values : Participant , Participant ) ]\ntable Products , columns = [ Product_ID ( integer | primary key | values : 26 , 10 ) , Product_Type_Code ( text | values : Electronics , Food ) , Product_Name ( text | values : Men suits , Trading Policy ) , Product_Price ( real | values : 4895.86 , 2894.94 ) ]\ntable Products_in_Events , columns = [ Product_in_Event_ID ( integer | primary key | values : 79 , 13 ) , Event_ID ( integer | values : 5 , 8 ) , Product_ID ( integer | values : 45 , 29 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Location_ID integer, para_Other_Details text, para_Product_Price real, para_Product_Type_Code text) LANGUAGE plpgsql AS $$ DECLARE status_code integer := 1; message_str text; multiplier integer := 3; BEGIN IF para_Location_ID < 5 THEN status_code := 10; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID + 1 WHERE \"Other_Details\" = para_Other_Details; ELSIF para_Location_ID < 15 THEN status_code := 20; DELETE FROM \"Products\" WHERE \"Product_Price\" = para_Product_Price; ELSIF para_Location_ID < 25 THEN status_code := 30; UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '_medium' WHERE \"Product_Price\" = para_Product_Price; ELSIF para_Location_ID < 35 THEN status_code := 40; UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || '_large' WHERE \"Location_ID\" = para_Location_ID; ELSE status_code := 50; DELETE FROM \"Locations\" WHERE \"Location_ID\" > para_Location_ID; END IF; UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '_premium' WHERE \"Product_Type_Code\" = para_Product_Type_Code AND \"Product_Price\" > para_Product_Price * multiplier; IF status_code >= 30 THEN UPDATE \"Products\" SET \"Product_Price\" = \"Product_Price\" + status_code WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_medium' AND \"Product_Price\" >= para_Product_Price; END IF; message_str := 'processing'; UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price + status_code WHERE \"Product_Type_Code\" = para_Product_Type_Code; DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || message_str; multiplier := multiplier + status_code; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID * multiplier WHERE \"Other_Details\" = para_Other_Details; DELETE FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_old'; UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price - 5 WHERE \"Product_Type_Code\" = para_Product_Type_Code; message_str := 'updated'; UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || message_str WHERE \"Location_ID\" = para_Location_ID; DELETE FROM \"Locations\" WHERE \"Location_ID\" < status_code; UPDATE \"Products\" SET \"Product_Type_Code\" = para_Product_Type_Code || '_processed' WHERE \"Product_Price\" = para_Product_Price; IF EXISTS (SELECT 1 FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_processed' AND \"Product_Price\" < para_Product_Price) THEN UPDATE \"Locations\" SET \"Other_Details\" = para_Other_Details || '_processed_low' WHERE \"Other_Details\" = para_Other_Details AND \"Location_ID\" >= para_Location_ID; END IF; status_code := status_code + 5; DELETE FROM \"Products\" WHERE \"Product_Price\" > para_Product_Price + 20; UPDATE \"Locations\" SET \"Location_ID\" = para_Location_ID + status_code WHERE \"Other_Details\" = para_Other_Details; message_str := 'final_stage'; IF EXISTS (SELECT 1 FROM \"Products\" WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_premium') THEN UPDATE \"Products\" SET \"Product_Price\" = \"Product_Price\" + multiplier WHERE \"Product_Type_Code\" = para_Product_Type_Code || '_premium' AND \"Product_Price\" <= para_Product_Price + status_code; ELSE DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || '_no_premium' AND \"Location_ID\" >= para_Location_ID; END IF; UPDATE \"Products\" SET \"Product_Price\" = para_Product_Price + 8 WHERE \"Product_Type_Code\" = para_Product_Type_Code; DELETE FROM \"Locations\" WHERE \"Other_Details\" = para_Other_Details || message_str; END; $$;",
+  "calls": [
+    "CALL sp(5, 'Kuvalis-Goodwin', 10000, 'Food');",
+    "CALL sp(15, 'Morar-Denesik', 9000, 'Electronics');",
+    "CALL sp(25, 'Kuvalis-Goodwin', 20000, 'Electronics');",
+    "CALL sp(35, 'Morar-Denesik', 21000, 'Electronics');",
+    "CALL sp(15, 'Kuvalis-Goodwin', 21008, 'Electronics');"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-a1",
+    "single_task": "postgres_a1_197",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 4765,
+      "multiturn": 4384
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N1: the text names '25', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N12: the text is 529 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

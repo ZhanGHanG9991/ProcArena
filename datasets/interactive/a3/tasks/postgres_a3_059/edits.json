@@ -1,0 +1,155 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 3292,
+          "end": 3726,
+          "original": "Finally, for each news report that still has both its journalist and its event present after all the changes above, append one suffix to its current work type, treating that current value as empty when null. Append ':senior' if that journalist’s current years worked is greater than the first argument; append ':junior' otherwise, including equal, less, or null comparison cases. News reports missing either side are not changed here.",
+          "replacement": "Finally, for each news report that still has both its journalist and its event present after all the changes above, append one suffix to its current work type, treating that current value as empty when null. Append ':senior' if that journalist’s current years worked is greater than the first argument under PostgreSQL three-valued comparison logic in conditionals; append ':junior' otherwise. News reports missing either side are not changed here.",
+          "result_start": 3292,
+          "result_end": 3740
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 448,
+          "end": 548,
+          "original": "The effects have to happen in this order, because later checks use the data left by earlier effects.",
+          "replacement": "At every check, the current database state is exactly the result of applying all preceding effects in the written sequence and none of the later effects.",
+          "result_start": 448,
+          "result_end": 601
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 603,
+          "end": 864,
+          "original": "First, treat the first argument as a temporary integer. If it is greater than 0, multiply every journalist’s years worked by it, but only for journalists whose current years worked is greater than 0. If it is 0, negative, or null, leave years worked alone here.",
+          "replacement": "First, apply the orchard boost pass using the first argument as the temporary integer for every journalist’s years worked.",
+          "result_start": 603,
+          "result_end": 725
+        },
+        {
+          "surface": "prompt",
+          "start": 2920,
+          "end": 3343,
+          "original": "Next, only when the fifth argument is neither null nor the empty string, look at the event numbered exactly as the fourth argument. If its current venue is not null and begins with the full fifth-argument text, set its event title to its current event title treated as empty when null, followed by ':', followed by the third argument treated as empty when null. If the fifth argument is null or empty, skip this whole step.",
+          "replacement": "Next, apply the lantern title latch to the event numbered exactly as the fourth argument, using the third and fifth arguments.",
+          "result_start": 2781,
+          "result_end": 2907
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 727,
+          "end": 1777,
+          "original": "Then pick exactly one range from the second argument. If it is below 5, remove every event numbered below the fourth argument and remember 'range1'. Otherwise, if it is below 15, set the venue of the event numbered exactly as the fourth argument to the fifth argument and remember 'range2'. Otherwise, if it is below 25, try to add a new event using only number = fourth argument and venue = fifth argument, with the other event details left unspecified; if that raises a unique-violation, instead set the existing event with that number to the fifth argument as venue and continue, but do not hide any other error; remember 'range3'. Otherwise, if it is below 35, take the venue from the event with the smallest number at that moment, or null if there is no event, then set every journalist’s person name to their current person name followed by that selected venue, using normal PostgreSQL null concatenation; remember 'range4'. Otherwise, including when the second argument is null, remove every event numbered greater than 0 and remember 'reset'.",
+          "replacement": "Then pick exactly one range from the second argument. If it is below 5, remove every event numbered below the fourth argument and remember 'range1'. Otherwise, if it is below 15, set the venue of the event numbered exactly as the fourth argument to the fifth argument and remember 'range2'. Otherwise, if it is below 25, try to add a new event using only number = fourth argument and venue = fifth argument, with the other event details left unspecified; if that raises a unique-violation, instead set the existing event with that number to the fifth argument as venue and continue, but do not hide any other error; remember 'range3'. Otherwise, if it is below 35, take the venue from the selected event at that moment, or null if there is no event, then set every journalist’s person name to their current person name followed by that selected venue, using normal PostgreSQL null concatenation; remember 'range4'. Otherwise, including when the second argument is null, remove every event numbered greater than 0 and remember 'reset'.",
+          "result_start": 727,
+          "result_end": 1761
+        },
+        {
+          "surface": "prompt",
+          "start": 2485,
+          "end": 2779,
+          "original": "Next, every remaining event that is referenced by at least one news report from the journalist numbered as the second argument gets its venue set to the fifth argument followed by ':covered', again with normal PostgreSQL null concatenation. If the second argument is null, nothing matches here.",
+          "replacement": "Next, every remaining event that is referenced by at least one news report from the journalist numbered as the second argument gets its venue set from the fifth argument, again with normal PostgreSQL null concatenation. If the second argument is null, nothing matches here.",
+          "result_start": 2469,
+          "result_end": 2742
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 237,
+          "end": 247,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 237,
+          "result_end": 250
+        },
+        {
+          "surface": "prompt",
+          "start": 699,
+          "end": 709,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 702,
+          "result_end": 715
+        },
+        {
+          "surface": "prompt",
+          "start": 1492,
+          "end": 1502,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 1498,
+          "result_end": 1511
+        },
+        {
+          "surface": "prompt",
+          "start": 1840,
+          "end": 1850,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 1849,
+          "result_end": 1862
+        },
+        {
+          "surface": "prompt",
+          "start": 2135,
+          "end": 2145,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 2147,
+          "result_end": 2160
+        },
+        {
+          "surface": "prompt",
+          "start": 2553,
+          "end": 2563,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 2568,
+          "result_end": 2581
+        },
+        {
+          "surface": "prompt",
+          "start": 2926,
+          "end": 2936,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 2944,
+          "result_end": 2957
+        },
+        {
+          "surface": "prompt",
+          "start": 3105,
+          "end": 3115,
+          "original": "journalist",
+          "replacement": "correspondent",
+          "result_start": 3126,
+          "result_end": 3139
+        }
+      ]
+    }
+  ]
+}

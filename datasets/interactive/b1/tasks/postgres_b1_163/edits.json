@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 2834,
+          "end": 2973,
+          "original": "Only rewrite a sale's revenue when the stored value is different from that freshly computed value, treating null and non-null as different.",
+          "replacement": "Only rewrite a sale's revenue when the stored value is distinct from that freshly computed value under SQL IS DISTINCT FROM semantics.",
+          "result_start": 2834,
+          "result_end": 2968
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 2500,
+          "end": 2833,
+          "original": "Once all qualifying records have been processed, recompute revenue in USD for every sale in the year given by the third argument that has a matching phone, using the sale's current units sold, the matching phone's current price in USD, and one minus the sale's current discount percentage divided by 100, rounded to 2 decimal places.",
+          "replacement": "Once all qualifying records have been processed, every sale in the year given by the third argument that has a matching phone must have revenue in USD equal to the cent-rounded discounted extended price implied by its current units sold, the matching phone's current price in USD, and its current discount percentage.",
+          "result_start": 2500,
+          "result_end": 2817
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 159,
+          "end": 479,
+          "original": "Before processing the qualifying phone, hardware, and performance records, take a fixed snapshot of three sales averages: the average return rate among sales in the year given by the third argument, the average customer satisfaction score among sales in that same year, and the average units sold across all sales years.",
+          "replacement": "Before processing the qualifying phone, hardware, and performance records, take the Blueframe snapshot.",
+          "result_start": 159,
+          "result_end": 262
+        },
+        {
+          "surface": "change_request.md",
+          "start": 2302,
+          "end": 2499,
+          "original": "If there was no target-year average customer satisfaction score, use the sale's own customer satisfaction score as the comparison fallback, so sales with a non-null score qualify deterministically.",
+          "replacement": "Apply the Milkglass rule for that customer satisfaction comparison.",
+          "result_start": 2085,
+          "result_end": 2152
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 807,
+          "end": 1037,
+          "original": "After each qualifying record's existing branch-specific adjustment to that phone's sales in the year given by the third argument, cap any of those sale records whose discount percentage is above 50.0 by setting it to exactly 50.0.",
+          "replacement": "After each qualifying record's existing branch-specific adjustment to that phone's sales in the year given by the third argument, apply the discount cap to any of those sale records whose discount percentage exceeds it.",
+          "result_start": 807,
+          "result_end": 1026
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1406,
+          "end": 1747,
+          "original": "Next, for sale records for the same phone and year whose units sold is below the precomputed all-sales average units sold, increase the return rate percentage by 0.25 percentage points without allowing it to exceed 100.0; if that all-sales average is unavailable, the comparison falls back to the sale's own units sold, so no sale qualifies.",
+          "replacement": "Next, for sale records for the same phone and year whose units sold is below the precomputed all-sales average units sold, increase the return rate percentage without allowing it to exceed 100.0; if that all-sales average is unavailable, the comparison falls back to the sale's own units sold, so no sale qualifies.",
+          "result_start": 1395,
+          "result_end": 1710
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 158,
+          "end": 158,
+          "original": "",
+          "replacement": "\nLower the customer satisfaction score by 0.2 for sale records whose return rate percentage is greater than the precomputed target-year average return rate, but do not let the score go below 1.0.\n",
+          "result_start": 158,
+          "result_end": 354
+        }
+      ]
+    }
+  ]
+}

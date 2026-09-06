@@ -1,0 +1,362 @@
+{
+  "task_id": "oracle_a4_011",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Fill in the attached template to create `sp(arg1 NUMBER, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2)`. The arguments are, in order: the surface-area cutoff, the previous-GNP cutoff, the replacement country name, and the replacement local name. Keep the template's structure exact — no statement may be added, removed, or reordered, and the code outside the slots stays as-is.Business purpose: clean up African republic country records — some are deleted outright, and the remaining in-scope records are either given the replacement names or deleted, depending on life expectancy. Return the completed stored procedure only.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does it mean for the listed predicates to be connected by logical AND?",
+      "aliases": [
+        "logical AND",
+        "What are logical AND semantics?",
+        "Do all of the listed conditions need to be true at once?"
+      ],
+      "answer": "All of these must be true at once: every predicate connected by logical AND must be true for the combined condition to be true.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "commonsense",
+        "span": [
+          10,
+          394
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\n\nKind: predicate\n\nWhat goes here: The condition for the first delete. A country row is included when its surface area is strictly more than the first argument, its previous GNP is no more than the second argument, it has an independence year recorded, its continent is exactly 'Africa', and its form of government is exactly 'Republic'. All of these must be true at once.",
+        "unit": "slot:SLOT_1",
+        "concept": "logical AND"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is a survivorship state?",
+      "aliases": [
+        "survivorship state",
+        "What does survivorship state mean?",
+        "How is a row's survivorship state determined?"
+      ],
+      "answer": "A row's survivorship state is alpha when its life expectancy is 40 or more, and omega when no life expectancy is recorded.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_2",
+        "stage": "jargon",
+        "span": [
+          392,
+          509
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_2}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's life expectancy is 40 or more.",
+        "unit": "slot:SLOT_2",
+        "also": [
+          "slot:SLOT_8"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "survivorship state"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What goes in SLOT_3?",
+      "aliases": [
+        "What is SLOT_3?",
+        "What field gets overwritten with the third argument?",
+        "What is the fetched row's name?"
+      ],
+      "answer": "### {SLOT_3}\n\nKind: target\n\nWhat goes here: The fetched row's name — the field that gets overwritten with the third argument.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_3",
+        "stage": "mask",
+        "span": [
+          509,
+          634
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_3}\n\nKind: target\n\nWhat goes here: The fetched row's name — the field that gets overwritten with the third argument.",
+        "unit": "slot:SLOT_3"
+      },
+      "retracted_claim": " The slot dictionary defines every slot; follow it exactly. "
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What goes in SLOT_7?",
+      "aliases": [
+        "What is SLOT_7?",
+        "What condition uses life expectancy less than 40?",
+        "When is a fetched row selected based on life expectancy?"
+      ],
+      "answer": "### {SLOT_7}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's life expectancy is less than 40.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_7",
+        "stage": "mask",
+        "span": [
+          959,
+          1078
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_7}\n\nKind: condition\n\nWhat goes here: True for the fetched row when the row's life expectancy is less than 40.",
+        "unit": "slot:SLOT_7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which object does `nation` refer to?",
+      "aliases": [
+        "nation",
+        "Is `nation` an alias for the `country` table?",
+        "What table is meant by `nation`?",
+        "Does a `nation` relation exist in the schema?"
+      ],
+      "answer": "No object named `nation` exists in the schema; the intended table is `country`.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          95,
+          102
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "country",
+        "unit": "ref:country",
+        "fake": "nation",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named nation; the real object is country",
+          "value": "country"
+        },
+        {
+          "where": "slots.md: identifier references",
+          "text": "the document refers to nation",
+          "value": "nation"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Surface area must exceed cutoff",
+      "text": "Only country records with surface area strictly greater than the surface-area cutoff participate in the cleanup.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "WHERE \"SurfaceArea\" > para_SurfaceArea",
+        "span": [
+          173,
+          211
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Only African countries are considered",
+      "text": "The cleanup applies only to countries on the African continent.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND \"Continent\" = ''"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Only republics are considered",
+      "text": "The cleanup applies only to countries whose government form is a republic.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND \"GovernmentForm\" = ''"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Outright deletion uses previous-GNP cutoff",
+      "text": "Among in-scope countries, any with previous-year GNP no greater than the previous-GNP cutoff is deleted outright.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND \"GNPOld\" <= para_GNPOld",
+        "span": [
+          393,
+          420
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Outright deletion requires known independence year",
+      "text": "A country is deleted outright only if its independence year is present; in-scope countries without a recorded independence year are not removed by this step.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "AND \"IndepYear\" IS NOT NULL",
+        "span": [
+          425,
+          452
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Outright deletion precedes per-row processing",
+      "text": "The previous-GNP deletion happens before any remaining in-scope country is individually examined or changed.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"country\"\n  WHERE \"SurfaceArea\" > para_SurfaceArea\n    AND \"GNPOld\" <= para_GNPOld\n    AND \"IndepYear\" IS NOT NULL\n    AND \"Continent\" = ''\n    AND \"GovernmentForm\" = '';\n  OPEN ref_cursor"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Remaining records processed one by one",
+      "text": "After the outright deletion, each remaining in-scope country is examined individually; its life expectancy decides whether it is renamed or deleted.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;",
+        "span": [
+          525,
+          614
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "world_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable city , columns = [ ID ( NUMBER | primary key | values : 3 , 16 ) , Name ( VARCHAR2 | values : Breda , Arnhem ) , CountryCode ( VARCHAR2 | values : AFG , NLD ) , District ( VARCHAR2 | values : Noord-Brabant , Herat ) , Population ( NUMBER | values : 152463 , 731200 ) ]\ntable country , columns = [ Code ( VARCHAR2 | primary key | values : ETH , DOM ) , Name ( VARCHAR2 | values : Micronesia, Federated States of , Egypt ) , Continent ( VARCHAR2 | values : South America , Africa ) , Region ( VARCHAR2 | values : Eastern Africa , South America ) , SurfaceArea ( NUMBER | values : 48511 , 1001449 ) , IndepYear ( NUMBER | values : 1066 , 1974 ) , Population ( NUMBER | values : 8495000 , 1226000 ) , LifeExpectancy ( NUMBER | values : 69.7 , 78.4 ) , GNP ( NUMBER | values : 121914 , 6064 ) , GNPOld ( NUMBER | values : 325 , 119833 ) , LocalName ( VARCHAR2 | values : Falkland Islands , Ecuador ) , GovernmentForm ( VARCHAR2 | values : Republic , Republic ) , HeadOfState ( VARCHAR2 | values : Margrethe II , Elisabeth II ) , Capital ( NUMBER | values : 3315 , 756 ) , Code2 ( VARCHAR2 | values : DZ , ER ) ]\ntable countrylanguage , columns = [ CountryCode ( VARCHAR2 | primary key | values : ABW , AFG ) , Language ( VARCHAR2 | values : Turkmenian , Ambo ) , IsOfficial ( VARCHAR2 | values : F , F ) , Percentage ( NUMBER | values : 2.4 , 21.6 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_SurfaceArea NUMBER, para_GNPOld NUMBER, para_Name VARCHAR2, para_LocalName VARCHAR2) IS\nCURSOR ref_cursor IS\n  SELECT * FROM \"country\"\n  WHERE \"SurfaceArea\" > para_SurfaceArea\n    AND \"Continent\" = 'Africa'\n    AND \"GovernmentForm\" = 'Republic'\n  FOR UPDATE;\nrec \"country\"%ROWTYPE;\nBEGIN\n  DELETE FROM \"country\"\n  WHERE \"SurfaceArea\" > para_SurfaceArea\n    AND \"GNPOld\" <= para_GNPOld\n    AND \"IndepYear\" IS NOT NULL\n    AND \"Continent\" = 'Africa'\n    AND \"GovernmentForm\" = 'Republic';\n  OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;\n    IF rec.\"LifeExpectancy\" >= 40 THEN\n      UPDATE \"country\"\n      SET \"Name\" = para_Name,\n          \"LocalName\" = para_LocalName\n      WHERE CURRENT OF ref_cursor;\n    ELSIF rec.\"LifeExpectancy\" < 40 THEN\n      DELETE FROM \"country\" WHERE CURRENT OF ref_cursor;\n    ELSIF rec.\"LifeExpectancy\" IS NULL THEN\n      DELETE FROM \"country\" WHERE CURRENT OF ref_cursor;\n    END IF;\n  END LOOP;\n  CLOSE ref_cursor;\nEND;",
+  "calls": [
+    "CALL sp(0, -1, 'Breda', 'Arnhem')",
+    "CALL sp(0, NULL, 'Egypt', 'Ecuador')",
+    "CALL sp(0, -1, NULL, NULL)",
+    "CALL sp(48511, -1, 'Herat', 'Noord-Brabant')",
+    "CALL sp(0, -1, 'Micronesia, Federated States of', 'Falkland Islands')",
+    "CALL sp(48511, 119833, 'Eritrea', 'Algeria')"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-ora-a4",
+    "single_task": "oracle_a4_011",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 808,
+      "slots.md": 946
+    },
+    "prompt_chars": {
+      "singleturn": 682,
+      "multiturn": 622
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 4,
+      "wanted": 10,
+      "dropped": 3,
+      "dropped_why": [
+        "N8: the title names '40', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N9: the title names '40', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text names '40', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 4,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 584,
+          "end": 824,
+          "original": "Start by counting budget rows whose invested-share value equals the second argument exactly, by ordinary SQL equality. A NULL second argument matches nothing. Keep that original count; don't recompute it. If it is zero, do nothing and exit.",
+          "replacement": "Start by counting budget rows whose invested-share value equals the second argument exactly, by ordinary SQL equality, including its NULL semantics. Keep that original count; don't recompute it. If it is zero, do nothing and exit.",
+          "result_start": 584,
+          "result_end": 814
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1131,
+          "end": 1415,
+          "original": "3. Before updating, look at budget rows that already have that school id or already have that invested-share value (count a row once if both). If any year appears in more than one of those rows, raise -20003 'Update would create duplicate budget rows for the same School_id and Year.'",
+          "replacement": "3. Before updating, the Year values among budget rows that already have that school id or already have that invested-share value must be unique, so that the update cannot create duplicate budget rows for the same School_id and Year.",
+          "result_start": 1131,
+          "result_end": 1363
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 975,
+          "end": 1130,
+          "original": "2. If no school row's id, as text, equals the fourth argument converted to text, raise -20002 'School_id does not exist in School.' (So NULL fourth fails.)",
+          "replacement": "2. If the Wexler gate fails, raise -20002 'School_id does not exist in School.' (So NULL fourth fails.)",
+          "result_start": 975,
+          "result_end": 1078
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1312,
+          "end": 1426,
+          "original": "4. If original count > 1, raise -20004 'More than one budget row matches the invested share; no update performed.'",
+          "replacement": "4. If original count > 1, raise an application error with the message 'More than one budget row matches the invested share; no update performed.'",
+          "result_start": 1312,
+          "result_end": 1457
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1834,
+          "end": 1834,
+          "original": "",
+          "replacement": "If first argument <= 0, raise application error -20001 'Budgeted amount cannot be negative.' (NULL passes.)\n\n",
+          "result_start": 1834,
+          "result_end": 1943
+        }
+      ]
+    }
+  ]
+}

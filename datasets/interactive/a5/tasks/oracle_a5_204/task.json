@@ -1,0 +1,401 @@
+{
+  "task_id": "oracle_a5_204",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "multiturn_prompt": "Write a stored procedure named `sp` with exactly this signature: `sp(arg1 VARCHAR2, arg2 NUMBER, arg3 NUMBER, arg4 NUMBER)`. The first argument is a student first name, the second is a major value, the third is a treasurer-vote value, and the fourth is a secretary-vote value. Use the two existing procedures in `components.sql`; do not redefine or modify them.\n\nFrost-line semantics apply.\n\nRequired final data:\n\nIf the second argument is greater than 0:\nAmong students with the first argument as first name: those above the age cutoff have major set to the second argument; those at or below the age cutoff have major set to the second argument + 1.\n- Voting records whose treasurer-vote value equals the third argument have secretary vote set to the fourth argument + 1. If the third argument is not NULL, this should be every voting record.\nFor voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, set one vote to that record's secretary vote.\n\nIf the second argument is not greater than 0 (0, negative, or NULL):\n- Students with the first argument as first name have major set to the second argument.\n- Voting records whose treasurer-vote value equals the third argument have secretary vote set to the fourth argument.\n- Apply the gavel rule.\n\nIn both cases, for voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, the final vice president vote equals that record's final president vote, and the final class senator vote equals that record's final class president vote; in the positive branch, therefore, the class senator vote is the secretary vote.\n\nAdd no commit, rollback, or exception handlers.\n\n- Voting records whose treasurer-vote value does not equal the third argument have secretary vote set to the fourth argument.\n\n Return only the complete stored procedure.",
+  "materials": [
+    {
+      "file": "components.sql",
+      "kind": "existing component procedures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How should the vice president vote and class senator vote be derived from the president votes for the affected Fall records, and after which class-president update?",
+      "aliases": [
+        "What are the concrete assignments for vice president vote and class senator vote on affected Fall records?",
+        "Does the class senator vote copy the class president vote before or after the class president update?",
+        "What final values must vice president vote and class senator vote take for Fall/treasurer-vote-matched records?"
+      ],
+      "answer": "For all voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, in both the positive and non-positive branches: set the vice president vote to that record's president vote, and set the class senator vote to that record's class president vote. The class senator vote must use the class president value after the earlier class-president update in the positive branch (in the non-positive branch there is no earlier class-president update). Therefore, in the positive branch the class senator vote ends up equal to the secretary vote; in the non-positive branch it ends up equal to the unchanged class president vote.",
+      "anchor": {
+        "file": "prompt",
+        "section": "In both cases, for voting records whose election cycle is exactly `Fal",
+        "stage": "reasoning",
+        "span": [
+          1387,
+          1804
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "In both cases, for voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument: set vice president vote to that record's president vote, and set class senator vote to that record's class president vote. The class-senator copy must use the class-president value after the earlier class-president copy, so in the positive branch it ends up equal to the secretary vote.",
+        "unit": "step:11",
+        "invariant": "For every Fall voting record whose treasurer-vote value equals the third argument, the final vice president vote is the record's final president vote, and the final class senator vote is the record's final class president vote."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What does frost-line semantics mean?",
+      "aliases": [
+        "frost-line semantics",
+        "What are frost-line semantics?",
+        "How do frost-line semantics affect comparisons?"
+      ],
+      "answer": "Oracle null-comparison semantics: NULL is not greater than 0, and equality with NULL matches no rows.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Oracle semantics apply: NULL is not greater than 0, and equality with ",
+        "stage": "jargon",
+        "span": [
+          363,
+          454
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Oracle semantics apply: NULL is not greater than 0, and equality with NULL matches no rows.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "frost-line semantics"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the gavel rule?",
+      "aliases": [
+        "gavel rule",
+        "What does applying the gavel rule do?",
+        "What does the gavel rule require?"
+      ],
+      "answer": "It means do not change the class president vote.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Do not change class president vote.",
+        "stage": "jargon",
+        "span": [
+          1348,
+          1385
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Do not change class president vote.",
+        "unit": "step:10"
+      },
+      "retracted_claim": null,
+      "term": "gavel rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What is the age cutoff between the two major-setting groups?",
+      "aliases": [
+        "What age threshold separates the two groups?",
+        "How old is a student in the older group?"
+      ],
+      "answer": "The age cutoff is 20: students older than 20 get the second argument; students aged 20 or younger get the second argument + 1.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Among students with the first argument as first name: those older than",
+        "stage": "mask",
+        "span": [
+          456,
+          638
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Among students with the first argument as first name: those older than 20 have major set to the second argument; those aged 20 or younger have major set to the second argument + 1.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "Which vote is set to that record's secretary vote?",
+      "aliases": [
+        "Which vote is assigned the secretary vote?",
+        "Which office vote is set from the secretary vote?"
+      ],
+      "answer": "The class president vote is set to that record's secretary vote.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- For voting records whose election cycle is exactly `Fall` and whose tr",
+        "stage": "mask",
+        "span": [
+          832,
+          1007
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- For voting records whose election cycle is exactly `Fall` and whose treasurer-vote value equals the third argument, set class president vote to that record's secretary vote.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Which treasurer-vote values trigger the secretary-vote update: those equal to the third argument or those not equal to it?",
+      "aliases": [
+        "Is the condition equality or inequality with the third argument?",
+        "Should the secretary vote be updated for matching records or for non-matching records?",
+        "Does the rule apply when treasurer-vote value equals the third argument, or when it does not equal it?"
+      ],
+      "answer": "The original passage is correct: the update applies to voting records whose treasurer-vote value equals the third argument. The inserted 'does not equal' is wrong; non-matching records are not affected by this rule.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing requirements",
+        "stage": "contradiction",
+        "span": [
+          1723,
+          1723
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n- Voting records whose treasurer-vote value does not equal the third argument have secretary vote set to the fourth argument.\n\n",
+        "unit": "step:7",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: - Voting records whose treasurer-vote value equals the third argument ha",
+          "text": "- Voting records whose treasurer-vote value equals the third argument have secretary vote set to the fourth argument.",
+          "value": "equals"
+        },
+        {
+          "where": "prompt: the closing requirements",
+          "text": "- Voting records whose treasurer-vote value does not equal the third argument have secretary vote set to the fourth argument.",
+          "value": "does not equal"
+        }
+      ],
+      "truthful_side": "prompt: - Voting records whose treasurer-vote value equals the third argument ha",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Call the one-argument helper first",
+      "text": "Before branching on the major argument, invoke the existing helper that takes only the treasurer-vote value, passing it the third argument. Do not modify or redefine that helper.",
+      "covers": [],
+      "anchor": {
+        "statement": "sp_part2(para_Treasurer_Vote);",
+        "span": [
+          158,
+          188
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Positive major branch uses incremented helper values",
+      "text": "When the major argument is greater than 0, apply the existing four-argument helper with the first-name argument, the major argument plus one, the treasurer-vote argument, and the secretary-vote argument plus one. This gives students with the first-name argument the incremented major, and voting records with that treasurer-vote value the incremented secretary vote.",
+      "covers": [],
+      "anchor": {
+        "statement": "sp_part1(para_Fname, para_Major + 1, para_Treasurer_Vote, para_Secretary_Vote + 1);",
+        "span": [
+          224,
+          307
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Older students overwritten to original major",
+      "text": "After the positive-branch helper, students with the first-name argument and age greater than 20 must have their major set to the original major argument. Students aged 20 or younger keep the incremented major.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Student\"\n           SET \"Major\" = para_Major\n         WHERE \"Fname\" = para_Fname\n           AND \"Age\" > 20;",
+        "span": [
+          316,
+          431
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Positive branch copies secretary to class president",
+      "text": "In the positive branch, for voting records whose election cycle is Fall and whose treasurer-vote value equals the third argument, set the class president vote to that record's secretary vote after the secretary vote has been updated.",
+      "covers": [
+        "R1",
+        "J2",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Voting_record\"\n           SET \"Class_President_Vote\" = \"Secretary_Vote\"\n         WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n           AND \"Election_Cycle\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Non-positive major branch uses original helper values",
+      "text": "When the major argument is 0, negative, or NULL, apply the existing four-argument helper with the original first-name, major, treasurer-vote, and secretary-vote arguments. This gives students with the first-name argument the original major, and voting records with that treasurer-vote value the original secretary vote.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE\n        sp_part1(para_Fname, para_Major, para_Treasurer_Vote, para_Secretary_Vote);\n    END IF;",
+        "span": [
+          620,
+          720
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Non-positive branch leaves class president unchanged",
+      "text": "In the non-positive major branch, do not change the class president vote. Only the student major and secretary vote updates from the helper apply in this branch.",
+      "covers": [
+        "J2",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "ELSE\n        sp_part1(para_Fname, para_Major, para_Treasurer_Vote, para_Secretary_Vote);\n    END IF;",
+        "span": [
+          620,
+          720
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Both branches copy president to vice president on Fall records",
+      "text": "In both major branches, after the branch work is complete, for voting records whose election cycle is Fall and whose treasurer-vote value equals the third argument, set the vice president vote to that record's president vote.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Voting_record\"\n       SET \"Vice_President_Vote\" = \"President_Vote\"\n     WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n       AND \"Election_Cycle\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Both branches copy class president to class senator after copy",
+      "text": "In both major branches, after any earlier class-president copy has been made, for the same Fall voting records set the class senator vote to that record's class president vote, so in the positive branch it equals the secretary vote.",
+      "covers": [
+        "R1",
+        "J2",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Voting_record\"\n       SET \"Class_Senator_Vote\" = \"Class_President_Vote\"\n     WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n       AND \"Election_Cycle\" = '';"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "voter_2",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable Student , columns = [ StuID ( NUMBER | primary key | values : 1020 , 1017 ) , LName ( VARCHAR2 | values : Smith , Lee ) , Fname ( VARCHAR2 | values : Jandy , David ) , Age ( NUMBER | values : 20 , 21 ) , Sex ( VARCHAR2 | values : M , M ) , Major ( NUMBER | values : 600 , 600 ) , Advisor ( NUMBER | values : 2192 , 7271 ) , city_code ( VARCHAR2 | values : BAL , HKG ) ]\ntable Voting_record , columns = [ StuID ( NUMBER | primary key | values : 1001 , 1002 ) , Registration_integer ( VARCHAR2 | values : 08/30/2015 , 08/30/2015 ) , Election_Cycle ( VARCHAR2 | values : Fall , Fall ) , President_Vote ( NUMBER | values : 1004 , 1014 ) , Vice_President_Vote ( NUMBER | values : 1017 , 1007 ) , Secretary_Vote ( NUMBER | values : 1020 , 1030 ) , Treasurer_Vote ( NUMBER | values : 1035 , 1035 ) , Class_President_Vote ( NUMBER | values : 1021 , 1021 ) , Class_Senator_Vote ( NUMBER | values : 1028 , 1028 ) ]\nforeign keys : None",
+    "preamble": [
+      "CREATE OR REPLACE PROCEDURE sp_part1(para_Fname VARCHAR2, para_Major NUMBER, para_Treasurer_Vote NUMBER, para_Secretary_Vote NUMBER) IS CURSOR ref_cursor IS SELECT * FROM \"Student\" FOR UPDATE;\nrec \"Student\" % ROWTYPE;\nCURSOR ref_cursor2 IS SELECT * FROM \"Voting_record\" FOR UPDATE;\nrec2 \"Voting_record\" % ROWTYPE;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN ref_cursor % NOTFOUND;\n        IF(rec.\"Fname\" = para_Fname) THEN\n            UPDATE \"Student\" SET \"Major\" = para_Major WHERE CURRENT OF ref_cursor;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor;\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN ref_cursor2 % NOTFOUND;\n        IF(rec2.\"Treasurer_Vote\" = para_Treasurer_Vote) THEN\n            UPDATE \"Voting_record\" SET \"Secretary_Vote\" = para_Secretary_Vote WHERE CURRENT OF ref_cursor2;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\nEND;",
+      "CREATE OR REPLACE PROCEDURE sp_part2(para_Treasurer_Vote NUMBER) IS BEGIN\n    UPDATE \"Voting_record\" SET \"Treasurer_Vote\" = para_Treasurer_Vote;\nEND;"
+    ]
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex",
+      "component_usage"
+    ],
+    "components": [
+      "sp_part1",
+      "sp_part2"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Fname VARCHAR2,\n    para_Major NUMBER,\n    para_Treasurer_Vote NUMBER,\n    para_Secretary_Vote NUMBER\n) IS\nBEGIN\n    sp_part2(para_Treasurer_Vote);\n    IF para_Major > 0 THEN\n        sp_part1(para_Fname, para_Major + 1, para_Treasurer_Vote, para_Secretary_Vote + 1);\n        UPDATE \"Student\"\n           SET \"Major\" = para_Major\n         WHERE \"Fname\" = para_Fname\n           AND \"Age\" > 20;\n        UPDATE \"Voting_record\"\n           SET \"Class_President_Vote\" = \"Secretary_Vote\"\n         WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n           AND \"Election_Cycle\" = 'Fall';\n    ELSE\n        sp_part1(para_Fname, para_Major, para_Treasurer_Vote, para_Secretary_Vote);\n    END IF;\n    UPDATE \"Voting_record\"\n       SET \"Vice_President_Vote\" = \"President_Vote\"\n     WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n       AND \"Election_Cycle\" = 'Fall';\n    UPDATE \"Voting_record\"\n       SET \"Class_Senator_Vote\" = \"Class_President_Vote\"\n     WHERE \"Treasurer_Vote\" = para_Treasurer_Vote\n       AND \"Election_Cycle\" = 'Fall';\nEND;",
+  "calls": [
+    "CALL sp('David', 5, 2000, 3000)",
+    "CALL sp('None', 0, 2000, 4000)",
+    "CALL sp(NULL, 2, 3000, 5000)",
+    "CALL sp('David', NULL, 4000, 6000)",
+    "CALL sp('Jandy', 3, NULL, 7000)",
+    "CALL sp('David', 4, 5000, NULL)",
+    "CALL sp('', -1, 6000, 8000)",
+    "CALL sp('David', 6, 7000, 9000)"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "compose",
+    "single_run": "filtered-ora-a5",
+    "single_task": "oracle_a5_204",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "components.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "components.sql": 1203
+    },
+    "prompt_chars": {
+      "singleturn": 1896,
+      "multiturn": 1895
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 8,
+      "excluded": 5,
+      "wanted": 7,
+      "dropped": 0,
+      "disabled": 5,
+      "backfilled": false
+    }
+  }
+}

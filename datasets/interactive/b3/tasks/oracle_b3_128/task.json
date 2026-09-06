@@ -1,0 +1,310 @@
+{
+  "task_id": "oracle_b3_128",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "multiturn_prompt": "The stored procedure is named sp and takes exactly two NUMBER parameters, in this order: para_max_violations and para_alert_threshold. It uses only the tables and columns listed in the schema, with the following behavior.\n\nThe tables touched are datacollectionnotificationrecord, datacollectionrecord, datacollectionrule, datacollector, carbon_emissions, and energy_data. The columns used are: datacollectionnotificationrecord (id, triggerid, notificationtime, recipienttype, recipientcount, notificationmethod, notificationcontent, isacknowledged, acknowledgedtime, notificationstatus); datacollectionrecord (id, collectorid, collectiontime, datatype, datavalue, dataaccuracy, maxvalues, minvalue); datacollectionrule (id, rulename, datatype, thresholdvalue, conditionoperator, isactive); datacollector (id, collectormodel, installationlocation, elevationmeters, status, notes); carbon_emissions (id, emission_factor, annual_emissions_tonnes); energy_data (energy_saved). Only these columns are read or written.\n\nFirst, it deletes from datacollectionnotificationrecord every row whose notificationstatus equals 'Failed' and whose isacknowledged is NULL. This deletion occurs before any other action.\n\nNext it reads two aggregate values once, before any loop starts. It reads the maximum emission_factor from carbon_emissions; if there is no row or no non-null emission_factor, the value used is 1.0. It reads the average energy_saved from energy_data; if there is no row or no non-null energy_saved, the value used is 0.\n\nIt then builds a fixed set of groups, determined before any updates from this procedure are made. The set is formed as follows. It pairs each datacollectionrecord row with the datacollector row whose id equals that record's collectorid, and with every datacollectionrule row whose datatype equals the record's datatype and whose isactive is 1. A collector participates only if its status is exactly 'Running'. The rows are grouped by collector id, collectormodel, installationlocation, elevationmeters, rule id, rulename, datatype, thresholdvalue, and conditionoperator. Only groups containing at least one record are processed. Groups are processed in ascending collector id, then ascending rule id.\n\nFor each group, the procedure uses: collector id, collector model, installation location, elevation meters, rule id, rule name, data type, threshold value, conditionoperator, total record count, violation count, average datavalue, average dataaccuracy, latest collection time, maximum of maxvalues, and minimum of minvalue. The maximum of maxvalues and minimum of minvalue do not affect any later action. The latest collection time is obtained by interpreting each collectiontime string in the group as a date with the fixed format 'YYYY-MM-DD HH24:MI:SS', taking the largest such date, and formatting it back as 'YYYY-MM-DD HH24:MI:SS'.\n\nA record is counted as a violation when conditionoperator is '>' and datavalue is greater than thresholdvalue, or when conditionoperator is '<' and datavalue is less than thresholdvalue. For any other conditionoperator value, that record is not counted as a violation.\n\nFor each group, the following happens in this order.\n\nThe notification time for the group is set to the group's latest collection time.\n\nThe violation rate is the violation count divided by the total record count. Since only groups with at least one record are processed, this is normally defined; if it is not defined, it is treated as 0.\n\nThe normalized average accuracy is the average dataaccuracy if it is not null, otherwise 100, divided by 100.\n\nThe threshold adjustment is initially 0. If the data type is exactly 'Pressure', the threshold adjustment is the threshold value multiplied by the elevation meters, divided by 1000, then multiplied by 0.12; if elevation meters is null, it is treated as 0. The effective threshold is the threshold value minus the threshold adjustment.\n\nThe severity percentage is then computed as follows. For data type 'Pressure': if conditionoperator is '<', severity is (effective threshold minus average datavalue) divided by threshold value, multiplied by 100; otherwise, severity is (average datavalue minus effective threshold) divided by threshold value, multiplied by 100. For every other data type: if conditionoperator is '<', severity is (threshold value minus average datavalue) divided by threshold value, multiplied by 100; otherwise, severity is (average datavalue minus threshold value) divided by threshold value, multiplied by 100. If threshold value is 0, the severity is treated as 0. If the computed severity is null, it is treated as 0. In later formulas, only positive severity is used; if severity is negative, use 0.\n\nThe risk score is rounded to 2 decimal places and equals 0.70 times (violation rate multiplied by 100), plus 0.20 times positive severity, plus 0.10 times (100 minus normalized average accuracy multiplied by 100).\n\nThe carbon penalty is rounded to 3 decimal places and equals the maximum emission_factor obtained earlier, multiplied by the violation rate, multiplied by positive severity, divided by (1 plus the average energy_saved obtained earlier, except that if that average is null or negative, the average used in the denominator is 0).\n\nAfter the risk score and carbon penalty are computed, the recipient and message are chosen. If risk score is strictly greater than para_alert_threshold, the recipient type is 'Chemical Plant Operator', the recipient count is 1500, the notification method is 'Broadcast', and the message is, in exact concatenation order: the rule name; the literal ' risk score '; the risk score; the literal ' at '; the installation location; the literal '. Violations '; the violation count; the literal '/'; the total record count; the literal '; avg accuracy '; the average dataaccuracy if not null, otherwise 0; and the literal '%.' (percent sign followed by a period).\n\nOtherwise, when risk score is not strictly greater than para_alert_threshold, the recipient type is 'Warehouse Manager', the recipient count is 500, the notification method is 'Email', and the message is, in exact concatenation order: the literal 'Advisory: '; the rule name; the literal ' for collector '; the collector id; and the literal ' requires review.'.\n\nAfter the message is chosen, if violation count is strictly greater than para_max_violations, or risk score is strictly greater than para_alert_threshold, the datacollector row whose id equals the collector id is updated so its status is 'Needs Maintenance' and its notes are the message just chosen. If neither strict condition holds, no datacollector update is made for that group.\n\nThen a row is inserted into datacollectionnotificationrecord with these values: id is the current maximum id in that table plus one, or 1 if the table is empty; triggerid is the rule id; notificationtime is the group's latest collection time; recipienttype, recipientcount, notificationmethod, and notificationcontent are the values chosen for the group; isacknowledged is 0; acknowledgedtime is NULL; and notificationstatus is 'Success'.\n\nAfter that insert, the carbon penalty is added to carbon_emissions. It is added to the row with the minimum id in carbon_emissions. If annual_emissions_tonnes is null for that row, it is treated as 0 before adding. If carbon_emissions is empty, no row is updated. Then, if the recipient type chosen for the group was 'Warehouse Manager', after the minimum-id update the same carbon penalty is also added to the row with the maximum id in carbon_emissions, using the same null-as-zero treatment. If the minimum id and maximum id are the same row, that row is updated twice during this Warehouse Manager case. If carbon_emissions is empty, no row is updated.\n\nThe loop continues until all groups have been processed. If any exception occurs while the procedure is running, the open group result set is closed if it is still open, and the exception is re-raised. The procedure does not issue an explicit COMMIT or ROLLBACK at any point.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What call was run against the fresh database before the data was found wrong?",
+      "aliases": [
+        "What SQL was executed before the tables were wrong?",
+        "What was the procedure call used to reproduce the bug?",
+        "Which statement was run first?"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nBEGIN sp(100, 10000); END;\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          272
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nBEGIN sp(100, 10000); END;\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What was the full server diagnostic?",
+      "aliases": [
+        "What did error.txt contain?",
+        "What was the complete PLS error message?",
+        "What was the rest of the diagnostic at line 6:29?"
+      ],
+      "answer": "line 6:29 PLS-00103: Encountered the symbol \",\" when expecting one of the following:\n\n   := . ( @ % ; not null range default character",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          135
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "line 6:29 PLS-00103: Encountered the symbol \",\" when expecting one of the following:\n\n   := . ( @ % ; not null range default character\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Which order are the failing tables listed in?",
+      "aliases": [
+        "Is datacollector the first failing table or the last?",
+        "Are the tables in the order given in the observed behavior or the reverse order?"
+      ],
+      "answer": "The observed behaviour section is right: the failing tables are datacollectionnotificationrecord, datacollectionrecord, datacollectionrule, datacollector, in that order. The closing line reverses the order; the set of affected tables is the same.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the closing line of the report",
+        "stage": "contradiction",
+        "span": [
+          302,
+          302
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "The tables that do not hold what they should, in the order they appear, are datacollector, datacollectionrule, datacollectionrecord, datacollectionnotificationrecord.",
+        "unit": "fact:the affected tables",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "observed_behaviour.md: the affected tables",
+          "text": "After that call the following table(s) do not hold what they should:",
+          "value": "datacollectionnotificationrecord, datacollectionrecord, datacollectionrule, datacollector"
+        },
+        {
+          "where": "observed_behaviour.md: the closing line of the report",
+          "text": "The tables that do not hold what they should, in the order they appear, are datacollector, datacollectionrule, datacollectionrecord, datacollectionnotificationrecord.",
+          "value": "datacollector, datacollectionrule, datacollectionrecord, datacollectionnotificationrecord"
+        }
+      ],
+      "truthful_side": "observed_behaviour.md: the affected tables",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Clear failed unacknowledged notifications first",
+      "text": "Before doing anything else, delete every row from datacollectionnotificationrecord whose notificationstatus is 'Failed' and whose isacknowledged is NULL. No later behavior in this run sees those rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"datacollectionnotificationrecord\"\n    WHERE \"notificationstatus\" = '' AND \"isacknowledged\" IS NULL;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Read emission factor and energy savings once",
+      "text": "Before any group loop starts, read once the maximum emission_factor from carbon_emissions and the average energy_saved from energy_data. If carbon_emissions has no rows or no non-null emission_factor, use 1.0; if energy_data has no rows or no non-null energy_saved, use 0.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT NVL(MAX(\"emission_factor\"), 1.0) INTO v_emission_factor FROM \"carbon_emissions\";\n    SELECT NVL(AVG(\"energy_saved\"), 0) INTO v_avg_energy_saved FROM \"energy_data\";",
+        "span": [
+          2297,
+          2467
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Count which records are violations",
+      "text": "A record is a violation only when the rule's conditionoperator is '>' and datavalue is greater than thresholdvalue, or when the operator is '<' and datavalue is less than thresholdvalue. For any other operator the record is not a violation.",
+      "covers": [],
+      "anchor": {
+        "statement": "SUM(CASE WHEN (r.\"conditionoperator\" = '' AND rec.\"datavalue\" > r.\"thresholdvalue\") OR (r.\"conditionoperator\" = '' AND rec.\"datavalue\" < r.\"thresholdvalue\") THEN 1 ELSE 0 END) AS violation_count,"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Use latest collection time as notification time",
+      "text": "For each group, interpret every collectiontime string in that group as a date with the fixed format 'YYYY-MM-DD HH24:MI:SS', take the latest such date, and format it back in that same format; this value is the notification time. The group's maximum maxvalues and minimum minvalue are computed but do not affect this or any later action.",
+      "covers": [],
+      "anchor": {
+        "statement": "MAX(rec.\"maxvalues\") AS max_recorded_value,\n               MIN(rec.\"minvalue\") AS min_recorded_value,\n               TO_CHAR(MAX(TO_DATE(rec.\"collectiontime\", '')), '') AS latest_collection_time,\n    "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Normalize violation rate and average accuracy",
+      "text": "For scoring, the violation rate is violation count divided by total record count; if that division is undefined, treat it as 0. The accuracy factor is the group's average dataaccuracy if not null, otherwise 100, divided by 100.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_violation_ratio := rec.violation_count / NULLIF(rec.total_readings, 0);\n        IF v_violation_ratio IS NULL THEN\n            v_violation_ratio := 0;\n        END IF;\n\n        v_accuracy_factor := NV",
+        "span": [
+          2666,
+          2897
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Calculate risk score with fixed weights",
+      "text": "Round the risk score to two decimal places. It equals 0.70 times (violation rate times 100), plus 0.20 times positive severity, plus 0.10 times (100 minus accuracy factor times 100); negative severity contributes as 0.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_risk_score := ROUND(\n            (v_violation_ratio * 100 * 0.70) +\n            (GREATEST(v_severity_percent, 0) * 0.20) +\n            ((100 - v_accuracy_factor * 100) * 0.10),\n            2\n       ",
+        "span": [
+          3930,
+          4133
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Calculate carbon penalty with energy savings adjustment",
+      "text": "Round the carbon penalty to three decimal places. It equals the pre-read maximum emission_factor times violation rate times positive severity, divided by 1 plus the pre-read average energy_saved; in the denominator, a null or negative average energy_saved is treated as 0.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_carbon_penalty := ROUND(\n            (v_emission_factor * v_violation_ratio * GREATEST(v_severity_percent, 0)) /\n            (1 + GREATEST(NVL(v_avg_energy_saved, 0), 0)),\n            3\n        );",
+        "span": [
+          4143,
+          4341
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update collector for serious groups",
+      "text": "If a group's violation count is strictly greater than para_max_violations, or its risk score is strictly greater than para_alert_threshold, update the datacollector row for that collector so status becomes 'Needs Maintenance' and notes become the chosen message. If neither strict condition holds, make no datacollector update for that group.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.violation_count > para_max_violations OR v_risk_score > para_alert_threshold THEN\n            UPDATE \"datacollector\"\n            SET \"status\" = '',\n                \"notes\" = v_message\n         "
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_datacollector",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( number | primary key ) , emission_factor ( number ) , annual_emissions_tonnes ( number ) ]\ntable datacollectionnotificationrecord , columns = [ id ( number | primary key | values : 68 , 69 , 70 ) , triggerid ( number | values : None , None , None ) , notificationtime ( varchar2 | values : None , None , None ) , recipienttype ( varchar2 | values : Chemical Plant Operator , Chemical Plant Operator , Warehouse Manager ) , recipientcount ( number | values : 150000 , 1200 , 600 ) , notificationmethod ( varchar2 | values : Broadcast , SMS , Email ) , notificationcontent ( clob | values : Temperature data exceeds threshold 1000°C , Pressure data exceeds threshold 110 kPa , Humidity data exceeds threshold 80% ) , isacknowledged ( number | values : None , None , None ) , acknowledgedtime ( varchar2 | values : 2023-10-01 12:00:00 , 2023-10-01 12:00:00 , 2023-10-01 12:00:00 ) , notificationstatus ( varchar2 | values : Failed , Success , Success ) ]\ntable datacollectionrecord , columns = [ id ( number | primary key | values : 49 , 50 , 51 ) , collectorid ( number | values : 56 , 57 , 57 ) , collectiontime ( varchar2 | values : 2024-01-30 14:00:00 , 2024-01-30 10:00:00 , 2024-01-30 11:00:00 ) , datatype ( varchar2 | values : Temperature , Temperature , Temperature ) , datavalue ( number | values : 20.0 , 1000.0 , 1200.0 ) , dataunit ( varchar2 | values : Celsius , Celsius , Celsius ) , minvalue ( number | values : 19.0 , 950.0 , 1150.0 ) , maxvalues ( number | values : 21.0 , 1050.0 , 1250.0 ) , averagevalue ( number | values : 20.2 , 1000.5 , 1200.5 ) , dataaccuracy ( number | values : 98.5 , 96.0 , 96.0 ) , notes ( clob | values : Suburban temperature recording , High temperature recording in industrial environment , High temperature recording ) ]\ntable datacollectionrule , columns = [ id ( number | primary key | values : 1 , 2 , 3 ) , rulename ( varchar2 | values : High Temperature Alert , Low Humidity Alert , High Pressure Alert ) , datatype ( varchar2 | values : Temperature , Humidity , Pressure ) , thresholdvalue ( number | values : 35.0 , 30.0 , 1015.0 ) , thresholdunit ( varchar2 | values : Celsius , Percent , hPa ) , conditionoperator ( varchar2 | values : > , < , > ) , collectionfrequency ( varchar2 | values : Every 10 minutes , Every 30 minutes , Every hour ) , actiontype ( varchar2 | values : Notify Operators , Activate Humidifiers , Notify Maintenance ) , ruledescription ( clob | values : Triggered when temperature exceeds 35°C. Indicates potential overheating. , Triggered when humidity drops below 30%. Indicates dry conditions. , Triggered when atmospheric pressure exceeds 1015 hPa. Indicates potential weather changes. ) , isactive ( number | values : 1 , 1 , 1 ) ]\ntable datacollector , columns = [ id ( number | primary key | values : 40 , 41 , 42 ) , collectormodel ( varchar2 | values : DC-PRESSURE , DC-PRES500 , DC-PRES2000 ) , installationlocation ( varchar2 | values : Standard Pressure Station , Low Pressure Station , High Pressure Station ) , manufacturedate ( varchar2 | values : 2024-01-10 , 2023-03-15 , 2023-05-20 ) , installationdate ( varchar2 | values : 2024-01-25 , 2023-04-01 , 2023-06-05 ) , manufacturer ( varchar2 | values : DataTech , DataTech , DataTech ) , status ( varchar2 | values : Running , Running , Running ) , latitude ( number | values : 40.0 , 28.0 , 20.0 ) , longitude ( number | values : 116.0 , 86.0 , 150.0 ) , elevationmeters ( number | values : 100.0 , 5000.0 , -1000.0 ) , notes ( clob | values : Standard atmospheric pressure monitoring , Low pressure monitoring at high altitude , High pressure monitoring in deep sea environment ) ]\ntable energy_data , columns = [ device_id ( number ) , energy_saved ( number ) , timestamp ( timestamp(6) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_max_violations NUMBER, para_alert_threshold NUMBER ) IS\n    v_notification_id NUMBER;\n    v_emission_factor NUMBER := 1.0;\n    v_avg_energy_saved NUMBER := 0.0;\n    v_violation_ratio NUMBER;\n    v_accuracy_factor NUMBER;\n    v_severity_percent NUMBER;\n    v_threshold_adjustment NUMBER;\n    v_risk_score NUMBER;\n    v_carbon_penalty NUMBER;\n    v_recipient_type VARCHAR2(50);\n    v_recipient_count NUMBER;\n    v_notification_method VARCHAR2(20);\n    v_message CLOB;\n    v_notification_time VARCHAR2(20);\n    CURSOR cur_collector_risk IS\n        SELECT dc.\"id\" AS collector_key,\n               dc.\"collectormodel\" AS collector_model,\n               dc.\"installationlocation\" AS installation_location,\n               dc.\"elevationmeters\" AS elevation_meters,\n               r.\"id\" AS rule_key,\n               r.\"rulename\" AS rule_name,\n               r.\"datatype\" AS data_type,\n               r.\"thresholdvalue\" AS threshold_value,\n               r.\"conditionoperator\" AS condition_operator,\n               COUNT(rec.\"id\") AS total_readings,\n               SUM(CASE WHEN (r.\"conditionoperator\" = '>' AND rec.\"datavalue\" > r.\"thresholdvalue\") OR (r.\"conditionoperator\" = '<' AND rec.\"datavalue\" < r.\"thresholdvalue\") THEN 1 ELSE 0 END) AS violation_count,\n               AVG(rec.\"datavalue\") AS avg_data_value,\n               AVG(rec.\"dataaccuracy\") AS avg_accuracy,\n               MAX(rec.\"maxvalues\") AS max_recorded_value,\n               MIN(rec.\"minvalue\") AS min_recorded_value,\n               TO_CHAR(MAX(TO_DATE(rec.\"collectiontime\", 'YYYY-MM-DD HH24:MI:SS')), 'YYYY-MM-DD HH24:MI:SS') AS latest_collection_time\n        FROM \"datacollector\" dc\n        JOIN \"datacollectionrecord\" rec ON rec.\"collectorid\" = dc.\"id\"\n        JOIN \"datacollectionrule\" r ON r.\"datatype\" = rec.\"datatype\" AND r.\"isactive\" = 1\n        WHERE dc.\"status\" = 'Running'\n        GROUP BY dc.\"id\", dc.\"collectormodel\", dc.\"installationlocation\", dc.\"elevationmeters\", r.\"id\", r.\"rulename\", r.\"datatype\", r.\"thresholdvalue\", r.\"conditionoperator\"\n        HAVING COUNT(rec.\"id\") > 0\n        ORDER BY dc.\"id\", r.\"id\";\n    rec cur_collector_risk%ROWTYPE;\nBEGIN\n    DELETE FROM \"datacollectionnotificationrecord\"\n    WHERE \"notificationstatus\" = 'Failed' AND \"isacknowledged\" IS NULL;\n\n    SELECT NVL(MAX(\"emission_factor\"), 1.0) INTO v_emission_factor FROM \"carbon_emissions\";\n    SELECT NVL(AVG(\"energy_saved\"), 0) INTO v_avg_energy_saved FROM \"energy_data\";\n\n    OPEN cur_collector_risk;\n    LOOP\n        FETCH cur_collector_risk INTO rec;\n        EXIT WHEN cur_collector_risk%NOTFOUND;\n\n        v_notification_time := rec.latest_collection_time;\n\n        v_violation_ratio := rec.violation_count / NULLIF(rec.total_readings, 0);\n        IF v_violation_ratio IS NULL THEN\n            v_violation_ratio := 0;\n        END IF;\n\n        v_accuracy_factor := NVL(rec.avg_accuracy, 100) / 100;\n\n        v_threshold_adjustment := 0;\n        IF rec.data_type = 'Pressure' THEN\n            v_threshold_adjustment := rec.threshold_value * (NVL(rec.elevation_meters, 0) / 1000) * 0.12;\n            IF rec.condition_operator = '<' THEN\n                v_severity_percent := ((rec.threshold_value - v_threshold_adjustment) - rec.avg_data_value) / NULLIF(rec.threshold_value, 0) * 100;\n            ELSE\n                v_severity_percent := (rec.avg_data_value - (rec.threshold_value - v_threshold_adjustment)) / NULLIF(rec.threshold_value, 0) * 100;\n            END IF;\n        ELSE\n            IF rec.condition_operator = '<' THEN\n                v_severity_percent := (rec.threshold_value - rec.avg_data_value) / NULLIF(rec.threshold_value, 0) * 100;\n            ELSE\n                v_severity_percent := (rec.avg_data_value - rec.threshold_value) / NULLIF(rec.threshold_value, 0) * 100;\n            END IF;\n        END IF;\n\n        IF v_severity_percent IS NULL THEN\n            v_severity_percent := 0;\n        END IF;\n\n        v_risk_score := ROUND(\n            (v_violation_ratio * 100 * 0.70) +\n            (GREATEST(v_severity_percent, 0) * 0.20) +\n            ((100 - v_accuracy_factor * 100) * 0.10),\n            2\n        );\n\n        v_carbon_penalty := ROUND(\n            (v_emission_factor * v_violation_ratio * GREATEST(v_severity_percent, 0)) /\n            (1 + GREATEST(NVL(v_avg_energy_saved, 0), 0)),\n            3\n        );\n\n        IF v_risk_score > para_alert_threshold THEN\n            v_recipient_type := 'Chemical Plant Operator';\n            v_recipient_count := 1500;\n            v_notification_method := 'Broadcast';\n            v_message := rec.rule_name || ' risk score ' || TO_CHAR(v_risk_score) || ' at ' || rec.installation_location || '. Violations ' || TO_CHAR(rec.violation_count) || '/' || TO_CHAR(rec.total_readings) || '; avg accuracy ' || TO_CHAR(NVL(rec.avg_accuracy, 0)) || '%.';\n        ELSE\n            v_recipient_type := 'Warehouse Manager';\n            v_recipient_count := 500;\n            v_notification_method := 'Email';\n            v_message := 'Advisory: ' || rec.rule_name || ' for collector ' || TO_CHAR(rec.collector_key) || ' requires review.';\n        END IF;\n\n        IF rec.violation_count > para_max_violations OR v_risk_score > para_alert_threshold THEN\n            UPDATE \"datacollector\"\n            SET \"status\" = 'Needs Maintenance',\n                \"notes\" = v_message\n            WHERE \"id\" = rec.collector_key;\n        END IF;\n\n        SELECT NVL(MAX(\"id\"), 0) + 1 INTO v_notification_id FROM \"datacollectionnotificationrecord\";\n\n        INSERT INTO \"datacollectionnotificationrecord\" (\n            \"id\",\n            \"triggerid\",\n            \"notificationtime\",\n            \"recipienttype\",\n            \"recipientcount\",\n            \"notificationmethod\",\n            \"notificationcontent\",\n            \"isacknowledged\",\n            \"acknowledgedtime\",\n            \"notificationstatus\"\n        ) VALUES (\n            v_notification_id,\n            rec.rule_key,\n            v_notification_time,\n            v_recipient_type,\n            v_recipient_count,\n            v_notification_method,\n            v_message,\n            0,\n            NULL,\n            'Success'\n        );\n\n        UPDATE \"carbon_emissions\"\n        SET \"annual_emissions_tonnes\" = NVL(\"annual_emissions_tonnes\", 0) + v_carbon_penalty\n        WHERE \"id\" = (SELECT MIN(\"id\") FROM \"carbon_emissions\");\n\n        IF v_recipient_type = 'Warehouse Manager' THEN\n            UPDATE \"carbon_emissions\"\n            SET \"annual_emissions_tonnes\" = NVL(\"annual_emissions_tonnes\", 0) + v_carbon_penalty\n            WHERE \"id\" = (SELECT MAX(\"id\") FROM \"carbon_emissions\");\n        END IF;\n    END LOOP;\n\n    CLOSE cur_collector_risk;\n\nEXCEPTION\n    WHEN OTHERS THEN\n        IF cur_collector_risk%ISOPEN THEN\n            CLOSE cur_collector_risk;\n        END IF;\n        RAISE;\nEND;",
+  "calls": [
+    "BEGIN sp(100, 10000); END;",
+    "BEGIN sp(NULL, 10000); END;",
+    "BEGIN sp(100, NULL); END;",
+    "BEGIN sp(-1, 0.15); END;"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-ora-b3",
+    "single_task": "oracle_b3_128",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 6666,
+      "error.txt": 9,
+      "observed_behaviour.md": 468
+    },
+    "prompt_chars": {
+      "singleturn": 8037,
+      "multiturn": 8037
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 8,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 4,
+      "dropped_why": [
+        "N3: the text is 428 characters, over 400 -- it states more than one thing",
+        "N7: the text is 471 characters, over 400 -- it states more than one thing",
+        "N10: the text is 413 characters, over 400 -- it states more than one thing",
+        "N12: the text is 438 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

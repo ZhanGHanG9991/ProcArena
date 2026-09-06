@@ -1,0 +1,81 @@
+{
+  "task_id": "postgres_b1_037",
+  "scenario": "b1",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please update the attached current_procedure.sql by applying the attached change_request.md. Keep the interface fixed: the procedure is named sp and takes exactly sp(arg1 text, arg2 integer, arg3 integer). Treat the argument names in the existing file only as placeholders; the first argument is the text value to apply, the second is the reference year, and the third is the designer identifier. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure"
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request"
+    }
+  ],
+  "db_context": {
+    "database": "architecture",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable architect , columns = [ id ( text | primary key | values : 2 , 2 ) , name ( text | values : Le Corbusier , Frank Lloyd Wright ) , nationality ( text | values : American , Canadian ) , gender ( text | values : male , male ) ]\ntable bridge , columns = [ architect_id ( integer | primary key | values : 1 , 2 ) , id ( integer | values : 8 , 12 ) , name ( text | values : Wrather Arch , Rainbow Bridge ) , location ( text | values : Arches National Park , Utah , USA , Guangxi , China ) , length_meters ( real | values : 65.0 , 70.0 ) , length_feet ( real | values : 210.6 , 246.0 ) ]\ntable mill , columns = [ architect_id ( integer | primary key | values : 1 , 4 ) , id ( integer | values : 1 , 5 ) , location ( text | values : Coswarem , Othée ) , name ( text | values : Le Vieux Molen , Moulin de Fexhe ) , type ( text | values : Grondzeiler , Grondzeiler ) , built_year ( integer | values : 1850 , 1843 ) , notes ( text | values : Molenechos (Dutch) , Molenechos (Dutch) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_name text, para_built_year integer, para_architect_id integer) LANGUAGE plpgsql AS\n$$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"mill\";\n    rec RECORD;\n    remaining_count integer;\nBEGIN\n    UPDATE \"mill\" SET \"built_year\" = para_built_year + 100 WHERE \"built_year\" <= para_built_year;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"mill\" SET \"built_year\" = para_built_year - 10 WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"bridge\" SET \"architect_id\" = para_architect_id;\n    UPDATE \"bridge\" SET \"architect_id\" = para_architect_id WHERE \"architect_id\" IS NULL;\n    SELECT COUNT(*) INTO remaining_count FROM \"mill\" WHERE \"built_year\" < para_built_year - 10;\n    IF remaining_count < para_architect_id THEN\n        UPDATE \"mill\" SET \"built_year\" = para_built_year + 100;\n    END IF;\n    UPDATE \"mill\" SET \"notes\" = para_name WHERE \"name\" = para_name;\n    UPDATE \"mill\" SET \"type\" = para_name WHERE \"architect_id\" = para_architect_id AND \"built_year\" > para_built_year;\n    UPDATE \"bridge\" SET \"name\" = para_name WHERE \"architect_id\" = para_architect_id AND \"length_meters\" < (para_built_year::real / 10.0);\n    UPDATE \"bridge\"\n    SET \"length_feet\" = \"length_meters\" * 3.28084::real\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" IS NOT NULL\n      AND (\"length_feet\" IS NULL OR \"length_feet\" < \"length_meters\" * 3.28084::real);\n    UPDATE \"bridge\"\n    SET \"length_meters\" = \"length_feet\" / 3.28084::real\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" IS NULL\n      AND \"length_feet\" IS NOT NULL;\n    UPDATE \"bridge\"\n    SET \"location\" = para_name\n    WHERE \"architect_id\" = para_architect_id\n      AND \"length_meters\" > (SELECT AVG(\"built_year\")::real / 30.0 FROM \"mill\" WHERE \"built_year\" IS NOT NULL);\nEND;\n$$;",
+  "calls": [
+    "CALL sp('Le Vieux Molen', 1850, 1);",
+    "CALL sp('Rainbow Bridge', 650, 0);",
+    "CALL sp('Moulin de Fexhe', 700, 4);",
+    "CALL sp('Arches National Park', 650, 2);",
+    "CALL sp('Molenechos (Dutch)', 2460, 1);",
+    "CALL sp('Guangxi, China', 2106, 4);"
+  ],
+  "single_turn": {
+    "recipe": "b1",
+    "base_run": "r6-base-b1",
+    "base_task": "postgres_b1_037",
+    "identity": {
+      "check": "anchor_runs",
+      "passed": true,
+      "anchor": "input_plsql",
+      "steps": 7
+    },
+    "hidden": {
+      "anchor": "CREATE OR REPLACE PROCEDURE sp(para_name text, para_built_year integer, para_architect_id integer) LANGUAGE plpgsql AS\n$$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"mill\";\n    rec RECORD;\nBEGIN\n    UPDATE \"mill\" SET \"built_year\" = para_built_year + 100 WHERE \"built_year\" <= para_built_year;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"mill\" SET \"built_year\" = para_built_year - 10 WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"bridge\" SET \"architect_id\" = para_architect_id;\nEND;\n$$;",
+      "steps": [
+        "1. First, when updating the mills, any mill built earlier than the year threshold should be set to the threshold plus the hundred-year offset, while mills built in or after the threshold year should be reduced by the offset value. Second, all bridges must have their architect reassigned to the provided architect identifier, and any bridge lacking an assigned architect should be set to that same identifier. Third, after all updates are applied, the total number of mills that are still older than the reduced threshold should be recorded, and if that count is below the value of the third parameter, then the year of every mill should be increased by the hundred-year offset.",
+        "2. After all existing updates and the conditional hundred-year mill adjustment have been applied, every mill whose name exactly equals para_name must have its notes column overwritten with para_name.",
+        "3. After all existing mill and bridge updates have completed, any mill whose architect_id equals the provided para_architect_id and whose resulting built_year is greater than para_built_year must have its type overwritten with para_name.",
+        "4. After all existing updates have run, any bridge that is assigned to the provided architect identifier and whose length in meters is less than one tenth of the provided built-year threshold must have its name set to para_name.",
+        "5. After all existing updates have run, for every bridge assigned to para_architect_id, if length_meters is not null and length_feet is either null or less than length_meters converted to feet using a factor of 3.28084, set length_feet to that converted value.",
+        "6. After the existing bridge length-feet normalization, any bridge assigned to the provided architect identifier that has a non-null length in feet but a null length in meters must have its length_meters filled deterministically by converting length_feet back to meters using length_feet / 3.28084.",
+        "7. After all existing updates are complete, set the location of every bridge assigned to the provided architect identifier to the provided name, but only when that bridge's length in meters is greater than the average built year of all mills divided by 30; if there are no mill built years, no bridge locations are changed by this rule."
+      ]
+    },
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T4"
+    },
+    "prompt_chars": {
+      "wellrounded": 6370,
+      "singleturn": 451
+    },
+    "material_chars": {
+      "current_procedure.sql": 587,
+      "change_request.md": 2408
+    },
+    "leakage": {
+      "gated": 7,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "change_request.md": []
+      }
+    }
+  }
+}

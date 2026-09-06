@@ -1,0 +1,329 @@
+{
+  "task_id": "oracle_a5_047",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create one Oracle stored procedure named `sp` with exactly this signature: `sp(NUMBER, NUMBER, VARCHAR2, NUMBER)` — all input, no defaults, no OUT/IN OUT, no return value. The arguments in order are: first, the budgeted amount; second, the invested-share value; third, the budget-invested percentage; fourth, the school id.\n\nUse the attached `builtins.md` for the available built-in, and use the existing school and budget records. Keep the schema object names exactly as shown, quoting them if needed. Touch only those records and only the columns these checks and the update need.\n\nStart by counting budget rows whose invested-share value equals the second argument exactly, by ordinary SQL equality, including its NULL semantics. Keep that original count; don't recompute it. If it is zero, do nothing and exit.\n\nOtherwise, in this order, stop at first failure:\n1. If first argument < 0, raise application error -20001 'Budgeted amount cannot be negative.' (NULL passes.)\n2. If the Wexler gate fails, raise -20002 'School_id does not exist in School.' (So NULL fourth fails.)\n3. Before updating, the Year values among budget rows that already have that school id or already have that invested-share value must be unique, so that the update cannot create duplicate budget rows for the same School_id and Year.\n4. If original count > 1, raise an application error with the message 'More than one budget row matches the invested share; no update performed.'\n\nOnly when original count is exactly 1 and all checks passed, update that one matching budget row: set its budgeted amount to the first argument, its budget-invested percentage to the third argument, and its school id to the fourth argument. Change no other row or column; no inserts/deletes.\n\nDon't commit/rollback, don't catch/suppress errors, don't print/return anything.\n\nIf first argument <= 0, raise application error -20001 'Budgeted amount cannot be negative.' (NULL passes.)\n\nReturn the complete stored procedure, nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does ordinary SQL equality do when the second argument is NULL?",
+      "aliases": [
+        "ordinary SQL equality's NULL semantics",
+        "How does SQL equality treat NULL compared with a value?",
+        "Does a NULL second argument match any budget rows?"
+      ],
+      "answer": "In ordinary SQL equality, any comparison with NULL is UNKNOWN, never TRUE, so a NULL second argument matches no rows.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Start by counting budget rows whose invested-share value equals the se",
+        "stage": "commonsense",
+        "span": [
+          584,
+          824
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Start by counting budget rows whose invested-share value equals the second argument exactly, by ordinary SQL equality. A NULL second argument matches nothing. Keep that original count; don't recompute it. If it is zero, do nothing and exit.",
+        "unit": "step:2",
+        "concept": "ordinary SQL equality's NULL semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "When must the -20003 duplicate-budget-row error be raised before the update?",
+      "aliases": [
+        "Which budget rows and duplicate-Year condition trigger -20003 before updating?",
+        "What pre-update duplicate check on affected budget rows raises -20003?"
+      ],
+      "answer": "Before updating, look at budget rows that already have that school id or already have that invested-share value (count a row once if both). If any year appears in more than one of those rows, raise application error -20003 'Update would create duplicate budget rows for the same School_id and Year.'",
+      "anchor": {
+        "file": "prompt",
+        "section": "3. Before updating, look at budget rows that already have that school id",
+        "stage": "reasoning",
+        "span": [
+          1131,
+          1415
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "3. Before updating, look at budget rows that already have that school id or already have that invested-share value (count a row once if both). If any year appears in more than one of those rows, raise -20003 'Update would create duplicate budget rows for the same School_id and Year.'",
+        "unit": "step:6",
+        "invariant": "Before updating, the Year values among budget rows that already have that school id or already have that invested-share value must be unique, so that the update cannot create duplicate budget rows for the same School_id and Year."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Wexler gate?",
+      "aliases": [
+        "Wexler gate",
+        "What does the Wexler gate check?",
+        "What does it mean for the Wexler gate to fail?"
+      ],
+      "answer": "The Wexler gate is the school-existence check: the fourth argument, converted to text, must equal the id of an existing School row, converted to text; otherwise the stored procedure raises -20002. A NULL fourth argument fails the gate because NULL never equals anything.",
+      "anchor": {
+        "file": "prompt",
+        "section": "2. If no school row's id, as text, equals the fourth argument converted t",
+        "stage": "jargon",
+        "span": [
+          975,
+          1130
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "2. If no school row's id, as text, equals the fourth argument converted to text, raise -20002 'School_id does not exist in School.' (So NULL fourth fails.)",
+        "unit": "step:5"
+      },
+      "retracted_claim": null,
+      "term": "Wexler gate"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What application error code is raised in this case?",
+      "aliases": [
+        "What is the error number for this check?",
+        "What code should be used with the application error?"
+      ],
+      "answer": "The application error code is -20004.",
+      "anchor": {
+        "file": "prompt",
+        "section": "4. If original count > 1, raise -20004 'More than one budget row matches",
+        "stage": "mask",
+        "span": [
+          1312,
+          1426
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "4. If original count > 1, raise -20004 'More than one budget row matches the invested share; no update performed.'",
+        "unit": "step:7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Does the negative-budget error fire for zero, or only for values below zero?",
+      "aliases": [
+        "Should a budgeted amount of zero raise -20001?",
+        "Is the condition less than zero or less than or equal to zero?"
+      ],
+      "answer": "The numbered step is correct: the error is raised only when the first argument is < 0; zero does not trigger -20001.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing requirements",
+        "stage": "contradiction",
+        "span": [
+          1834,
+          1834
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "If first argument <= 0, raise application error -20001 'Budgeted amount cannot be negative.' (NULL passes.)\n\n",
+        "unit": "step:4",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: 1. If first argument < 0, raise application error -20001 'Budgeted amount",
+          "text": "1. If first argument < 0, raise application error -20001 'Budgeted amount cannot be negative.' (NULL passes.)",
+          "value": "< 0"
+        },
+        {
+          "where": "prompt: the closing requirements",
+          "text": "If first argument <= 0, raise application error -20001 'Budgeted amount cannot be negative.' (NULL passes.)",
+          "value": "<= 0"
+        }
+      ],
+      "truthful_side": "prompt: 1. If first argument < 0, raise application error -20001 'Budgeted amount",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Skip all work when no budget row matches the invested-share value",
+      "text": "Count budget rows whose total_budget_percent_invested equals the second argument, using ordinary SQL equality; a NULL second argument matches nothing. If that count is zero, stop immediately and perform no further checks or updates.",
+      "covers": [
+        "S1"
+      ],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_count FROM \"budget\" WHERE \"total_budget_percent_invested\" = para_total_budget_percent_invested;\n    IF v_count > 0 THEN",
+        "span": [
+          248,
+          390
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Run validation checks in order and stop at first failure",
+      "text": "Once the initial count is greater than zero, perform the negative-budgeted check, then the school-existence check, then the duplicate-year check, then the more-than-one-match check, in that order. If any check raises its error, the procedure stops immediately and later checks and the update are not performed.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_count > 0 THEN\n        IF para_Budgeted < 0 THEN\n            RAISE_APPLICATION_ERROR(-20001, '');\n        END IF;\n        SELECT COUNT(*) INTO v_school_count FROM \"School\" WHERE \"School_id\" = TO_"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Reject negative budgeted amount",
+      "text": "If the first argument is less than zero, raise application error -20001 with message 'Budgeted amount cannot be negative.' A NULL first argument does not fail this check.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Budgeted < 0 THEN\n            RAISE_APPLICATION_ERROR(-20001, '');\n        END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Reject school id that does not exist in School",
+      "text": "If no School row has its School_id, as text, equal to the fourth argument converted to text, raise application error -20002 with message 'School_id does not exist in School.' A NULL fourth argument therefore fails this check.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_school_count FROM \"School\" WHERE \"School_id\" = TO_CHAR(para_School_id);\n        IF v_school_count = 0 THEN\n            RAISE_APPLICATION_ERROR(-20002, '');\n        END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Update only the one matching budget row's specified columns",
+      "text": "Only when the original count is exactly one and all checks have passed, change that one matching budget row: set Budgeted to the first argument, Budget_invested_percent to the third argument, and School_id to the fourth argument. No other row or column is changed, and no row is inserted or deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"budget\"\n           SET \"Budgeted\" = para_Budgeted,\n               \"Budget_invested_percent\" = para_Budget_invested_percent,\n               \"School_id\" = para_School_id\n         WHERE \"total_bu",
+        "span": [
+          1447,
+          1707
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Do not commit, roll back, catch errors, or return anything",
+      "text": "The procedure ends after performing the update, or immediately after deciding not to update. It does not commit or roll back the transaction, does not catch or suppress errors, and does not print or return anything.",
+      "covers": [],
+      "anchor": {
+        "statement": "END IF;\nEND;",
+        "span": [
+          1712,
+          1724
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_finance",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable School , columns = [ School_id ( VARCHAR2 | primary key | values : 5 , 5 ) , School_name ( VARCHAR2 | values : Knox Community , New Prairie 1 ) , Location ( VARCHAR2 | values : Lakeville , New Carlisle ) , Mascot ( VARCHAR2 | values : Redskins , Jimmies ) , Enrollment ( NUMBER | values : 605 , 495 ) , IHSAA_Class ( VARCHAR2 | values : AAA , AA ) , IHSAA_Football_Class ( VARCHAR2 | values : AAAA , A ) , County ( VARCHAR2 | values : 50 Marshall , 20 Elkhart ) ]\ntable budget , columns = [ School_id ( NUMBER | primary key | values : 5 , 5 ) , Year ( NUMBER | values : 1999 , 2006 ) , Budgeted ( NUMBER | values : 61283 , 3666 ) , total_budget_percent_budgeted ( NUMBER | values : 2.0 , 1.3 ) , Invested ( NUMBER | values : 85249 , 146102 ) , total_budget_percent_invested ( NUMBER | values : 2.0 , 2.0 ) , Budget_invested_percent ( VARCHAR2 | values : 122.5 , 146.9 ) ]\ntable endowment , columns = [ endowment_id ( NUMBER | primary key | values : 11 , 8 ) , School_id ( NUMBER | values : 4 , 3 ) , donator_name ( VARCHAR2 | values : Duarte , Duarte ) , amount ( NUMBER | values : 8.53 , 8.43 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Budgeted NUMBER, para_total_budget_percent_invested NUMBER, para_Budget_invested_percent VARCHAR2, para_School_id NUMBER) IS\n    v_count NUMBER;\n    v_school_count NUMBER;\n    v_duplicate_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"budget\" WHERE \"total_budget_percent_invested\" = para_total_budget_percent_invested;\n    IF v_count > 0 THEN\n        IF para_Budgeted < 0 THEN\n            RAISE_APPLICATION_ERROR(-20001, 'Budgeted amount cannot be negative.');\n        END IF;\n        SELECT COUNT(*) INTO v_school_count FROM \"School\" WHERE \"School_id\" = TO_CHAR(para_School_id);\n        IF v_school_count = 0 THEN\n            RAISE_APPLICATION_ERROR(-20002, 'School_id does not exist in School.');\n        END IF;\n        SELECT COUNT(*) INTO v_duplicate_count\n        FROM (\n            SELECT b.\"Year\"\n            FROM \"budget\" b\n            WHERE b.\"School_id\" = para_School_id\n               OR b.\"total_budget_percent_invested\" = para_total_budget_percent_invested\n            GROUP BY b.\"Year\"\n            HAVING COUNT(*) > 1\n        ) dup;\n        IF v_duplicate_count > 0 THEN\n            RAISE_APPLICATION_ERROR(-20003, 'Update would create duplicate budget rows for the same School_id and Year.');\n        END IF;\n        IF v_count > 1 THEN\n            RAISE_APPLICATION_ERROR(-20004, 'More than one budget row matches the invested share; no update performed.');\n        END IF;\n        UPDATE \"budget\"\n           SET \"Budgeted\" = para_Budgeted,\n               \"Budget_invested_percent\" = para_Budget_invested_percent,\n               \"School_id\" = para_School_id\n         WHERE \"total_budget_percent_invested\" = para_total_budget_percent_invested;\n    END IF;\nEND;",
+  "calls": [
+    "BEGIN UPDATE \"budget\" SET \"Budgeted\" = 50000 WHERE \"Year\" = 1999; sp(-5, 99, 'no match', NULL); END;",
+    "BEGIN UPDATE \"budget\" SET \"total_budget_percent_invested\" = 1.3 WHERE \"Year\" = 2006; sp(0, NULL, 'x', 5); END;",
+    "BEGIN sp(NULL, 1.3, 'x', 5); END;",
+    "BEGIN UPDATE \"budget\" SET \"total_budget_percent_invested\" = 1.4 WHERE \"Year\" = 1999; sp(0, 1.4, NULL, 5); END;",
+    "BEGIN UPDATE \"budget\" SET \"Budget_invested_percent\" = 'old' WHERE \"Year\" = 2006; sp(100, 1.3, '', 5); END;",
+    "BEGIN sp(200, 1.4, 'z', 5); END;",
+    "BEGIN UPDATE \"budget\" SET \"Budgeted\" = 300 WHERE \"Year\" = 2006; sp(-1, 99, 'q', NULL); END;",
+    "BEGIN sp(400, 1.3, 'final', 5); END;"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "builtin",
+    "single_run": "filtered-ora-a5",
+    "single_task": "oracle_a5_047",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "builtins.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "prompt_chars": {
+      "singleturn": 1968,
+      "multiturn": 1994
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 6,
+      "excluded": 1,
+      "wanted": 8,
+      "dropped": 2,
+      "dropped_why": [
+        "N5: the text names 'Update would create duplicate budget rows for the same School_id and Year.', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N6: the text names '20004', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

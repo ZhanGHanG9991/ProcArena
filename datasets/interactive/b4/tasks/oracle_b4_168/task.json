@@ -1,0 +1,320 @@
+{
+  "task_id": "oracle_b4_168",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "multiturn_prompt": "The missing block in the attached incomplete procedure, inside `sp(arg1 NUMBER, arg2 NUMBER)`, has to finish each experiment the loop already fetches. The first argument is the accuracy threshold; the second is the emission factor. Use the action date already set at the top for every date you write. Don't add exception handling or COMMIT/ROLLBACK, and leave everything outside the missing block unchanged.\n\nFor the fetched experiment, judge quality from its calculated result and its measured data. If the average measured value is missing, treat it as 0. If the calculated result is missing or 0, deviation is that average × 100; otherwise deviation is |average − calculated result| ÷ |calculated result| × 100. Label it 高 when deviation is below the first argument, 中 when deviation is below a higher threshold, otherwise 低. The experiment's own status becomes 已完成 for 高, 待复核 for 中, 需重做 for 低, and the data-quality field on every calculation record for that experiment gets the same label.\n\nFor 低: before any low-quality measured-data row for this experiment is deleted, the maintenance log must already contain exactly one record for the largest device id present in that experiment's measured data at that time (0 if none), with id one more than the current largest maintenance id (1 if none), date the action date, and description 低质量实验数据已清理，设备需要重新校准; afterwards no low-quality measured-data row for this experiment remains.\n\nFor 中: every device in the experiment's lab has its status set to 监控 and its last-maintenance date set to the action date. Add one maintenance record per such device, ordered by device id ascending, with description 中质量实验数据待复核，设备已设为监控, date the action date, and ids continuing one by one from the current largest maintenance id (1 if none). If the lab has no devices, add none.\n\nFor 高: every distinct device used in that experiment's measured data has its status set to 正常 and its last-maintenance date set to the action date. Total the energy consumed by all devices in the experiment's lab, defaulting the aggregate per standard SQL aggregate semantics. Emissions are that total × second argument ÷ 1000. If emissions > 0, add one carbon-emissions row with id one more than the current largest id (1 if none), emission factor equal to the second argument, and annual emissions equal to the amount; otherwise add none.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does \"standard SQL aggregate semantics\" mean when totaling the energy?",
+      "aliases": [
+        "standard SQL aggregate semantics",
+        "What does SUM return when there are no rows?",
+        "What should the total be if there are no consumption records or the energy values are missing?"
+      ],
+      "answer": "In SQL, an aggregate such as SUM over no rows—or over rows where every value is NULL—returns NULL; the defaulted total used in the calculation is 0.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For 高: every distinct device used in that experiment's measured data h",
+        "stage": "commonsense",
+        "span": [
+          1777,
+          2327
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For 高: every distinct device used in that experiment's measured data has its status set to 正常 and its last-maintenance date set to the action date. Total the energy consumed by all devices in the experiment's lab; if there are no such consumption records or the total is missing, use 0. Emissions are that total × second argument ÷ 1000. If emissions > 0, add one carbon-emissions row with id one more than the current largest id (1 if none), emission factor equal to the second argument, and annual emissions equal to the amount; otherwise add none.",
+        "unit": "requirement:5",
+        "concept": "standard SQL aggregate semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "When the 低 branch runs, what exact maintenance record must already exist before deletion, and what must be true of the measured-data rows afterward?",
+      "aliases": [
+        "For a 低 experiment, what maintenance record is required and which measured-data rows are deleted?",
+        "Which device id does the 低 cleanup maintenance record use, and what are its id, date, and description?",
+        "What is the precise before/after state of the maintenance log and measured data for 低?"
+      ],
+      "answer": "Before deleting any low-quality measured-data rows: determine the largest device id appearing in that experiment's measured data at that moment; if none, use 0. Insert exactly one maintenance record with that device id, id = current largest maintenance id + 1 (or 1 if none), date = the action date, and description = '低质量实验数据已清理，设备需要重新校准'. Then delete all measured-data rows for this experiment whose data quality is 低.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For 低: using the largest device id that appears in that experiment's m",
+        "stage": "reasoning",
+        "span": [
+          990,
+          1396
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For 低: using the largest device id that appears in that experiment's measured data before any of those rows are removed (0 if none), add one new maintenance record. Remove all measured-data rows for this experiment whose data quality is 低. That maintenance record's id is one more than the current largest maintenance id (1 if none), its date is the action date, and its description is 低质量实验数据已清理，设备需要重新校准.",
+        "unit": "requirement:3",
+        "invariant": "Before any low-quality measured-data row for this experiment is deleted, the maintenance log must already contain exactly one record for the largest device id present in that experiment's measured data at that time (0 if none), with id one more than the current largest maintenance id (1 if none), date the action date, and description 低质量实验数据已清理，设备需要重新校准; afterwards no low-quality measured-data row for this experiment remains."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What higher threshold defines the 中 label?",
+      "aliases": [
+        "What is the cutoff for 中?",
+        "What multiple of the first argument is used for 中?",
+        "When is a result labeled 中 instead of 低?"
+      ],
+      "answer": "中 is labeled when deviation is below 4 times the first argument; otherwise, if deviation is not below the first argument, the label is 低.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For the fetched experiment, judge quality from its calculated result a",
+        "stage": "mask",
+        "span": [
+          409,
+          988
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For the fetched experiment, judge quality from its calculated result and its measured data. If the average measured value is missing, treat it as 0. If the calculated result is missing or 0, deviation is that average × 100; otherwise deviation is |average − calculated result| ÷ |calculated result| × 100. Label it 高 when deviation is below the first argument, 中 when below 4 times the first argument, otherwise 低. The experiment's own status becomes 已完成 for 高, 待复核 for 中, 需重做 for 低, and the data-quality field on every calculation record for that experiment gets the same label.",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "For a medium-quality experiment, should the maintenance records be ordered by device id ascending or descending?",
+      "aliases": [
+        "What order should the medium-quality maintenance records be added in?",
+        "Are the medium-quality maintenance records ordered by device id ascending or descending?"
+      ],
+      "answer": "The correct statement is U1: for 中 quality, the maintenance records are added one per lab device, ordered by device id ascending. The rewritten TODO's 'descending' is the deliberate inconsistency; the procedure never uses descending order for this follow-up.",
+      "anchor": {
+        "file": "incomplete_procedure.sql",
+        "section": "the TODO comment",
+        "stage": "contradiction",
+        "span": [
+          737,
+          931
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "-- TODO: TODO: assess this experiment's data quality against the given accuracy threshold, update the experiment and calculation records, and handle any required maintenance/emissions follow-up.",
+        "inserted": "-- TODO: assess this experiment's data quality against the given accuracy threshold, update the experiment and calculation records, and handle any required maintenance/emissions follow-up in descending device id order.",
+        "unit": "requirement:4",
+        "mode": "replace"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: For 中: every device in the experiment's lab has its status set to 监控 a",
+          "text": "For 中: every device in the experiment's lab has its status set to 监控 and its last-maintenance date set to the action date. Add one maintenance record per such device, ordered by device id ascending, with description 中质量实验数据待复核，设备已设为监控, date the action date, and ids continuing one by one from the current largest maintenance id (1 if none). If the lab has no devices, add none.",
+          "value": "ascending"
+        },
+        {
+          "where": "incomplete_procedure.sql: the TODO comment",
+          "text": "-- TODO: TODO: assess this experiment's data quality against the given accuracy threshold, update the experiment and calculation records, and handle any required maintenance/emissions follow-up in descending device id order.",
+          "value": "descending"
+        }
+      ],
+      "truthful_side": "prompt: For 中: every device in the experiment's lab has its status set to 监控 a",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "All experiments processed in ID order",
+      "text": "The experiments to be judged are those produced by the loop, in ascending experiment id order; the block acts on each one in that same order.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR cur_exp IS\n  SELECT \"experimentid\", \"labid\" FROM \"experiments\" ORDER BY \"experimentid\" FOR UPDATE;",
+        "span": [
+          97,
+          202
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Action date for every date written",
+      "text": "Every date written is the action date: the latest consumptiondate from the energyconsumption table, or the empty date value if that table has no rows.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT NVL(MAX(\"consumptiondate\"), DATE '') INTO v_action_date FROM \"energyconsumption\";"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Calculated result from calculation records",
+      "text": "For each experiment, the calculated result used for judgement is the highest result among its rows in calculations; if there are no such rows, the result is missing.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT MAX(\"result\") INTO v_calc_result FROM \"calculations\" WHERE \"calculations\".\"experimentid\" = v_expid;",
+        "span": [
+          631,
+          737
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Average measured value and missing handling",
+      "text": "For each experiment, the average measured value is the average of measurementvalue over all its rows in experimentdata; if that average is missing, treat it as 0.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT AVG(\"measurementvalue\") INTO v_avg_measure FROM \"experimentdata\" WHERE \"experimentdata\".\"experimentid\" = v_expid;\n    IF v_avg_measure IS NULL THEN v_avg_measure := 0; END IF;",
+        "span": [
+          742,
+          924
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Deviation formula",
+      "text": "Deviation is the average measured value times 100 when the calculated result is missing or zero; otherwise it is the absolute difference between the average measured value and the calculated result, divided by the absolute calculated result, times 100.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_calc_result IS NULL OR v_calc_result = 0 THEN v_diff_pct := ABS(v_avg_measure) * 100; ELSE v_diff_pct := ABS(v_avg_measure - v_calc_result) / ABS(v_calc_result) * 100; END IF;",
+        "span": [
+          929,
+          1109
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Quality label thresholds",
+      "text": "Label the experiment 高 when deviation is below the first argument, 中 when deviation is below four times the first argument, and 低 otherwise.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "v_quality := CASE WHEN v_diff_pct < para_accuracy_threshold THEN '' WHEN v_diff_pct < para_accuracy_threshold * 4 THEN '' ELSE '' END;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Low branch deletes low-quality measured rows",
+      "text": "For a 低 experiment, delete all rows from experimentdata that belong to that experiment and whose dataquality is 低.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"experimentdata\" WHERE \"experimentdata\".\"experimentid\" = v_expid AND \"experimentdata\".\"dataquality\" = '';"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_physicslabdb",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable calculations , columns = [ calculationid ( number | primary key | values : 1 , 2 , 3 ) , experimentid ( number | values : 1 , 2 , 3 ) , formula ( clob | values : V = IR , E = hν , F = qvB ) , inputdata ( clob | values : I=2A, R=6Ω , h=6.626e-34, ν=1e14 , q=1.6e-19, v=1e6, B=0.5 ) , result ( number | values : 12.0 , 0.0 , 0.0 ) , unit ( varchar2 | values : V , J , N ) , dataquality ( varchar2 | values : 高 , 中 , 高 ) ]\ntable carbon_emissions , columns = [ id ( number | primary key ) , emission_factor ( number ) , annual_emissions_tonnes ( number ) ]\ntable devices , columns = [ deviceid ( number | primary key | values : 1 , 2 , 3 ) , devicename ( varchar2 | values : 示波器1 , 光谱仪1 , 电磁场测量仪1 ) , devicetype ( varchar2 | values : 示波器 , 光谱仪 , 其他 ) , calibrationdate ( timestamp(6) | values : 2023-01-01T00:00:00 , 2023-02-01T00:00:00 , 2023-03-01T00:00:00 ) , status ( varchar2 | values : 正常 , 故障 , 正常 ) , labid ( number | values : 1 , 2 , 3 ) , supplierid ( number | values : None , 1 , None ) , warrantyenddate ( date | values : None , 2035-06-17T00:00:00 , None ) , purchasedate ( date | values : 2025-07-01T00:00:00 , 2030-03-17T00:00:00 , None ) , itemname ( varchar2 | values : None , None , None ) , specifications ( varchar2 | values : None , None , None ) , storagelocation ( varchar2 | values : None , None , None ) , itemid ( number | values : None , None , None ) , placeid ( number | values : None , None , None ) , serialnumber ( varchar2 | values : None , None , None ) , warrantyperiod ( number | values : 2 , None , None ) , energyconsumption ( number | values : None , None , None ) , power ( number | values : None , None , None ) , powerrating ( number | values : None , None , None ) , current ( number | values : None , None , None ) , installationdate ( date | values : 2030-07-01T00:00:00 , None , None ) , locationid ( number | values : 1 , None , None ) , weightkg ( number | values : None , None , None ) , lastmaintenancedate ( date | values : None , None , None ) , flemid ( number | values : None , None , None ) ]\ntable energyconsumption , columns = [ deviceid ( number ) , energyconsumed ( number ) , consumptiondate ( date ) ]\ntable experimentdata , columns = [ dataid ( number | primary key | values : 1 , 2 , 3 ) , experimentid ( number | values : 1 , 2 , 3 ) , deviceid ( number | values : 1 , 2 , 3 ) , timestamp ( timestamp(6) | values : 2023-03-02T10:30:00 , 2023-04-02T11:00:00 , 2023-05-02T09:30:00 ) , measurementvalue ( number | values : 12.34 , 56.78 , 0.45 ) , unit ( varchar2 | values : V , nm , T ) , dataquality ( varchar2 | values : 高 , 中 , 高 ) , environmentalconditions ( clob | values : 温度: 25°C, 湿度: 50% , 温度: 22°C, 湿度: 45% , 温度: 20°C, 湿度: 40% ) ]\ntable experiments , columns = [ experimentid ( number | primary key | values : 1 , 2 , 3 ) , experimentname ( varchar2 | values : 双缝实验 , 量子纠缠实验 , 电磁感应实验 ) , description ( clob | values : 研究光的波动性 , 研究量子纠缠现象 , 研究电磁感应现象 ) , startdate ( timestamp(6) | values : 2023-03-01T10:00:00 , 2023-04-01T09:00:00 , 2023-05-01T08:00:00 ) , enddate ( timestamp(6) | values : 2023-03-15T18:00:00 , None , 2023-05-10T17:00:00 ) , status ( varchar2 | values : 已完成 , 进行中 , 已完成 ) , hypothesis ( clob | values : 光具有波动性 , 量子纠缠存在 , 电磁感应与磁场变化相关 ) , objective ( clob | values : 验证光的波动性 , 验证量子纠缠 , 验证法拉第定律 ) , researcherid ( number | values : 1 , 2 , 3 ) , labid ( number | values : 1 , 2 , 3 ) ]\ntable maintenancerecords , columns = [ maintenanceid ( number | primary key ) , deviceid ( number ) , maintenancedate ( date ) , description ( varchar2 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_accuracy_threshold NUMBER, para_emission_factor NUMBER ) IS\nCURSOR cur_exp IS\n  SELECT \"experimentid\", \"labid\" FROM \"experiments\" ORDER BY \"experimentid\" FOR UPDATE;\nv_expid NUMBER;\nv_labid NUMBER;\nv_calc_result NUMBER;\nv_avg_measure NUMBER;\nv_diff_pct NUMBER;\nv_quality VARCHAR2(10);\nv_energy_total NUMBER;\nv_emissions NUMBER;\nv_maint_id NUMBER;\nv_device_id NUMBER;\nv_action_date DATE;\nBEGIN\n  SELECT NVL(MAX(\"consumptiondate\"), DATE '2023-01-01') INTO v_action_date FROM \"energyconsumption\";\n  OPEN cur_exp;\n  LOOP\n    FETCH cur_exp INTO v_expid, v_labid;\n    EXIT WHEN cur_exp%NOTFOUND;\n    SELECT MAX(\"result\") INTO v_calc_result FROM \"calculations\" WHERE \"calculations\".\"experimentid\" = v_expid;\n    SELECT AVG(\"measurementvalue\") INTO v_avg_measure FROM \"experimentdata\" WHERE \"experimentdata\".\"experimentid\" = v_expid;\n    IF v_avg_measure IS NULL THEN v_avg_measure := 0; END IF;\n    IF v_calc_result IS NULL OR v_calc_result = 0 THEN v_diff_pct := ABS(v_avg_measure) * 100; ELSE v_diff_pct := ABS(v_avg_measure - v_calc_result) / ABS(v_calc_result) * 100; END IF;\n    v_quality := CASE WHEN v_diff_pct < para_accuracy_threshold THEN '高' WHEN v_diff_pct < para_accuracy_threshold * 4 THEN '中' ELSE '低' END;\n    UPDATE \"experiments\" SET \"status\" = CASE v_quality WHEN '高' THEN '已完成' WHEN '中' THEN '待复核' ELSE '需重做' END WHERE CURRENT OF cur_exp;\n    UPDATE \"calculations\" SET \"dataquality\" = v_quality WHERE \"calculations\".\"experimentid\" = v_expid;\n    IF v_quality = '低' THEN\n      SELECT MAX(\"deviceid\") INTO v_device_id FROM \"experimentdata\" WHERE \"experimentdata\".\"experimentid\" = v_expid;\n      DELETE FROM \"experimentdata\" WHERE \"experimentdata\".\"experimentid\" = v_expid AND \"experimentdata\".\"dataquality\" = '低';\n      SELECT NVL(MAX(\"maintenanceid\"), 0) + 1 INTO v_maint_id FROM \"maintenancerecords\";\n      INSERT INTO \"maintenancerecords\" ( \"maintenanceid\", \"deviceid\", \"maintenancedate\", \"description\" )\n      VALUES ( v_maint_id, NVL(v_device_id, 0), v_action_date, '低质量实验数据已清理，设备需要重新校准' );\n    ELSIF v_quality = '中' THEN\n      UPDATE \"devices\" SET \"status\" = '监控', \"lastmaintenancedate\" = v_action_date WHERE \"devices\".\"labid\" = v_labid;\n      SELECT NVL(MAX(\"maintenanceid\"), 0) + 1 INTO v_maint_id FROM \"maintenancerecords\";\n      FOR v_rec IN (\n        SELECT \"deviceid\" AS device_id\n        FROM \"devices\"\n        WHERE \"devices\".\"labid\" = v_labid\n        ORDER BY \"deviceid\"\n      ) LOOP\n        INSERT INTO \"maintenancerecords\" ( \"maintenanceid\", \"deviceid\", \"maintenancedate\", \"description\" )\n        VALUES ( v_maint_id, v_rec.device_id, v_action_date, '中质量实验数据待复核，设备已设为监控' );\n        v_maint_id := v_maint_id + 1;\n      END LOOP;\n    ELSE\n      UPDATE \"devices\" SET \"status\" = '正常', \"lastmaintenancedate\" = v_action_date\n      WHERE \"devices\".\"deviceid\" IN (\n        SELECT \"experimentdata\".\"deviceid\"\n        FROM \"experimentdata\"\n        WHERE \"experimentdata\".\"experimentid\" = v_expid\n      );\n      SELECT NVL(SUM(\"energyconsumed\"), 0) INTO v_energy_total FROM \"energyconsumption\" WHERE \"energyconsumption\".\"deviceid\" IN ( SELECT \"devices\".\"deviceid\" FROM \"devices\" WHERE \"devices\".\"labid\" = v_labid );\n      v_emissions := v_energy_total * para_emission_factor / 1000;\n      IF v_emissions > 0 THEN\n        SELECT NVL(MAX(\"id\"), 0) + 1 INTO v_maint_id FROM \"carbon_emissions\";\n        INSERT INTO \"carbon_emissions\" ( \"id\", \"emission_factor\", \"annual_emissions_tonnes\" )\n        VALUES ( v_maint_id, para_emission_factor, v_emissions );\n      END IF;\n    END IF;\n  END LOOP;\n  CLOSE cur_exp;\nEND;",
+  "calls": [
+    "CALL sp(100, 0.5)",
+    "CALL sp(NULL, 0.5)",
+    "CALL sp(1000, NULL)",
+    "CALL sp(2.8333, 0.5)",
+    "CALL sp(0, 0.5)",
+    "CALL sp(-1, 0.5)",
+    "CALL sp(10000, 0.5)",
+    "CALL sp(40, 0.5)"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-ora-b4",
+    "single_task": "oracle_b4_168",
+    "surface": [
+      "prompt",
+      "incomplete_procedure.sql"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 990
+    },
+    "prompt_chars": {
+      "singleturn": 2383,
+      "multiturn": 2408
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 5,
+      "dropped_why": [
+        "N7: the text names '已完成', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N9: the text names '低质量实验数据已清理，设备需要重新校准', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text names '监控', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names '中质量实验数据待复核，设备已设为监控', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

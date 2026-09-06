@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 2014,
+          "end": 2408,
+          "original": "Finally, after those length fixes and after the mill built-year results are final, set the bridge's location to the first argument for every bridge assigned to the third argument whose resulting length in meters is greater than the average built year of all mills that have a built year, divided by 30; if there are no mill built years to average, this location rule must not change any bridge.",
+          "replacement": "Finally, after those length fixes and after the mill built-year results are final, set the bridge's location to the first argument for every bridge assigned to the third argument whose resulting length in meters is greater than the average built year of all mills that have a built year, divided by 30, under standard SQL aggregate and NULL-comparison semantics.",
+          "result_start": 2014,
+          "result_end": 2376
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1858,
+          "end": 2013,
+          "original": "Then backfill meters for every bridge assigned to the third argument when meters are missing and feet are present, using the feet value divided by 3.28084.",
+          "replacement": "Then, for bridges assigned to the third argument, a present feet value must imply a meters value at the standard 3.28084 conversion whenever meters are otherwise absent.",
+          "result_start": 1858,
+          "result_end": 2027
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 459,
+          "end": 781,
+          "original": "At that point, count the mills whose resulting built year is less than the year 10 below the second argument; keep that count in the procedure, and when it is smaller than the third argument, make every mill's built year 100 years after the second argument before any of the new text or bridge cleanup rules are evaluated.",
+          "replacement": "At that point, run the Hearthline reserve gate before any of the new text or bridge cleanup rules are evaluated.",
+          "result_start": 459,
+          "result_end": 571
+        },
+        {
+          "surface": "change_request.md",
+          "start": 1579,
+          "end": 1857,
+          "original": "After that, normalize feet for every bridge assigned to the third argument by filling or raising the feet value to the meter value converted at 3.28084 feet per meter whenever the meter value is present and the current feet value is either missing or below that converted value.",
+          "replacement": "After that, apply the brass-shoe lift for every bridge assigned to the third argument.",
+          "result_start": 1369,
+          "result_end": 1455
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 1133,
+          "end": 1368,
+          "original": "The bridge display-name rule is decided using the bridge's length in meters as it exists before the new length backfill: if that length is less than one tenth of the second argument, set the bridge's display name to the first argument.",
+          "replacement": "The bridge display-name rule is decided using the bridge's length in meters as it exists before the new length backfill: for qualifying bridges, set the bridge's display name to the first argument.",
+          "result_start": 1094,
+          "result_end": 1291
+        },
+        {
+          "surface": "change_request.md",
+          "start": 751,
+          "end": 971,
+          "original": "Also using the resulting built years, every mill assigned to the architect identifier in the third argument and built after the year in the second argument has its classification type overwritten with the first argument.",
+          "replacement": "Also using the resulting built years, qualifying mills assigned to the architect identifier in the third argument have their classification type overwritten with the first argument.",
+          "result_start": 751,
+          "result_end": 932
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "change_request.md",
+          "start": 248,
+          "end": 248,
+          "original": "",
+          "replacement": "\nThe bridge cleanup rules use the architect assignment as it stands before the procedure's reassignment, not the value a bridge had when the procedure was called.\n\n",
+          "result_start": 248,
+          "result_end": 412
+        }
+      ]
+    }
+  ]
+}

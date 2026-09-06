@@ -1,0 +1,502 @@
+{
+  "task_id": "postgres_a2_278",
+  "scenario": "a2",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write the PostgreSQL PL/pgSQL stored procedure described in the attached design document. Business goal: process the supplied debate-related inputs, keep the related debate/person information in line with those rules, and record the resulting debate-person outcome.\n\nUse exactly this interface: sp(arg1 integer, arg2 integer, arg3 text, arg4 integer). The names in that signature are placeholders; treat the first argument as the debate identifier, the second as the person identifier, the third as the party value, and the fourth as the negative-side value.\n\nThe attached design document is the source of truth for the required behavior. Return the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "When is the current PostgreSQL MAX of existing debate-person result identifiers null?",
+      "aliases": [
+        "PostgreSQL MAX null handling",
+        "How does PostgreSQL MAX handle no rows or all-null identifier values?",
+        "What does PostgreSQL MAX return when there is no non-null debate-person result identifier?"
+      ],
+      "answer": "PostgreSQL MAX returns null when there is no non-null current maximum, including when there are no existing debate-person result records.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Missing result maximum",
+        "stage": "commonsense",
+        "span": [
+          2883,
+          3054
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Missing result maximum** | When there is no non-null current maximum, including when there are no existing debate-person result records, the maximum is treated as 0. |",
+        "unit": "rule:Missing result maximum",
+        "concept": "PostgreSQL MAX null handling"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "Given visible existing non-null debate-person result identifiers, which concrete identifier must the new result record use?",
+      "aliases": [
+        "How is the new debate-person result identifier computed from existing result identifiers?",
+        "What identifier satisfies the no-gap upper-extension rule?",
+        "What value follows from the current highest visible non-null debate-person result identifier?"
+      ],
+      "answer": "Use only existing debate-person result records. Consider the currently visible debate-person result identifier values and ignore nulls. Take the current maximum non-null debate-person result identifier and choose the new debate-person result identifier as one greater than that maximum. If that maximum is null, the separate Missing result maximum and First result identifier rules provide the fallback.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "New result identifier source",
+        "stage": "reasoning",
+        "span": [
+          2670,
+          2882
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **New result identifier source** | The new debate-person result identifier is one greater than the current maximum non-null debate-person result identifier visible among existing debate-person result records. |",
+        "unit": "rule:New result identifier source",
+        "invariant": "The inserted debate-person result identifier is the no-gap upper extension of the currently visible non-null debate-person result identifiers among existing debate-person result records."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Mica seed?",
+      "aliases": [
+        "Mica seed",
+        "what does Mica seed mean?",
+        "what value does the Mica seed set?",
+        "how does the Mica seed initialize the count?"
+      ],
+      "answer": "The count of matching people starts at 0.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Initial people-match count",
+        "stage": "jargon",
+        "span": [
+          1676,
+          1754
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Initial people-match count** | The count of matching people starts at 0. |",
+        "unit": "rule:Initial people-match count"
+      },
+      "retracted_claim": null,
+      "term": "Mica seed"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Tallow badge?",
+      "aliases": [
+        "Tallow badge",
+        "what does Tallow badge mean?",
+        "where does the party come from under the Tallow badge?",
+        "what value does Tallow badge write?"
+      ],
+      "answer": "The party written to each qualifying person is the third argument.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Party replacement",
+        "stage": "jargon",
+        "span": [
+          2374,
+          2468
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Party replacement** | The party written to each qualifying person is the third argument. |",
+        "unit": "rule:Party replacement"
+      },
+      "retracted_claim": null,
+      "term": "Tallow badge"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the Bracken seal?",
+      "aliases": [
+        "Bracken seal",
+        "what does Bracken seal mean?",
+        "what marker does the Bracken seal use?",
+        "what value is Bracken seal?"
+      ],
+      "answer": "The Bracken seal is the literal text value 'F'.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Affirmative-win false marker",
+        "stage": "jargon",
+        "span": [
+          3596,
+          3663
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Affirmative-win false marker** | The literal text value 'F'. |\n",
+        "unit": "rule:Affirmative-win false marker"
+      },
+      "retracted_claim": null,
+      "term": "Bracken seal"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what age comparison must be true for an age to qualify for increase",
+      "aliases": [
+        "what is the age increase threshold",
+        "when does a fetched age qualify for increase",
+        "what age value and comparison are used for the age increase test"
+      ],
+      "answer": "A fetched age qualifies for increase only when it is strictly greater than 40 under normal PostgreSQL comparison rules.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Age increase test",
+        "stage": "mask",
+        "span": [
+          2479,
+          2626
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Age increase test** | A fetched age qualifies for increase only when it is strictly greater than 40 under normal PostgreSQL comparison rules. |",
+        "unit": "rule:Age increase test"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what threshold value is used for the affirmative-win decision",
+      "aliases": [
+        "what count is the affirmative-win decision compared against",
+        "what is the affirmative-win decision boundary",
+        "what are the exact greater-than and equal-to checks for affirmative win"
+      ],
+      "answer": "The affirmative-win decision uses whether the matching-people count is greater than 0 or equal to 0.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Affirmative-win decision threshold",
+        "stage": "mask",
+        "span": [
+          3394,
+          3539
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Affirmative-win decision threshold** | The affirmative-win decision uses whether the matching-people count is greater than 0 or equal to 0. |",
+        "unit": "rule:Affirmative-win decision threshold"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "by how much each qualifying person increases the matching-people count",
+      "aliases": [
+        "what is the people-match increment amount",
+        "how much does a qualifying person add to the count",
+        "what value is added for each matching person"
+      ],
+      "answer": "Each qualifying person adds 1 to the matching-people count.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "People-match increment",
+        "stage": "mask",
+        "span": [
+          2288,
+          2380
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **People-match increment** | Each qualifying person adds 1 to the matching-people count. |",
+        "unit": "rule:People-match increment"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the age increase is 1 or 2",
+      "aliases": [
+        "what value the age is increased by",
+        "which age increase amount applies",
+        "whether qualifying ages go up by 1 or 2"
+      ],
+      "answer": "The correct statement is Passage U1; the age increase amount is 1.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          6109,
+          6109
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "The age increase is 2.\n\n",
+        "unit": "rule:Age increase amount",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: Age increase amount",
+          "text": "| **Age increase amount** | The age increase is 1. |",
+          "value": "1"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "The age increase is 2.",
+          "value": "2"
+        }
+      ],
+      "truthful_side": "design_document.md: Age increase amount",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Overwrite all debate IDs with supplied identifier",
+      "text": "Every row in the debate table must have its Debate_ID replaced with the supplied debate identifier.",
+      "covers": [],
+      "anchor": {
+        "statement": "SET \"Debate_ID\" = para_Debate_ID,",
+        "span": [
+          495,
+          528
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Conditionally increase audience count if below supplied negative value",
+      "text": "For each debate row, if its current Num_of_Audience is less than the supplied negative-side value, set Num_of_Audience to that value; otherwise leave it unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "\"Num_of_Audience\" = CASE WHEN rec1.\"Num_of_Audience\" < para_Negative THEN para_Negative ELSE \"Num_of_Audience\" END",
+        "span": [
+          465,
+          579
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "All debate rows are processed",
+      "text": "The procedure must affect every row in the debate table without exception.",
+      "covers": [],
+      "anchor": {
+        "statement": "OPEN ref_cursor1; LOOP FETCH ref_cursor1 INTO rec1; EXIT WHEN NOT FOUND; ... END LOOP; CLOSE ref_cursor1;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Only the person matching supplied identifier is updated",
+      "text": "Only the row in the people table whose People_ID equals the supplied person identifier may be updated; all other people rows stay unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec2.\"People_ID\" = para_People_ID THEN",
+        "span": [
+          881,
+          922
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set matched person's party to supplied value",
+      "text": "The Party column of the matched person row must be set to the supplied party value.",
+      "covers": [],
+      "anchor": {
+        "statement": "SET \"Party\" = para_Party,",
+        "span": [
+          1025,
+          1050
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Count matches for the supplied person identifier",
+      "text": "The procedure must count how many rows in the people table have a People_ID equal to the supplied person identifier. This count will be 0 or 1 because People_ID is a primary key.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "matched_people_count := matched_people_count + 1;",
+        "span": [
+          935,
+          984
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Generate new debate_people ID as max plus one",
+      "text": "The Debate_ID for the new debate_people record must be one greater than the current maximum Debate_ID in the debate_people table, or 1 if the table is empty.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(\"Debate_ID\"), 0) + 1 INTO next_debate_people_id FROM \"debate_people\";",
+        "span": [
+          982,
+          1071
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Set new record's Negative column to supplied value",
+      "text": "The Negative column of the inserted debate_people record must be set to the supplied negative-side value.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"debate_people\" (\"Debate_ID\", \"Negative\", \"If_Affirmative_Win\") VALUES (next_debate_people_id, para_Negative,"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Set new record's If_Affirmative_Win to empty string",
+      "text": "The If_Affirmative_Win column of the inserted debate_people record must be set to an empty string, regardless of the match count.",
+      "covers": [],
+      "anchor": {
+        "statement": "CASE WHEN matched_people_count > 0 THEN '' ELSE '' END"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "No value supplied for Affirmative column in new record",
+      "text": "The new debate_people record must not have a value provided for the Affirmative column; it will be left as NULL or its default.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"debate_people\" (\"Debate_ID\", \"Negative\", \"If_Affirmative_Win\")",
+        "span": [
+          1395,
+          1470
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Procedure produces no output",
+      "text": "The stored procedure must not return any result set or output parameter; it only modifies the database tables.",
+      "covers": [],
+      "anchor": {
+        "statement": "CREATE OR REPLACE PROCEDURE sp(para_Debate_ID integer, para_People_ID integer, para_Party text, para_Negative integer) LANGUAGE plpgsql AS $$ ... $$;"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "debate",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable debate , columns = [ Debate_ID ( integer | primary key | values : 6 , 4 ) , integer ( text | values : August 3, 2015 , August 3, 2015 ) , Venue ( text | values : Doha , Qatar , Manama , Bahrain ) , Num_of_Audience ( integer | values : 313 , 209 ) ]\ntable debate_people , columns = [ Debate_ID ( integer | primary key | values : 1 , 6 ) , Affirmative ( integer | values : 1 , 2 ) , Negative ( integer | values : 4 , 4 ) , If_Affirmative_Win ( text | values : T , T ) ]\ntable people , columns = [ People_ID ( integer | primary key | values : 5 , 6 ) , District ( text | values : New York 8 , New York 7 ) , Name ( text | values : Luther C. Carter , John Cochrane ) , Party ( text | values : Democratic , Democratic ) , Age ( integer | values : 38 , 43 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Debate_ID integer, para_People_ID integer, para_Party text, para_Negative integer) LANGUAGE plpgsql AS $$\nDECLARE\n    ref_cursor1 CURSOR FOR SELECT * FROM \"debate\";\n    ref_cursor2 CURSOR FOR SELECT * FROM \"people\";\n    rec1 RECORD;\n    rec2 RECORD;\n    matched_people_count integer := 0;\n    next_debate_people_id integer;\nBEGIN\n    OPEN ref_cursor1;\n    LOOP\n        FETCH ref_cursor1 INTO rec1;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"debate\"\n        SET \"Debate_ID\" = para_Debate_ID,\n            \"Num_of_Audience\" = CASE\n                WHEN rec1.\"Num_of_Audience\" < para_Negative THEN para_Negative\n                ELSE \"Num_of_Audience\"\n            END\n        WHERE CURRENT OF ref_cursor1;\n    END LOOP;\n    CLOSE ref_cursor1;\n\n    OPEN ref_cursor2;\n    LOOP\n        FETCH ref_cursor2 INTO rec2;\n        EXIT WHEN NOT FOUND;\n        IF rec2.\"People_ID\" = para_People_ID THEN\n            matched_people_count := matched_people_count + 1;\n            UPDATE \"people\"\n            SET \"Party\" = para_Party,\n                \"Age\" = CASE\n                    WHEN rec2.\"Age\" > 40 THEN rec2.\"Age\" + 1\n                    ELSE \"Age\"\n                END\n            WHERE CURRENT OF ref_cursor2;\n        END IF;\n    END LOOP;\n    CLOSE ref_cursor2;\n\n    SELECT COALESCE(MAX(\"Debate_ID\"), 0) + 1\n    INTO next_debate_people_id\n    FROM \"debate_people\";\n\n    INSERT INTO \"debate_people\" (\"Debate_ID\", \"Negative\", \"If_Affirmative_Win\")\n    VALUES (\n        next_debate_people_id,\n        para_Negative,\n        CASE\n            WHEN matched_people_count > 0 THEN 'T'\n            ELSE 'F'\n        END\n    );\nEND;\n$$;",
+  "calls": [
+    "CALL sp(10, 6, 'Republican', 250);",
+    "CALL sp(11, 5, 'Independent', 100);",
+    "CALL sp(12, 999, 'Green', 313);",
+    "CALL sp(13, 6, 'Democratic', 209);",
+    "CALL sp(14, 5, 'Democratic', 50);"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-a2",
+    "single_task": "postgres_a2_278",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 3,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 3,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 7792
+    },
+    "prompt_chars": {
+      "singleturn": 701,
+      "multiturn": 701
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 11,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 1,
+      "dropped_why": [
+        "N6: the title names '40', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

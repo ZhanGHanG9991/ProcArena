@@ -1,0 +1,132 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 3608,
+          "end": 3996,
+          "original": "| **Nulls make comparisons false** | For the percentage, top-language, life-expectancy, and national-output comparisons used in eligibility, if either side is null, that comparison is treated as not true. In particular, a null third argument or a null current national-output value fails the country match; a null first argument or a null language percentage fails the percentage floor. |",
+          "replacement": "| **SQL null comparison semantics** | The percentage, top-language, life-expectancy, and national-output comparisons used in eligibility follow the usual SQL null comparison semantics, including for the European country match and the percentage floor. |",
+          "result_start": 3608,
+          "result_end": 3861
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2743,
+          "end": 2985,
+          "original": "| **Official-status change needed** | The row's current official-status marker must differ from the second argument. Two nulls count as equal; a null differs from every non-null value. Rows already equal to the second argument are excluded. |",
+          "replacement": "| **Official-status change needed** | The row's current official-status marker must differ from the second argument under the usual SQL equality semantics. |",
+          "result_start": 2743,
+          "result_end": 2900
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2281,
+          "end": 2369,
+          "original": "| **Start savepoint** | The savepoint name `sp_start`, created before any data change. |",
+          "replacement": "| **Start savepoint** | The holdfast marker is created before any data change. |",
+          "result_start": 2281,
+          "result_end": 2361
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3144,
+          "end": 3522,
+          "original": "| **European country match** | A language row qualifies only if a country record with the same country code exists whose continent is exactly `Europe`, whose life expectancy is strictly greater than the average life expectancy of all country records on that continent (including that country record), and whose current national output is strictly less than the third argument. |",
+          "replacement": "| **European country match** | A language row qualifies only if it clears the greenroom gate for the same country code. |",
+          "result_start": 3136,
+          "result_end": 3257
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4077,
+          "end": 4209,
+          "original": "| **New city name value** | In the city-update branch, the value placed in every city record's name field is the fourth argument. |\n",
+          "replacement": "| **New city name value** | In the city-update branch, every city record's name field receives the plaza stamp. |",
+          "result_start": 3804,
+          "result_end": 3917
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4296,
+          "end": 4311,
+          "original": "Start savepoint",
+          "replacement": "holdfast marker",
+          "result_start": 4004,
+          "result_end": 4019
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7060,
+          "end": 7075,
+          "original": "Start savepoint",
+          "replacement": "holdfast marker",
+          "result_start": 6744,
+          "result_end": 6759
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3726,
+          "end": 3748,
+          "original": "European country match",
+          "replacement": "greenroom gate",
+          "result_start": 3461,
+          "result_end": 3475
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4539,
+          "end": 4561,
+          "original": "European country match",
+          "replacement": "greenroom gate",
+          "result_start": 4247,
+          "result_end": 4261
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6043,
+          "end": 6065,
+          "original": "European country match",
+          "replacement": "greenroom gate",
+          "result_start": 5735,
+          "result_end": 5749
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5403,
+          "end": 5422,
+          "original": "New city name value",
+          "replacement": "plaza stamp",
+          "result_start": 5103,
+          "result_end": 5114
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 5195,
+          "end": 5195,
+          "original": "",
+          "replacement": "A language row is selected by the cursor when its percentage is less than or equal to the highest percentage among all language rows for the same country.\n\n",
+          "result_start": 5195,
+          "result_end": 5351
+        }
+      ]
+    }
+  ]
+}

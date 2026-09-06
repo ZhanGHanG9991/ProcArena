@@ -1,0 +1,308 @@
+{
+  "task_id": "postgres_b3_079",
+  "scenario": "b3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Implement a PostgreSQL PL/pgSQL stored procedure. The exact procedure name and parameter list is: sp(para_building_id integer, para_room_count text, para_apt_type_code text, para_bathroom_count integer). The parameters are input parameters, in that order, with no output parameters and no returned result set.\n\nThe procedure reads from and writes to only the tables Apartments and Apartment_Facilities. In Apartments, it reads complete rows, including apt_id, building_id, apt_type_code, apt_number, bathroom_count, bedroom_count, and room_count. It may delete whole Apartments rows, and it writes the columns room_count, bathroom_count, and apt_type_code. In Apartment_Facilities, it reads apt_id and may delete whole rows; it does not update facility_code. No other table or column is read, inserted into, updated, or deleted.\n\nThe procedure uses no fixed business data values such as apartment types, statuses, names, or numbers from the sample data. Its decisions are based on the input parameters, null checks, equality comparisons, a strict text greater-than comparison, and a dummy constant integer value 1 used only to test that a matching Apartments row exists. That constant 1 is never written to any table.\n\nThe operations must occur in this exact order.\n\nFirst, remove every row from Apartments whose building_id is null. Rows whose building_id is any non-null integer are not removed by this step. If no Apartments rows have a null building_id, this step changes no rows. Rows removed here are gone before any later Apartments changes are made.\n\nSecond, set room_count to para_room_count for every row then remaining in Apartments. If para_room_count is null, room_count becomes null for every remaining Apartments row. If Apartments is empty at this point, this step changes no rows.\n\nThird, after the prior removal and room_count update, open a local cursor over complete Apartments rows whose apt_type_code is strictly greater than para_apt_type_code. This is a PostgreSQL text comparison using the active database collation. The boundary is strict: an apt_type_code equal to para_apt_type_code does not qualify, and a smaller value does not qualify. If apt_type_code is null, the row does not qualify. If para_apt_type_code is null, no row qualifies for the cursor. The cursor has no explicit ordering; rows are processed in whatever order PostgreSQL supplies. The cursor membership is determined at this point, before the later apt_type_code update.\n\nThen process the cursor one row at a time. Each time a row is successfully fetched, set bathroom_count to para_bathroom_count for exactly that current fetched Apartments row. If para_bathroom_count is null, bathroom_count becomes null for each fetched row. After updating the fetched row, continue to the next fetched row. When there is no next row to fetch, do not perform any bathroom_count update for that failed fetch, stop the loop, and close the cursor. If the cursor contains no rows, no bathroom_count values are changed. Apartments rows not included in the cursor keep their existing bathroom_count values.\n\nAfter the cursor has been closed, set apt_type_code to para_apt_type_code for every remaining row in Apartments whose building_id is equal to para_building_id. This is exact integer equality. If para_building_id is null, this step changes no rows. If para_apt_type_code is null, matching rows have apt_type_code set to null. Rows whose building_id is different from para_building_id are not changed by this step. If no rows match, this step changes no rows. This step occurs after the cursor loop, so it must not affect which rows received the bathroom_count update.\n\nFinally, delete every row from Apartment_Facilities whose apt_id no longer has a matching row in Apartments. A facility row is kept only when there is a current Apartments row with apt_id equal to that facility row's apt_id. A facility row with no equal Apartments apt_id is deleted. If Apartment_Facilities is empty, this step changes no rows. If Apartments is empty, every Apartment_Facilities row is deleted. This cleanup happens at the end so facility records cannot remain orphaned after Apartments rows are removed.\n\nThe procedure must not deliberately raise custom errors, must not catch or suppress errors, and must not perform explicit transaction control. Any database error, such as a permission problem, missing object, data type problem, or constraint violation, propagates using normal PostgreSQL behavior and interrupts the procedure; transaction commit or rollback is left to the caller and PostgreSQL.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what calls were run and from which call was the data wrong",
+      "aliases": [
+        "what was the reproduction call",
+        "which CALL statement was run first",
+        "when did the data become wrong"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(225, '7', 'Duplex', 3);\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          277
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(225, '7', 'Duplex', 3);\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what was the full server diagnostic after the SQLSTATE code",
+      "aliases": [
+        "what text followed [42601]",
+        "what was the complete compiler error message",
+        "where did the unterminated quoted identifier error point"
+      ],
+      "answer": "unterminated quoted identifier at or near \"\"\n    ;\nEND,\n\"",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          66
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "[42601] unterminated quoted identifier at or near \"\"\n    ;\nEND,\n\"\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what is ResidentialUnits supposed to refer to?",
+      "aliases": [
+        "ResidentialUnits",
+        "which table is ResidentialUnits meant to name?",
+        "there is no ResidentialUnits object; what schema object is intended?"
+      ],
+      "answer": "No such object exists; the document means the Apartments table.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          208,
+          218
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Apartments",
+        "unit": "ref:Apartments",
+        "fake": "ResidentialUnits",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named ResidentialUnits; the real object is Apartments",
+          "value": "Apartments"
+        },
+        {
+          "where": "observed_behaviour.md: identifier references",
+          "text": "the document refers to ResidentialUnits",
+          "value": "ResidentialUnits"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Removing rows with null building_id",
+      "text": "Before any other changes, delete every row from Apartments whose building_id is null. This step executes regardless of input parameters. If no such rows exist, nothing changes.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Apartments\" WHERE \"building_id\" IS NULL;",
+        "span": [
+          287,
+          340
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Setting room_count for all remaining rows",
+      "text": "After the deletion, set room_count to para_room_count for every row still in Apartments. If para_room_count is null, room_count becomes null. If no rows remain, no update occurs.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Apartments\" SET \"room_count\" = para_room_count;",
+        "span": [
+          345,
+          400
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Cursor selection based on apt_type_code comparison",
+      "text": "Define a cursor over all current Apartments rows where apt_type_code is strictly greater than para_apt_type_code using text comparison. A row with null apt_type_code does not qualify. If para_apt_type_code is null, no row qualifies. The cursor's membership is determined at this point, before any later apt_type_code updates.",
+      "covers": [],
+      "anchor": {
+        "statement": "ref_cursor CURSOR FOR SELECT * FROM \"Apartments\" WHERE \"apt_type_code\" > para_apt_type_code;",
+        "span": [
+          168,
+          260
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Updating bathroom_count for each cursor row",
+      "text": "For each row successfully fetched from the cursor, set bathroom_count to para_bathroom_count. If para_bathroom_count is null, bathroom_count becomes null. This update applies only to the current fetched row, using a positioned update.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Apartments\" SET \"bathroom_count\" = para_bathroom_count WHERE CURRENT OF ref_cursor;",
+        "span": [
+          503,
+          594
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Stopping when no more rows to fetch",
+      "text": "When a fetch attempt returns no row, exit the loop and close the cursor. No bathroom_count update is performed for that failed fetch. If the cursor had no rows initially, no bathroom_count changes occur.",
+      "covers": [],
+      "anchor": {
+        "statement": "FETCH ref_cursor INTO rec; EXIT WHEN NOT FOUND;",
+        "span": [
+          407,
+          454
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Setting apt_type_code for matching building_id",
+      "text": "After the cursor loop is complete, set apt_type_code to para_apt_type_code for every row in Apartments where building_id equals para_building_id. If para_building_id is null, no rows match (since null equality is false). If para_apt_type_code is null, matching rows get null. This step does not affect rows not matching the building_id.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Apartments\" SET \"apt_type_code\" = para_apt_type_code WHERE \"building_id\" = para_building_id;",
+        "span": [
+          575,
+          675
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Deleting orphaned Apartment_Facilities rows",
+      "text": "Finally, delete every row from Apartment_Facilities whose apt_id does not have a matching row in Apartments. If Apartment_Facilities is empty, no rows change. If Apartments is empty, all facility rows are deleted. This ensures no orphaned facilities after any deletions.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Apartment_Facilities\" AS af WHERE NOT EXISTS (SELECT 1 FROM \"Apartments\" AS a WHERE a.\"apt_id\" = af.\"apt_id\");"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "apartment_rentals",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable View_Unit_Status , columns = [ apt_id ( integer | primary key | values : 6 , 14 ) , apt_booking_id ( integer | values : 807 , 497 ) , status_integer ( text | values : 1972-03-23 22:55:53 , 2006-02-23 05:50:04 ) , available_yn ( integer | values : 0 , 1 ) ]\ntable Apartment_Bookings , columns = [ apt_booking_id ( integer | primary key | values : 575 , 365 ) , apt_id ( integer | values : 10 , 10 ) , guest_id ( integer | values : 2 , 5 ) , booking_status_code ( text | values : Confirmed , Provisional ) , booking_start_integer ( text | values : 2016-04-17 12:53:59 , 2016-08-04 10:33:00 ) , booking_end_integer ( text | values : 2017-11-12 01:05:09 , 2017-11-29 12:59:42 ) ]\ntable Apartment_Buildings , columns = [ building_id ( integer | primary key | values : 673 , 196 ) , building_short_name ( text | values : The Clinton , Mercedes House ) , building_full_name ( text | values : Silver Towers , Mercedes House ) , building_description ( text | values : Duplex , Flat ) , building_address ( text | values : 54686 Christopher Circles Apt. 321 Daytonland, ID 88081-3991 , 6827 Kessler Parkway Suite 908 Ahmedberg, WI 48788 ) , building_manager ( text | values : Sydni , Rogers ) , building_phone ( text | values : (145)411-6406 , (948)040-1064x387 ) ]\ntable Apartment_Facilities , columns = [ apt_id ( integer | primary key | values : 9 , 1 ) , facility_code ( text | values : Swimming Pool , Boardband ) ]\ntable Apartments , columns = [ apt_id ( integer | primary key | values : 12 , 4 ) , building_id ( integer | values : 225 , 808 ) , apt_type_code ( text | values : Duplex , Flat ) , apt_number ( text | values : Suite 749 , Apt. 187 ) , bathroom_count ( integer | values : 2 , 1 ) , bedroom_count ( integer | values : 4 , 5 ) , room_count ( text | values : 8 , 8 ) ]\ntable Guests , columns = [ guest_id ( integer | primary key | values : 2 , 4 ) , gender_code ( text | values : Female , Female ) , guest_first_name ( text | values : Crystal , Nikki ) , guest_last_name ( text | values : Roberts , Kautzer ) , integer_of_birth ( text | values : 1974-08-20 09:28:05 , 1983-08-26 15:45:08 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_building_id integer, para_room_count text, para_apt_type_code text, para_bathroom_count integer) LANGUAGE plpgsql AS $$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"Apartments\" WHERE \"apt_type_code\" > para_apt_type_code;\n    rec RECORD;\nBEGIN\n    DELETE FROM \"Apartments\" WHERE \"building_id\" IS NULL;\n    UPDATE \"Apartments\" SET \"room_count\" = para_room_count;\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        UPDATE \"Apartments\" SET \"bathroom_count\" = para_bathroom_count WHERE CURRENT OF ref_cursor;\n    END LOOP;\n    CLOSE ref_cursor;\n    UPDATE \"Apartments\"\n    SET \"apt_type_code\" = para_apt_type_code\n    WHERE \"building_id\" = para_building_id;\n    DELETE FROM \"Apartment_Facilities\" AS af\n    WHERE NOT EXISTS (\n        SELECT 1\n        FROM \"Apartments\" AS a\n        WHERE a.\"apt_id\" = af.\"apt_id\"\n    );\nEND;\n$$;",
+  "calls": [
+    "CALL sp(225, '7', 'Duplex', 3);",
+    "CALL sp(808, '9', 'zzzz', 4);",
+    "CALL sp(196, '0', '', 1);",
+    "CALL sp(808, '8', 'Flat', 2);",
+    "CALL sp(225, '8', 'Apt', 5);"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-b3",
+    "single_task": "postgres_b3_079",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 846,
+      "error.txt": 7,
+      "observed_behaviour.md": 226
+    },
+    "prompt_chars": {
+      "singleturn": 4572,
+      "multiturn": 4572
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 0,
+      "wanted": 8,
+      "dropped": 1,
+      "dropped_why": [
+        "N8: the text is 406 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

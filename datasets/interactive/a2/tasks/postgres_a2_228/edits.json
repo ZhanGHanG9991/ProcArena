@@ -1,0 +1,177 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2306,
+          "end": 2428,
+          "original": "| **per-fetch increment** | The integer value `1`, added exactly once before branch actions for each fetched cursor row. |",
+          "replacement": "| **per-fetch increment** | The unit increment, added exactly once before branch actions for each fetched cursor row. |",
+          "result_start": 2306,
+          "result_end": 2425
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1444,
+          "end": 1502,
+          "original": "| **procedure name** | The exact procedure name is `sp`. |",
+          "replacement": "| **procedure name** | The **blue badge**. |",
+          "result_start": 1440,
+          "result_end": 1484
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3029,
+          "end": 3095,
+          "original": "| **middle student-number threshold** | The integer value `100`. |",
+          "replacement": "| **middle student-number threshold** | The **copper rung**. |",
+          "result_start": 3011,
+          "result_end": 3073
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4131,
+          "end": 4249,
+          "original": "| **error text pattern** | The PostgreSQL text pattern `%error%`, meaning the exact lowercase text `error` anywhere. |",
+          "replacement": "| **error text pattern** | The **ember mask**. |",
+          "result_start": 4049,
+          "result_end": 4097
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5405,
+          "end": 5556,
+          "original": "| **major decrement** | The integer value `1`, subtracted in the final major adjustment when **rating-three count** equals **positive count floor**. |\n",
+          "replacement": "| **major decrement** | The **paperclip notch**. |",
+          "result_start": 5253,
+          "result_end": 5303
+        },
+        {
+          "surface": "design_document.md",
+          "start": 72,
+          "end": 86,
+          "original": "procedure name",
+          "replacement": "blue badge",
+          "result_start": 72,
+          "result_end": 82
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3393,
+          "end": 3424,
+          "original": "middle student-number threshold",
+          "replacement": "copper rung",
+          "result_start": 3371,
+          "result_end": 3382
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3588,
+          "end": 3619,
+          "original": "middle student-number threshold",
+          "replacement": "copper rung",
+          "result_start": 3546,
+          "result_end": 3557
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3650,
+          "end": 3681,
+          "original": "middle student-number threshold",
+          "replacement": "copper rung",
+          "result_start": 3588,
+          "result_end": 3599
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8309,
+          "end": 8327,
+          "original": "error text pattern",
+          "replacement": "ember mask",
+          "result_start": 8056,
+          "result_end": 8066
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8388,
+          "end": 8406,
+          "original": "error text pattern",
+          "replacement": "ember mask",
+          "result_start": 8127,
+          "result_end": 8137
+        },
+        {
+          "surface": "design_document.md",
+          "start": 11143,
+          "end": 11161,
+          "original": "error text pattern",
+          "replacement": "ember mask",
+          "result_start": 10874,
+          "result_end": 10884
+        },
+        {
+          "surface": "design_document.md",
+          "start": 10136,
+          "end": 10151,
+          "original": "major decrement",
+          "replacement": "paperclip notch",
+          "result_start": 9867,
+          "result_end": 9882
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1485,
+          "end": 1535,
+          "original": "| **student-number input** | The first argument. |",
+          "replacement": "| **student-number input** | The procedure argument for the student number. |",
+          "result_start": 1485,
+          "result_end": 1562
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3917,
+          "end": 3978,
+          "original": "| **final-pass student sex** | The exact text `final_pass`. |",
+          "replacement": "| **final-pass student sex** | The text used for the final-pass student sex rewrite. |",
+          "result_start": 3944,
+          "result_end": 4030
+        },
+        {
+          "surface": "design_document.md",
+          "start": 9404,
+          "end": 9468,
+          "original": "11. Finally, set `rating_three_count` to **rating-three count**.",
+          "replacement": "11. Finally, update `rating_three_count`.",
+          "result_start": 9456,
+          "result_end": 9497
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 10082,
+          "end": 10082,
+          "original": "",
+          "replacement": "13. For branch selection, the low-number branch is the branch for a fetched student number strictly less than **copper rung**.\n\n",
+          "result_start": 10082,
+          "result_end": 10210
+        }
+      ]
+    }
+  ]
+}

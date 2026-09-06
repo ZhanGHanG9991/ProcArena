@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 298,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(1, 'Hartford', 'Hartford', 'Ind', 'None');\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 260,
+          "original": "line 2:85 PLS-00112: end-of-line in quoted identifier; line 2:74 PL/SQL: ORA-00933: SQL command not properly ended; line 2:27 PL/SQL: SQL Statement ignored; line 10:32 PLS-00103: Encountered the symbol \"-\" when expecting one of the following:\n\n   := . ( @ % ;\n",
+          "replacement": "[42000]",
+          "result_start": 0,
+          "result_end": 7
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 229,
+          "end": 229,
+          "original": "",
+          "replacement": "So after that call the following table(s) do not hold what they should: driver, bus.",
+          "result_start": 229,
+          "result_end": 313
+        }
+      ]
+    }
+  ]
+}

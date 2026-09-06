@@ -1,0 +1,362 @@
+{
+  "task_id": "oracle_a3_104",
+  "scenario": "a3",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create an Oracle stored procedure named `sp`, replacing any existing stored procedure with that name. It must have exactly this signature: `sp(arg1 NUMBER, arg2 VARCHAR2, arg3 NUMBER, arg4 VARCHAR2)`, in that order, and return no value. The first argument is a stadium ID, the second is a year, the third is a stadium ID, and the fourth is a country name. It should not catch errors or issue COMMIT/ROLLBACK; any error propagates to the caller. The attached set of worked examples shows how calls are made; use it to check your implementation.\n\nWork only with competition events, their result records, and stadiums. Do not insert or delete rows. Use Oracle's default text comparison semantics. Examine every competition event, in no particular order. For each event, compare its stadium ID to the first argument. If they differ, leave that event alone. If they match, count the result records for that event whose result is exactly 'Win'. Then update that event's year to the second argument. In that same update, if the event's name as read was exactly 'World Master', also set its name to 'World Junior'; if it was not 'World Master', do not change its name. If that win count is greater than 0, perform an additional update to the same event setting its name to 'World Junior', without changing its year. Count each matching event once in a counter that starts at 0 before any event is examined.\n\nAfter all events have been examined, examine every stadium, in no particular order. If a stadium's ID does not equal the third argument, leave it alone. If it does and the matching-event counter is 0, set its country and do not change its capacity or apply any of the extra updates below. If the counter is greater than 0:\n- The opening-year rule for the positive-counter branch is: every matched stadium receives the fourth argument as its country; from this rule, it receives a capacity increase equal to the matching-event counter if and only if its opening year is greater than 2006.\n- Then, if the stadium's city is exactly 'London', increase its capacity by 1000.\n- Then, if the stadium's country as originally fetched for that stadium was exactly 'Russia', increase its capacity.\nBoth extra capacity increases are in addition to any capacity increase from the opening-year rule. Do not read or write anything else.\n\nIf the stadium's city is exactly 'London', increase its capacity by 500.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are Oracle's default text comparison semantics?",
+      "aliases": [
+        "Oracle's default text comparison semantics",
+        "Is Oracle text comparison case-sensitive by default?",
+        "What does Oracle's default text comparison do?",
+        "Does Oracle treat 'Win' and 'win' as different by default?"
+      ],
+      "answer": "Text comparisons are exact and case-sensitive.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Work only with competition events, their result records, and stadiums.",
+        "stage": "commonsense",
+        "span": [
+          545,
+          1397
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Work only with competition events, their result records, and stadiums. Do not insert or delete rows. Text comparisons are exact and case-sensitive. Examine every competition event, in no particular order. For each event, compare its stadium ID to the first argument. If they differ, leave that event alone. If they match, count the result records for that event whose result is exactly 'Win'. Then update that event's year to the second argument. In that same update, if the event's name as read was exactly 'World Master', also set its name to 'World Junior'; if it was not 'World Master', do not change its name. If that win count is greater than 0, perform an additional update to the same event setting its name to 'World Junior', without changing its year. Count each matching event once in a counter that starts at 0 before any event is examined.",
+        "unit": "requirement:1",
+        "concept": "Oracle's default text comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "In the positive-counter branch, is the country always set to the fourth argument, and is the counter-sized capacity increase made exactly when the stadium's opening year is greater than 2006?",
+      "aliases": [
+        "Is the country update independent of opening year, while the capacity increase depends on opening year being greater than 2006?",
+        "Under the opening-year rule, which matched stadiums receive the capacity increase by the matching-event counter, and does every one of them receive the fourth argument as its country?",
+        "When the opening year is not greater than 2006, is only the country changed and capacity left alone?"
+      ],
+      "answer": "Under the positive-counter branch, for a stadium whose ID equals the third argument: if its opening year is greater than 2006, in the same UPDATE set its country to the fourth argument and increase its capacity by the matching-event counter; otherwise set only its country to the fourth argument and leave its capacity unchanged by this rule.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- If the stadium's opening year is greater than 2006, set its country to",
+        "stage": "reasoning",
+        "span": [
+          1744,
+          1984
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- If the stadium's opening year is greater than 2006, set its country to the fourth argument and increase its capacity by the counter in the same update. Otherwise, set only its country to the fourth argument and do not change its capacity.",
+        "unit": "requirement:3",
+        "invariant": "The opening-year rule is a conditional capacity bonus: every stadium in the positive-counter branch receives the fourth argument as its country, and the capacity increase equal to the matching-event counter is applied if and only if the stadium's opening year is greater than 2006."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "To what value should the stadium's country be set when the matching-event counter is 0?",
+      "aliases": [
+        "What exact country should be assigned in the zero-counter branch?",
+        "What is the country value used when no events matched?",
+        "What literal is used for the country update in the counter-is-0 case?"
+      ],
+      "answer": "Set the stadium's country to exactly 'Unknown'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "After all events have been examined, examine every stadium, in no part",
+        "stage": "mask",
+        "span": [
+          1400,
+          1743
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After all events have been examined, examine every stadium, in no particular order. If a stadium's ID does not equal the third argument, leave it alone. If it does and the matching-event counter is 0, set its country to exactly 'Unknown' and do not change its capacity or apply any of the extra updates below. If the counter is greater than 0:",
+        "unit": "requirement:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "By how much should the capacity be increased when the stadium's country as originally fetched was exactly 'Russia'?",
+      "aliases": [
+        "What amount is the capacity increase in the Russia-country branch?",
+        "How much is added to capacity for the Russia condition?",
+        "What capacity increment applies in that bullet?"
+      ],
+      "answer": "Increase the capacity by the matching-event counter.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- Then, if the stadium's country as originally fetched for that stadium",
+        "stage": "mask",
+        "span": [
+          2091,
+          2357
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- Then, if the stadium's country as originally fetched for that stadium was exactly 'Russia', increase its capacity by the counter.\nBoth extra capacity increases are in addition to any capacity increase from the opening-year rule. Do not read or write anything else.",
+        "unit": "requirement:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Which London capacity increase is correct?",
+      "aliases": [
+        "Should the London capacity increase be 1000 or 500?",
+        "What is the intended London capacity bonus?"
+      ],
+      "answer": "The correct value is 1000: London stadiums get a 1000-seat capacity increase. The 500 in the closing note is the inconsistency.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          2323,
+          2323
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "If the stadium's city is exactly 'London', increase its capacity by 500.\n\n",
+        "unit": "requirement:4",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: - Then, if the stadium's city is exactly 'London', increase its capacity",
+          "text": "- Then, if the stadium's city is exactly 'London', increase its capacity by 1000.",
+          "value": "1000"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "If the stadium's city is exactly 'London', increase its capacity by 500.",
+          "value": "500"
+        }
+      ],
+      "truthful_side": "prompt: - Then, if the stadium's city is exactly 'London', increase its capacity",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Create or replace procedure with fixed signature",
+      "text": "Create or replace a stored procedure named sp. Its four parameters, in order, are stadium ID, year, stadium ID, and country name; the procedure returns no value.",
+      "covers": [],
+      "anchor": {
+        "statement": "CREATE OR REPLACE PROCEDURE sp(para_Stadium_ID NUMBER, para_Year VARCHAR2, para_ID NUMBER, para_Country VARCHAR2) IS",
+        "span": [
+          0,
+          116
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "No error handling or transaction control",
+      "text": "The procedure must not catch errors and must not issue a commit or rollback. Any error raised during execution propagates to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "BEGIN",
+        "span": [
+          327,
+          332
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Row scope and permitted operations",
+      "text": "The procedure works only with competition event rows, their result records, and stadium rows. It updates existing event and stadium rows, never inserts or deletes rows, and reads or writes no other tables.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"event\" FOR UPDATE;\nrec \"event\"%ROWTYPE;\nCURSOR ref_cursor2 IS SELECT * FROM \"stadium\" FOR UPDATE;",
+        "span": [
+          117,
+          250
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Event rows in scope and stadium match",
+      "text": "Examine every competition event row, in no particular order. An event is changed only when its stadium ID equals the first argument; otherwise that event is left alone.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"event\" FOR UPDATE;\nIF (rec.\"Stadium_ID\" = para_Stadium_ID) THEN"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Count wins per matching event",
+      "text": "For each event whose stadium ID matches the first argument, count its record rows whose result is exactly the text value Win.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_win_count FROM \"record\" WHERE \"Event_ID\" = rec.\"ID\" AND \"Result\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Update year and World Master name in same update",
+      "text": "For a matching event, set its year to the second argument. In that same update, if the event's name as read was exactly World Master, also set its name to World Junior; if it was not, leave the name unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF (rec.\"Name\" = '') THEN\nUPDATE \"event\" SET \"Year\" = para_Year, \"Name\" = '' WHERE CURRENT OF ref_cursor;\nELSE\nUPDATE \"event\" SET \"Year\" = para_Year WHERE CURRENT OF ref_cursor;\nEND IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Additional World Junior name update when wins exist",
+      "text": "If the win count for the matching event is greater than zero, perform an additional update to the same event setting its name to World Junior; this update does not change the year.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF (v_win_count > 0) THEN\nUPDATE \"event\" SET \"Name\" = '' WHERE CURRENT OF ref_cursor;\nEND IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Count matching events from zero",
+      "text": "Maintain a counter of matching events, starting at zero before any event is examined. Increment it by one for each event whose stadium ID equals the first argument, counting each such event once.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "v_event_count NUMBER := 0;\nv_event_count := v_event_count + 1;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Stadium rows in scope and ID match",
+      "text": "After all event rows have been examined, examine every stadium row, in no particular order. A stadium is changed only when its ID equals the third argument; otherwise it is left alone.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor2 IS SELECT * FROM \"stadium\" FOR UPDATE;\nIF (rec2.\"ID\" = para_ID) THEN"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "swimming",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable event , columns = [ ID ( NUMBER | primary key | values : 4 , 4 ) , Name ( VARCHAR2 | values : World Master , World Junior ) , Stadium_ID ( NUMBER | values : 4 , 3 ) , Year ( VARCHAR2 | values : 2014 , 2013 ) ]\ntable record , columns = [ ID ( NUMBER | primary key | values : 3 , 2 ) , Result ( VARCHAR2 | values : Win , Win ) , Swimmer_ID ( NUMBER | values : 1 , 4 ) , Event_ID ( NUMBER | values : 5 , 1 ) ]\ntable stadium , columns = [ ID ( NUMBER | primary key | values : 4 , 1 ) , name ( VARCHAR2 | values : Yubileyniy Stadium , Arena Baltika ) , Capacity ( NUMBER | values : 61556 , 75000 ) , City ( VARCHAR2 | values : London , Kaliningrad ) , Country ( VARCHAR2 | values : Hungary , Russia ) , Opening_year ( NUMBER | values : 2007 , 2005 ) ]\ntable swimmer , columns = [ ID ( NUMBER | primary key | values : 4 , 4 ) , name ( VARCHAR2 | values : Federico Colbertaldo , Federico Colbertaldo ) , Nationality ( VARCHAR2 | values : Australia , Ukraine ) , meter_100 ( NUMBER | values : 57.34 , 57.31 ) , meter_200 ( VARCHAR2 | values : 1:56.77 , 1:56.34 ) , meter_300 ( VARCHAR2 | values : 2:56.95 , 2:53.46 ) , meter_400 ( VARCHAR2 | values : 3:52.93 , 3:57.00 ) , meter_500 ( VARCHAR2 | values : 4:54.21 , 4:56.96 ) , meter_600 ( VARCHAR2 | values : 5:56.31 , 5:54.45 ) , meter_700 ( VARCHAR2 | values : 6:50.91 , 6:53.34 ) , Time ( VARCHAR2 | values : 7:47.91 , 7:53.43 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Stadium_ID NUMBER, para_Year VARCHAR2, para_ID NUMBER, para_Country VARCHAR2) IS\nCURSOR ref_cursor IS SELECT * FROM \"event\" FOR UPDATE;\nrec \"event\"%ROWTYPE;\nCURSOR ref_cursor2 IS SELECT * FROM \"stadium\" FOR UPDATE;\nrec2 \"stadium\"%ROWTYPE;\nv_event_count NUMBER := 0;\nv_win_count NUMBER := 0;\nBEGIN\nOPEN ref_cursor;\nLOOP\nFETCH ref_cursor INTO rec;\nEXIT WHEN ref_cursor%NOTFOUND;\nIF (rec.\"Stadium_ID\" = para_Stadium_ID) THEN\nSELECT COUNT(*) INTO v_win_count FROM \"record\" WHERE \"Event_ID\" = rec.\"ID\" AND \"Result\" = 'Win';\nIF (rec.\"Name\" = 'World Master') THEN\nUPDATE \"event\" SET \"Year\" = para_Year, \"Name\" = 'World Junior' WHERE CURRENT OF ref_cursor;\nELSE\nUPDATE \"event\" SET \"Year\" = para_Year WHERE CURRENT OF ref_cursor;\nEND IF;\nIF (v_win_count > 0) THEN\nUPDATE \"event\" SET \"Name\" = 'World Junior' WHERE CURRENT OF ref_cursor;\nEND IF;\nv_event_count := v_event_count + 1;\nEND IF;\nEND LOOP;\nCLOSE ref_cursor;\nOPEN ref_cursor2;\nLOOP\nFETCH ref_cursor2 INTO rec2;\nEXIT WHEN ref_cursor2%NOTFOUND;\nIF (rec2.\"ID\" = para_ID) THEN\nIF (v_event_count > 0) THEN\nIF (rec2.\"Opening_year\" > 2006) THEN\nUPDATE \"stadium\" SET \"Country\" = para_Country, \"Capacity\" = \"Capacity\" + v_event_count WHERE CURRENT OF ref_cursor2;\nELSE\nUPDATE \"stadium\" SET \"Country\" = para_Country WHERE CURRENT OF ref_cursor2;\nEND IF;\nIF (rec2.\"City\" = 'London') THEN\nUPDATE \"stadium\" SET \"Capacity\" = \"Capacity\" + 1000 WHERE CURRENT OF ref_cursor2;\nEND IF;\nIF (rec2.\"Country\" = 'Russia') THEN\nUPDATE \"stadium\" SET \"Capacity\" = \"Capacity\" + v_event_count WHERE CURRENT OF ref_cursor2;\nEND IF;\nELSE\nUPDATE \"stadium\" SET \"Country\" = 'Unknown' WHERE CURRENT OF ref_cursor2;\nEND IF;\nEND IF;\nEND LOOP;\nCLOSE ref_cursor2;\nEND;",
+  "calls": [
+    "CALL sp(4, '2015', 4, 'Russia')",
+    "CALL sp(3, '2016', 1, 'Germany')",
+    "CALL sp(0, '2017', 1, 'France')",
+    "CALL sp(NULL, '2018', 4, 'France')",
+    "CALL sp(3, NULL, 1, 'France')",
+    "CALL sp(4, '2019', NULL, 'France')",
+    "CALL sp(4, '2020', 4, NULL)",
+    "CALL sp(4, '2021', -1, 'France')"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-ora-a3",
+    "single_task": "oracle_a3_104",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 442
+    },
+    "prompt_chars": {
+      "singleturn": 2388,
+      "multiturn": 2451
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 1,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N10: the title names 'Unknown', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names '2006', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N12: the text names '1000', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

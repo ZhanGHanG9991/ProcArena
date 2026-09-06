@@ -1,0 +1,67 @@
+{
+  "task_id": "oracle_a5_069",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "singleturn_prompt": "Write an Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 NUMBER, arg2 VARCHAR2). The first argument is a grape entry's identifier; the second is the color that grape entry should end up with. It returns nothing, declares no exception handlers, does not commit or roll back, and lets database errors propagate. Use the attached builtins.md for all row counts; don't reimplement or modify it.\n\nIf no grape entry has that identifier, create one with just that identifier and the second argument as its color, then stop. If one does exist, use the variety name recorded on it for all the wine-bottle comparisons below.\n\nEvery wine bottle of that variety is marked with the drink recommendation 'now', regardless of score. For bottles of that variety with score at least 90, price increases by 1 and case count increases by 1. For bottles of that variety with score below 90, the drink recommendation is 'later' - this must replace the 'now' on those bottles. Exactly 90 counts as high, not low. A zero-row match on either of those wine updates is fine. The grape entry's color ends up as the second argument. No other fields on the grape entry or the wine bottles are read or changed.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures"
+    }
+  ],
+  "db_context": {
+    "database": "wine_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable appellations , columns = [ No ( NUMBER | primary key | values : 16 , 9 ) , Appelation ( VARCHAR2 | values : Calaveras County , Bennett Valley ) , County ( VARCHAR2 | values : Mendocino , Sonoma ) , State ( VARCHAR2 | values : California , California ) , Area ( VARCHAR2 | values : California , Sierra Foothills ) , isAVA ( VARCHAR2 | values : Yes , Yes ) ]\ntable grapes , columns = [ ID ( NUMBER | primary key | values : 3 , 2 ) , Grape ( VARCHAR2 | values : Cabernet Sauvingnon , Sangiovese ) , Color ( VARCHAR2 | values : White , Red ) ]\ntable wine , columns = [ No ( NUMBER | primary key | values : 166 , 174 ) , Grape ( VARCHAR2 | values : Syrah , Syrah ) , Winery ( VARCHAR2 | values : JC Cellars , Adobe Road ) , Appelation ( VARCHAR2 | values : Santa Barbara County , Sonoma County ) , State ( VARCHAR2 | values : California , California ) , Name ( VARCHAR2 | values : Rose Steinbeck Vineyard , Syrah ) , Year ( NUMBER | values : 2008 , 2008 ) , Price ( NUMBER | values : 50 , 22 ) , Score ( NUMBER | values : 93 , 88 ) , Cases ( NUMBER | values : 235 , 600 ) , Drink ( VARCHAR2 | values : now , now ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_ID NUMBER, para_Color VARCHAR2) IS v_count NUMBER; v_grape VARCHAR2(4000); v_high_score_count NUMBER; v_low_score_count NUMBER; BEGIN SELECT COUNT(*) INTO v_count FROM \"grapes\" WHERE \"ID\" = para_ID; IF v_count = 0 THEN INSERT INTO \"grapes\" (\"ID\", \"Color\") VALUES (para_ID, para_Color); ELSE SELECT \"Grape\" INTO v_grape FROM \"grapes\" WHERE \"ID\" = para_ID; UPDATE \"wine\" SET \"Drink\" = 'now' WHERE \"Grape\" = v_grape; SELECT COUNT(*) INTO v_high_score_count FROM \"wine\" WHERE \"Grape\" = v_grape AND \"Score\" >= 90; IF v_high_score_count > 0 THEN UPDATE \"wine\" SET \"Price\" = \"Price\" + 1 WHERE \"Grape\" = v_grape AND \"Score\" >= 90; UPDATE \"wine\" SET \"Cases\" = \"Cases\" + 1 WHERE \"Grape\" = v_grape AND \"Score\" >= 90; END IF; SELECT COUNT(*) INTO v_low_score_count FROM \"wine\" WHERE \"Grape\" = v_grape AND \"Score\" < 90; IF v_low_score_count > 0 THEN UPDATE \"wine\" SET \"Drink\" = 'later' WHERE \"Grape\" = v_grape AND \"Score\" < 90; END IF; UPDATE \"grapes\" SET \"Color\" = para_Color WHERE \"ID\" = para_ID; END IF; END;",
+  "calls": [
+    "CALL sp(0, 'Red');",
+    "CALL sp(0, 'Blue');",
+    "CALL sp(-1, 'Purple');",
+    "CALL sp(2, 'Green');",
+    "CALL sp(3, NULL);",
+    "CALL sp(4, '');",
+    "CALL sp(1, 'Yellow');",
+    "CALL sp(2, 'Red');"
+  ],
+  "single_turn": {
+    "recipe": "a5",
+    "base_run": "o1-base-a5",
+    "base_task": "oracle_a5_069",
+    "identity": {
+      "check": "components_present",
+      "passed": true,
+      "variant": "builtin",
+      "components": 1
+    },
+    "hidden": {},
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 2595,
+      "singleturn": 1266
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "leakage": {
+      "gated": 2,
+      "enforced": false,
+      "prompt": [],
+      "materials": {
+        "builtins.md": []
+      }
+    }
+  }
+}

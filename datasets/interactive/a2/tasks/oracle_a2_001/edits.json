@@ -1,0 +1,173 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1265,
+          "end": 1380,
+          "original": "| **Case-sensitive equality** | Text equality is exact and case-sensitive; uppercase and lowercase are different. |",
+          "replacement": "| **Case-sensitive equality** | Oracle's default text equality |",
+          "result_start": 1265,
+          "result_end": 1329
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1853,
+          "end": 2066,
+          "original": "| **Updated-row count** | The count of rows updated by this procedure. It starts at zero and is incremented by one for every row whose update conditions are fully met, even if the new value equals the old value. |",
+          "replacement": "| **Updated-row count** | The count of rows updated by this procedure. It is maintained so that, at every point, it equals the number of rows examined so far whose update conditions were fully met, irrespective of whether the assigned value equals the existing value. |",
+          "result_start": 1853,
+          "result_end": 2122
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1151,
+          "end": 1264,
+          "original": "| **Savepoint name** | The savepoint name `sp_savepoint`, created as the first thing inside the procedure body. |",
+          "replacement": "| **Savepoint name** | The **acorn peg**, created as the first thing inside the procedure body. |",
+          "result_start": 1151,
+          "result_end": 1248
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1728,
+          "end": 1852,
+          "original": "| **Enrollment average** | The arithmetic average of enrollment over every school row, computed before any row is updated. |",
+          "replacement": "| **Enrollment average** | The **fall-line constant**, computed before any row is updated. |",
+          "result_start": 1712,
+          "result_end": 1804
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2346,
+          "end": 2456,
+          "original": "| **No-update error** | Application error -20001 with the exact message `No matching records were updated`. |\n",
+          "replacement": "| **No-update error** | The **umber flag**. |",
+          "result_start": 2298,
+          "result_end": 2343
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2505,
+          "end": 2519,
+          "original": "Savepoint name",
+          "replacement": "acorn peg",
+          "result_start": 2392,
+          "result_end": 2401
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4975,
+          "end": 4989,
+          "original": "Savepoint name",
+          "replacement": "acorn peg",
+          "result_start": 4852,
+          "result_end": 4861
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5125,
+          "end": 5139,
+          "original": "Savepoint name",
+          "replacement": "acorn peg",
+          "result_start": 4992,
+          "result_end": 5001
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2809,
+          "end": 2827,
+          "original": "Enrollment average",
+          "replacement": "fall-line constant",
+          "result_start": 2691,
+          "result_end": 2709
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3877,
+          "end": 3895,
+          "original": "Enrollment average",
+          "replacement": "fall-line constant",
+          "result_start": 3759,
+          "result_end": 3777
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4282,
+          "end": 4297,
+          "original": "No-update error",
+          "replacement": "umber flag",
+          "result_start": 4164,
+          "result_end": 4174
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5058,
+          "end": 5073,
+          "original": "No-update error",
+          "replacement": "umber flag",
+          "result_start": 4930,
+          "result_end": 4940
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1314,
+          "end": 1494,
+          "original": "| **Mascot match count** | The number of school rows whose mascot is case-sensitively equal to the third argument, counted before any update and before the averages are computed. |",
+          "replacement": "| **Mascot match count** | The number of school rows whose mascot is equal to the third argument, counted before any update and before the averages are computed. |",
+          "result_start": 1314,
+          "result_end": 1477
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2075,
+          "end": 2154,
+          "original": "| **Zero update threshold** | 0, the count that triggers the no-update error. |",
+          "replacement": "| **Zero update threshold** | The count that triggers the no-update error. |",
+          "result_start": 2058,
+          "result_end": 2134
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2714,
+          "end": 3450,
+          "original": "4. Budget pass: examine every budget row exactly once. For the row currently being examined, update its percentage budgeted to the second argument only if all three conditions are true:\n   - its budget-invested percentage equals the first argument under the **Case-sensitive equality** rule;\n   - its percentage budgeted, as it currently stands, is less than or equal to the second argument;\n   - its budgeted amount is strictly greater than the **Budgeted average**.\n\n   If all three are true, set the row's percentage budgeted to the second argument and increment the **Updated-row count** by one, even if the existing value is already the same as the second argument. Otherwise leave the row unchanged and do not increment the count.",
+          "replacement": "4. Budget pass: examine every budget row exactly once. For the row currently being examined, update its percentage budgeted to the second argument only if all three conditions are true:\n   - its budget-invested percentage equals the first argument under the **Case-sensitive equality** rule;\n   - its percentage budgeted, as it currently stands, is less than or equal to the second argument;\n   - its budgeted amount meets the **Budgeted average** requirement.\n\n   If all three are true, set the row's percentage budgeted to the second argument and increment the **Updated-row count** by one, even if the existing value is already the same as the second argument. Otherwise leave the row unchanged and do not increment the count.",
+          "result_start": 2694,
+          "result_end": 3423
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 4179,
+          "end": 4179,
+          "original": "",
+          "replacement": "The Budgeted average is the arithmetic average of the budgeted amount over every budget row, computed after the budget pass completes.\n\n",
+          "result_start": 4179,
+          "result_end": 4315
+        }
+      ]
+    }
+  ]
+}

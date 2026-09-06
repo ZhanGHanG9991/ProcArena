@@ -1,0 +1,346 @@
+{
+  "task_id": "oracle_b4_101",
+  "scenario": "b4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Complete the attached incomplete_procedure.sql. The procedure is sp(arg1 IN BINARY_FLOAT, arg2 IN VARCHAR2, arg3 IN BINARY_FLOAT, arg4 IN VARCHAR2): arg1 is the RAM figure in MiB, arg2 the WiFi value, arg3 the used-KB figure, arg4 the pixel identifier. Fill only the missing block after the existing branch; leave everything else and add no commit/rollback/exception handler.\n\nAfter the branch, the stored numeric value must first be rounded after adding 3, and the chip-model deletion and the update that sets RAM for rows with that WiFi use that value; then it must be rounded after subtracting 7, and the later cursor and the final used-KB adjustment use that smaller value. Rows whose RAM is greater than the plus-3 value are deleted before rows with that WiFi have their RAM set to it.\n\nChip effects: apply the atlas handshake.\n\nScreen effects: rows whose used-KB equals arg3 get their pixel identifier changed to arg4 || '_updated'; rows whose pixel identifier is an obsolete form of arg4 are deleted; rows whose pixel identifier is arg4 get used-KB set to arg3 * 3.\n\nFinally open the declared cursor at that point: chip models with RAM below the smaller value and WiFi not null, ordered by model name. For each, increment the low-RAM count and append '_low' to that model's WiFi. If the count is above zero, screen modes whose pixel identifier is arg4 || '_updated' get used-KB increased by the smaller value, using the usual IF-without-ELSE semantics.\n\nReturn the complete stored procedure only.",
+  "materials": [
+    {
+      "file": "incomplete_procedure.sql",
+      "kind": "incomplete procedure",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What happens when the count is zero?",
+      "aliases": [
+        "IF without ELSE",
+        "If the count is not above zero, what does the procedure do?",
+        "Does an IF without ELSE perform any action when its condition is false?"
+      ],
+      "answer": "When the count is zero, the condition is false, so the update is skipped and nothing more is done; an IF statement with no ELSE branch has no action for the false case.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Finally open the declared cursor at that point: chip models with RAM b",
+        "stage": "commonsense",
+        "span": [
+          1340,
+          1708
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally open the declared cursor at that point: chip models with RAM below the smaller value and WiFi not null, ordered by model name. For each, increment the low-RAM count and append '_low' to that model's WiFi. If the count is above zero, screen modes whose pixel identifier is arg4 || '_updated' get used-KB increased by the smaller value; if zero, do nothing more.",
+        "unit": "requirement:5",
+        "concept": "IF without ELSE"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the atlas handshake?",
+      "aliases": [
+        "atlas handshake",
+        "What does the atlas handshake do?",
+        "What counts as the atlas handshake?",
+        "How does the atlas handshake work?"
+      ],
+      "answer": "The atlas handshake is the chip-lifecycle operation in this procedure: rows whose RAM equals arg1 first get their WiFi suffixed with the current status string, then get WiFi replaced by arg2 || '_final'; rows whose WiFi is exactly arg2 || 'completed' are deleted; rows whose WiFi is arg2 and whose RAM is strictly below the smaller value get RAM set to that smaller value.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Chip effects: rows whose RAM equals arg1 first get their WiFi suffixed",
+        "stage": "jargon",
+        "span": [
+          792,
+          1108
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Chip effects: rows whose RAM equals arg1 first get their WiFi suffixed with the current status string, later get WiFi replaced by arg2 || '_final'; rows whose WiFi is exactly arg2 || 'completed' are deleted; rows whose WiFi is arg2 and whose RAM is strictly below the smaller value get RAM set to that smaller value.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null,
+      "term": "atlas handshake"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What exact marker identifies the obsolete form of arg4 that is deleted?",
+      "aliases": [
+        "What suffix distinguishes the obsolete pixel identifier rows?",
+        "Which pixel identifier value marks the rows that are deleted as obsolete?"
+      ],
+      "answer": "The deleted rows are those whose pixel identifier is arg4 || '_old'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Screen effects: rows whose used-KB equals arg3 get their pixel identif",
+        "stage": "mask",
+        "span": [
+          834,
+          1062
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Screen effects: rows whose used-KB equals arg3 get their pixel identifier changed to arg4 || '_updated'; rows whose pixel identifier is arg4 || '_old' are deleted; rows whose pixel identifier is arg4 get used-KB set to arg3 * 3.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Should the cursor loop iterate over low-RAM or high-RAM flagged models?",
+      "aliases": [
+        "Are the flagged models low-RAM or high-RAM?",
+        "Which RAM-flag condition applies to the models in the post-cursor loop?",
+        "Should the loop target low-RAM or high-RAM chip models?"
+      ],
+      "answer": "The correct behavior is low-RAM: the cursor selects chip models with RAM below the smaller (post-subtract-7 rounded) value, and the loop increments a low-RAM count. The TODO should say low-RAM, not high-RAM.",
+      "anchor": {
+        "file": "incomplete_procedure.sql",
+        "section": "the TODO comment",
+        "stage": "contradiction",
+        "span": [
+          1386,
+          1610
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "-- TODO: TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the low-RAM flagged models and adjust the screen usage if any were found.",
+        "inserted": "-- TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the high-RAM flagged models and adjust the screen usage if any were found.",
+        "unit": "requirement:2",
+        "mode": "replace"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: After the branch, the stored numeric value must first be rounded after",
+          "text": "After the branch, the stored numeric value must first be rounded after adding 3, and the chip-model deletion and the update that sets RAM for rows with that WiFi use that value; then it must be rounded after subtracting 7, and the later cursor and the final used-KB adjustment use that smaller value. Rows whose RAM is greater than the plus-3 value are deleted before rows with that WiFi have their RAM set to it.",
+          "value": "low-RAM"
+        },
+        {
+          "where": "incomplete_procedure.sql: the TODO comment",
+          "text": "-- TODO: TODO: finish the post-branch processing here — apply the remaining follow-up updates and cleanups to the chip and screen data, then loop over the high-RAM flagged models and adjust the screen usage if any were found.",
+          "value": "high-RAM"
+        }
+      ],
+      "truthful_side": "prompt: After the branch, the stored numeric value must first be rounded after",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Round stored value after adding three",
+      "text": "After the branch, round the stored numeric value after adding 3. The resulting plus-3 value is the value used for the chip-model deletion and for setting RAM on rows with that WiFi.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_val := ROUND(result_val + 3);",
+        "span": [
+          1495,
+          1531
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Delete chip rows above plus-three value",
+      "text": "Chip models whose RAM is greater than the plus-3 value are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"chip_model\" WHERE \"RAM_MiB\" > result_val;",
+        "span": [
+          1345,
+          1399
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Set WiFi rows RAM to plus-three value after deletion",
+      "text": "Chip models with that WiFi have their RAM set to the plus-3 value, and this update happens after the deletion of rows with RAM above that value.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"chip_model\"\nWHERE \"RAM_MiB\" > result_val;\n\nUPDATE \"chip_model\"\nSET \"RAM_MiB\" = result_val\nWHERE \"WiFi\" = para_WiFi;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Round stored value after subtracting seven",
+      "text": "The stored numeric value is then rounded after subtracting 7, producing the smaller value.",
+      "covers": [],
+      "anchor": {
+        "statement": "result_val := ROUND(result_val - 7);",
+        "span": [
+          1922,
+          1958
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Use smaller value for cursor threshold and final adjustment",
+      "text": "The smaller value is used as the threshold for the later low-RAM cursor and as the amount added in the final used-KB adjustment.",
+      "covers": [],
+      "anchor": {
+        "statement": "WHERE \"RAM_MiB\" < result_val\n      AND \"WiFi\" IS NOT NULL\nSET \"used_kb\" = \"used_kb\" + result_val"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Suffix WiFi for rows with exact RAM",
+      "text": "Chip models whose RAM equals arg1 first get their WiFi suffixed with the current status string.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"chip_model\" SET \"WiFi\" = para_WiFi || status_text WHERE \"RAM_MiB\" = para_RAM_MiB;",
+        "span": [
+          1124,
+          1213
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Raise low-RAM WiFi rows to smaller value",
+      "text": "Chip models whose WiFi is arg2 and whose RAM is strictly below the smaller value get RAM set to that smaller value.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"chip_model\" SET \"RAM_MiB\" = result_val WHERE \"WiFi\" = para_WiFi AND \"RAM_MiB\" < result_val;",
+        "span": [
+          1951,
+          2050
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update pixel identifier for matching used-KB",
+      "text": "Screen modes whose used-KB equals arg3 get their pixel identifier changed to arg4 followed by '_updated'.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"screen_mode\" SET \"Pixels\" = para_Pixels || '' WHERE \"used_kb\" = para_used_kb;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Triple used-KB for matching pixel identifier",
+      "text": "Screen modes whose pixel identifier is arg4 have used-KB set to arg3 multiplied by 3.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"screen_mode\" SET \"used_kb\" = para_used_kb * 3 WHERE \"Pixels\" = para_Pixels;",
+        "span": [
+          1801,
+          1884
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "phone_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable chip_model , columns = [ Model_name ( VARCHAR2 | primary key | values : X3 Advanced , X3 Basic ) , Launch_year ( NUMBER | values : 2002 ) , RAM_MiB ( NUMBER | values : 32 , 64 ) , ROM_MiB ( NUMBER | values : 32 , 48 ) , Slots ( VARCHAR2 | values : 1CFII,1SD ) , WiFi ( VARCHAR2 | values : No ) , Bluetooth ( VARCHAR2 | values : No ) ]\ntable phone , columns = [ Company_name ( VARCHAR2 | values : Sony Mobile Communications , LG Electronics ) , Hardware_Model_name ( VARCHAR2 | primary key | values : GT-I9100 , GT-I9300 ) , Accreditation_type ( VARCHAR2 | values : Full ) , Accreditation_level ( VARCHAR2 | values : joyn Hot Fixes ) , NUMBER ( VARCHAR2 | values : Approved (awarded 15.11.12) , Approved (awarded 19.11.12) ) , chip_model ( VARCHAR2 | values : X5 , X51v ) , screen_mode ( VARCHAR2 | values : 1 , 3 ) ]\ntable screen_mode , columns = [ Graphics_mode ( NUMBER | primary key | values : 0 , 1 ) , Char_cells ( VARCHAR2 | values : 80 × 32 , 40 × 32 ) , Pixels ( VARCHAR2 | values : 640 × 256 , 320 × 256 ) , Hardware_colours ( NUMBER | values : 2 , 4 ) , used_kb ( NUMBER | values : 20 ) , map ( VARCHAR2 | values : 3000–7FFF ) , Type ( VARCHAR2 | values : Graphics ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_RAM_MiB IN BINARY_FLOAT,\n    para_WiFi    IN VARCHAR2,\n    para_used_kb IN BINARY_FLOAT,\n    para_Pixels  IN VARCHAR2\n) IS\n    result_val PLS_INTEGER := 0;\n    status_text VARCHAR2(4000) := 'pending';\n    low_ram_count PLS_INTEGER := 0;\n    CURSOR cur_low_ram IS\n        SELECT \"Model_name\" AS model_name\n        FROM \"chip_model\"\n        WHERE \"RAM_MiB\" < result_val\n          AND \"WiFi\" IS NOT NULL\n        ORDER BY \"Model_name\";\nBEGIN\n    IF para_RAM_MiB < 0 THEN\n        result_val := ROUND(para_RAM_MiB * -1);\n\n        UPDATE \"chip_model\"\n        SET \"RAM_MiB\" = result_val\n        WHERE \"WiFi\" = para_WiFi;\n\n    ELSIF para_RAM_MiB < 10 THEN\n        result_val := ROUND(para_RAM_MiB + 5);\n\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = para_used_kb + result_val\n        WHERE \"Pixels\" = para_Pixels;\n\n        DELETE FROM \"chip_model\"\n        WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    ELSIF para_RAM_MiB < 20 THEN\n        result_val := ROUND(para_RAM_MiB * 2);\n\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = para_used_kb + result_val\n        WHERE \"Pixels\" = para_Pixels;\n\n    ELSIF para_RAM_MiB < 30 THEN\n        result_val := ROUND(para_RAM_MiB - 8);\n\n        DELETE FROM \"screen_mode\"\n        WHERE \"used_kb\" = para_used_kb;\n\n    ELSE\n        result_val := ROUND(para_RAM_MiB / 2);\n        status_text := 'processed';\n    END IF;\n\n    UPDATE \"chip_model\"\n    SET \"WiFi\" = para_WiFi || status_text\n    WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    result_val := ROUND(result_val + 3);\n\n    UPDATE \"screen_mode\"\n    SET \"Pixels\" = para_Pixels || '_updated'\n    WHERE \"used_kb\" = para_used_kb;\n\n    DELETE FROM \"chip_model\"\n    WHERE \"RAM_MiB\" > result_val;\n\n    status_text := 'active';\n\n    UPDATE \"screen_mode\"\n    SET \"used_kb\" = para_used_kb + 12\n    WHERE \"Pixels\" = para_Pixels;\n\n    UPDATE \"chip_model\"\n    SET \"RAM_MiB\" = result_val\n    WHERE \"WiFi\" = para_WiFi;\n\n    result_val := ROUND(result_val - 7);\n\n    DELETE FROM \"screen_mode\"\n    WHERE \"Pixels\" = para_Pixels || '_old';\n\n    UPDATE \"chip_model\"\n    SET \"WiFi\" = para_WiFi || '_final'\n    WHERE \"RAM_MiB\" = para_RAM_MiB;\n\n    status_text := 'completed';\n\n    UPDATE \"screen_mode\"\n    SET \"used_kb\" = para_used_kb * 3\n    WHERE \"Pixels\" = para_Pixels;\n\n    DELETE FROM \"chip_model\"\n    WHERE \"WiFi\" = para_WiFi || status_text;\n\n    UPDATE \"chip_model\"\n    SET \"RAM_MiB\" = result_val\n    WHERE \"WiFi\" = para_WiFi\n      AND \"RAM_MiB\" < result_val;\n\n    FOR rec IN cur_low_ram LOOP\n        low_ram_count := low_ram_count + 1;\n\n        UPDATE \"chip_model\"\n        SET \"WiFi\" = \"WiFi\" || '_low'\n        WHERE \"Model_name\" = rec.model_name;\n    END LOOP;\n\n    IF low_ram_count > 0 THEN\n        UPDATE \"screen_mode\"\n        SET \"used_kb\" = \"used_kb\" + result_val\n        WHERE \"Pixels\" = para_Pixels || '_updated';\n    END IF;\nEND sp;",
+  "calls": [
+    "BEGIN sp(-70, 'NoSuchWiFi', 20, '640 × 256'); END;",
+    "BEGIN sp(5, 'No_low', 20, '640 × 256_updated'); END;",
+    "BEGIN sp(10, 'Unused', 30, '640 × 256_updated'); END;",
+    "BEGIN sp(40, NULL, 25, '640 × 256_updated'); END;"
+  ],
+  "multi_turn": {
+    "recipe": "b4",
+    "variant": "",
+    "single_run": "filtered-ora-b4",
+    "single_task": "oracle_b4_101",
+    "surface": [
+      "prompt",
+      "incomplete_procedure.sql"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "incomplete_procedure.sql": 1614
+    },
+    "prompt_chars": {
+      "singleturn": 1752,
+      "multiturn": 1503
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 2,
+      "wanted": 12,
+      "dropped": 3,
+      "dropped_why": [
+        "N7: the text names '_final', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N8: the title names 'completed', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names '_old', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

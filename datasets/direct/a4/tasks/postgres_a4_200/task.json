@@ -1,0 +1,173 @@
+{
+  "task_id": "postgres_a4_200",
+  "scenario": "a4",
+  "dialect": "postgres",
+  "singleturn_prompt": "Please build the PL/pgSQL procedure that keeps performance attendance work in step with piece-count corrections, attendance cleanup, and member role tagging. It should use the existing attendance entries, performance records, and member records according to the attached files.\n\nCreate or replace `sp(arg1 integer, arg2 integer, arg3 integer, arg4 text)`. The first argument is the piece-count input, the second is the performance number, the third is the attendance amount, and the fourth is the action text.\n\nFill in `template.sql` only by replacing its slots. Don’t alter the surrounding code: no statements added, removed, reordered, or moved, and leave all non-slot text exactly as supplied. `slots.md` defines every slot; use it as the source for the detailed rule in each one. Don’t add defensive alternatives beyond what those files call for; normal PostgreSQL errors should propagate.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template"
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary"
+    }
+  ],
+  "db_context": {
+    "database": "performance_attendance",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable member , columns = [ Member_ID ( text | primary key | values : 7 , 10 ) , Name ( text | values : Charlie Burke , Joshua Pittman ) , Nationality ( text | values : Argentina , United States ) , Role ( text | values : Bass , Cello ) ]\ntable member_attendance , columns = [ Member_ID ( integer | primary key | values : 7 , 7 ) , Performance_ID ( integer | values : 3 , 3 ) , Num_of_Pieces ( integer | values : 1 , 3 ) ]\ntable performance , columns = [ Performance_ID ( real | primary key | values : 6.0 , 4.0 ) , integer ( text | values : February 11 , February 11 ) , Host ( text | values : New York Rangers , Boston Bruins ) , Location ( text | values : Madison Square Garden , Bell Centre ) , Attendance ( integer | values : 1820 , 1878 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Num_of_Pieces integer, para_Performance_ID integer, para_Attendance integer, para_integer text) LANGUAGE plpgsql AS $$ DECLARE cur CURSOR FOR SELECT \"Attendance\", \"integer\" FROM \"performance\" WHERE \"Attendance\" > para_Attendance; rec RECORD; var1 integer; var2 text; BEGIN var1 := para_Num_of_Pieces * 2; var2 := para_Performance_ID::text; UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + 1 WHERE para_integer = 'boost' AND \"Performance_ID\" = para_Performance_ID; UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = var1 WHERE para_integer = 'cap' AND \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" > var1; IF para_integer = 'threshold_adjust' THEN UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Attendance WHERE \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" >= var1; END IF; IF para_integer = 'normalize_attendance' THEN UPDATE \"performance\" SET \"Attendance\" = para_Attendance WHERE \"Attendance\" < para_Attendance; END IF; IF para_integer = 'mark_low_attendance' THEN UPDATE \"performance\" SET \"Host\" = CONCAT(\"Host\", '_low_attendance') WHERE \"Attendance\" < para_Attendance AND \"integer\" IS NOT NULL; END IF; UPDATE \"member\" AS m SET \"Role\" = CONCAT(m.\"Role\", '_synced') WHERE para_integer = 'sync_member_roles' AND EXISTS (SELECT 1 FROM \"member_attendance\" AS ma WHERE ma.\"Member_ID\"::text = m.\"Member_ID\" AND ma.\"Performance_ID\" = para_Performance_ID AND ma.\"Num_of_Pieces\" >= para_Num_of_Pieces); IF para_Num_of_Pieces < 10 THEN UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" + para_Performance_ID WHERE \"Num_of_Pieces\" < var1; DELETE FROM \"performance\" WHERE \"Attendance\" = para_Attendance AND \"integer\" LIKE var2; ELSIF para_Num_of_Pieces < 20 THEN OPEN cur; LOOP FETCH cur INTO rec; EXIT WHEN NOT FOUND; UPDATE \"member_attendance\" SET \"Performance_ID\" = rec.\"integer\" WHERE \"Num_of_Pieces\" = rec.\"Attendance\"; var1 := var1 + 1; END LOOP; CLOSE cur; ELSIF para_Num_of_Pieces < 30 THEN UPDATE \"performance\" SET \"integer\" = var2 WHERE \"Attendance\" < para_Attendance; UPDATE \"member_attendance\" SET \"Performance_ID\" = CONCAT(\"Performance_ID\", '_updated'); DELETE FROM \"performance\" WHERE \"Attendance\" % 5 = 0; ELSIF para_Num_of_Pieces < 40 THEN IF para_Performance_ID > 50 THEN UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" / 2; ELSE UPDATE \"member_attendance\" SET \"Num_of_Pieces\" = \"Num_of_Pieces\" * 3; END IF; DELETE FROM \"performance\" WHERE \"integer\" IS NULL; INSERT INTO \"performance\" (\"Attendance\", \"integer\") VALUES (var1, 'fallback'); ELSE INSERT INTO \"performance\" (\"Attendance\", \"integer\") VALUES (para_Attendance, para_integer); UPDATE \"member_attendance\" SET \"Performance_ID\" = 'final_state' WHERE \"Num_of_Pieces\" > 100; END IF; END; $$;",
+  "calls": [
+    "CALL sp(2, 3, 1000, 'boost');",
+    "CALL sp(2, 3, 1000, 'cap');",
+    "CALL sp(3, 3, 5, 'threshold_adjust');",
+    "CALL sp(3, 3, 5, 'threshold_adjust');"
+  ],
+  "single_turn": {
+    "recipe": "a4",
+    "base_run": "x2-base-a4",
+    "base_task": "postgres_a4_200",
+    "identity": {
+      "check": "substitute",
+      "passed": true,
+      "slots": 50,
+      "slot_share": 0.585
+    },
+    "hidden": {
+      "bindings": {
+        "{SLOT_1}": "para_Num_of_Pieces * 2",
+        "{SLOT_2}": "para_Performance_ID::text",
+        "{SLOT_3}": "\"Num_of_Pieces\"",
+        "{SLOT_4}": "\"Num_of_Pieces\" + 1",
+        "{SLOT_5}": "para_integer = 'boost' AND \"Performance_ID\" = para_Performance_ID",
+        "{SLOT_6}": "\"Num_of_Pieces\"",
+        "{SLOT_7}": "var1",
+        "{SLOT_8}": "para_integer = 'cap' AND \"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" > var1",
+        "{SLOT_9}": "para_integer = 'threshold_adjust'",
+        "{SLOT_10}": "\"Num_of_Pieces\"",
+        "{SLOT_11}": "\"Num_of_Pieces\" + para_Attendance",
+        "{SLOT_12}": "\"Performance_ID\" = para_Performance_ID AND \"Num_of_Pieces\" >= var1",
+        "{SLOT_13}": "para_integer = 'normalize_attendance'",
+        "{SLOT_14}": "\"Attendance\"",
+        "{SLOT_15}": "para_Attendance",
+        "{SLOT_16}": "\"Attendance\" < para_Attendance",
+        "{SLOT_17}": "para_integer = 'mark_low_attendance'",
+        "{SLOT_18}": "\"Host\"",
+        "{SLOT_19}": "CONCAT(\"Host\", '_low_attendance')",
+        "{SLOT_20}": "\"Attendance\" < para_Attendance AND \"integer\" IS NOT NULL",
+        "{SLOT_21}": "\"Role\"",
+        "{SLOT_22}": "CONCAT(m.\"Role\", '_synced')",
+        "{SLOT_23}": "para_integer = 'sync_member_roles' AND EXISTS (SELECT 1 FROM \"member_attendance\" AS ma WHERE ma.\"Member_ID\"::text = m.\"Member_ID\" AND ma.\"Performance_ID\" = para_Performance_ID AND ma.\"Num_of_Pieces\" >= para_Num_of_Pieces)",
+        "{SLOT_24}": "para_Num_of_Pieces < 10",
+        "{SLOT_25}": "\"Num_of_Pieces\"",
+        "{SLOT_26}": "\"Num_of_Pieces\" + para_Performance_ID",
+        "{SLOT_27}": "\"Num_of_Pieces\" < var1",
+        "{SLOT_28}": "\"Attendance\" = para_Attendance AND \"integer\" LIKE var2",
+        "{SLOT_29}": "para_Num_of_Pieces < 20",
+        "{SLOT_30}": "\"Performance_ID\"",
+        "{SLOT_31}": "rec.\"integer\"",
+        "{SLOT_32}": "\"Num_of_Pieces\" = rec.\"Attendance\"",
+        "{SLOT_33}": "var1 + 1",
+        "{SLOT_34}": "para_Num_of_Pieces < 30",
+        "{SLOT_35}": "\"integer\"",
+        "{SLOT_36}": "var2",
+        "{SLOT_37}": "\"Attendance\" < para_Attendance",
+        "{SLOT_38}": "\"Performance_ID\"",
+        "{SLOT_39}": "CONCAT(\"Performance_ID\", '_updated')",
+        "{SLOT_40}": "\"Attendance\" % 5 = 0",
+        "{SLOT_41}": "para_Num_of_Pieces < 40",
+        "{SLOT_42}": "para_Performance_ID > 50",
+        "{SLOT_43}": "\"Num_of_Pieces\"",
+        "{SLOT_44}": "\"Num_of_Pieces\" / 2",
+        "{SLOT_45}": "\"Num_of_Pieces\"",
+        "{SLOT_46}": "\"Num_of_Pieces\" * 3",
+        "{SLOT_47}": "\"integer\" IS NULL",
+        "{SLOT_48}": "\"Performance_ID\"",
+        "{SLOT_49}": "'final_state'",
+        "{SLOT_50}": "\"Num_of_Pieces\" > 100"
+      },
+      "slot_kinds": {
+        "{SLOT_1}": "assignment",
+        "{SLOT_2}": "assignment",
+        "{SLOT_3}": "target",
+        "{SLOT_4}": "value",
+        "{SLOT_5}": "predicate",
+        "{SLOT_6}": "target",
+        "{SLOT_7}": "value",
+        "{SLOT_8}": "predicate",
+        "{SLOT_9}": "condition",
+        "{SLOT_10}": "target",
+        "{SLOT_11}": "value",
+        "{SLOT_12}": "predicate",
+        "{SLOT_13}": "condition",
+        "{SLOT_14}": "target",
+        "{SLOT_15}": "value",
+        "{SLOT_16}": "predicate",
+        "{SLOT_17}": "condition",
+        "{SLOT_18}": "target",
+        "{SLOT_19}": "value",
+        "{SLOT_20}": "predicate",
+        "{SLOT_21}": "target",
+        "{SLOT_22}": "value",
+        "{SLOT_23}": "predicate",
+        "{SLOT_24}": "condition",
+        "{SLOT_25}": "target",
+        "{SLOT_26}": "value",
+        "{SLOT_27}": "predicate",
+        "{SLOT_28}": "predicate",
+        "{SLOT_29}": "condition",
+        "{SLOT_30}": "target",
+        "{SLOT_31}": "value",
+        "{SLOT_32}": "predicate",
+        "{SLOT_33}": "assignment",
+        "{SLOT_34}": "condition",
+        "{SLOT_35}": "target",
+        "{SLOT_36}": "value",
+        "{SLOT_37}": "predicate",
+        "{SLOT_38}": "target",
+        "{SLOT_39}": "value",
+        "{SLOT_40}": "predicate",
+        "{SLOT_41}": "condition",
+        "{SLOT_42}": "condition",
+        "{SLOT_43}": "target",
+        "{SLOT_44}": "value",
+        "{SLOT_45}": "target",
+        "{SLOT_46}": "value",
+        "{SLOT_47}": "predicate",
+        "{SLOT_48}": "target",
+        "{SLOT_49}": "value",
+        "{SLOT_50}": "predicate"
+      }
+    },
+    "models": {
+      "t1": "builder-model/high",
+      "t3": "builder-model/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 7247,
+      "singleturn": 949
+    },
+    "material_chars": {
+      "template.sql": 1783,
+      "slots.md": 6021
+    },
+    "leakage": {
+      "gated": 8,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "slots.md": []
+      }
+    }
+  }
+}

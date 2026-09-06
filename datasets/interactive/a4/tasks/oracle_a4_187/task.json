@@ -1,0 +1,411 @@
+{
+  "task_id": "oracle_a4_187",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please fill in the attached template and return the complete stored procedure, with nothing else. The procedure is named sp and takes exactly five NUMBER arguments: sp(arg1 NUMBER, arg2 NUMBER, arg3 NUMBER, arg4 NUMBER, arg5 NUMBER). It returns no value. Argument names are placeholders; use them by position. The first argument identifies the rain gauge being assessed. The second is its current total rainfall in mm, the third its current rainfall intensity in mm/h, the fourth the drought threshold in mm used to decide which rainfall readings are too low, and the fifth how many days of historical analysis to keep. The procedure assesses flood risk and applies the corresponding operational actions, then records the outcome and cleans up old data. Fill every slot according to the slot dictionary; it defines what each slot must contain. Do not add, remove, or reorder any statement, and leave all non-slot code exactly as written. Use the supplied schema to resolve database names. Output only the complete CREATE OR REPLACE PROCEDURE text.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does 'using SQL AVG semantics' mean?",
+      "aliases": [
+        "SQL AVG semantics",
+        "How is the average total rainfall calculated?",
+        "What does SQL AVG do?",
+        "What does AVG return when there are no rows?"
+      ],
+      "answer": "In SQL, `AVG` over a column is the sum of its non-NULL values divided by the number of non-NULL values; if there are no non-NULL values, it returns NULL, not 0. Here the column is the total rainfall in those historical analysis rows.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_2",
+        "stage": "commonsense",
+        "span": [
+          112,
+          370
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_2}\nKind: assignment\nWhat goes there: The average total rainfall over those historical analysis rows: the total rainfall sum from the aggregation above divided by the number of rows in it; if there are no such rows, this average must be NULL, not 0.",
+        "unit": "slot:SLOT_2",
+        "concept": "SQL AVG semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What does it mean for the quotient to be NULL-aware?",
+      "aliases": [
+        "How is the percentage calculated if the numerator is missing or the denominator is missing or zero?",
+        "What is the NULL-aware quotient rule for this percentage?"
+      ],
+      "answer": "Compute the current total rainfall divided by the historical average total rainfall and express that quotient as a percentage. If the numerator is missing (NULL), or the denominator is missing (NULL) or zero, the percentage is 0 instead of NULL.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_10",
+        "stage": "reasoning",
+        "span": [
+          1113,
+          1370
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_10}\nKind: assignment\nWhat goes there: The current total rainfall as a percentage of the historical average total rainfall, using the NULL-aware quotient rule: if the numerator is missing, or the denominator is missing or zero, the percentage is 0.",
+        "unit": "slot:SLOT_10",
+        "invariant": "The percentage is NULL-aware: an undefined quotient is 0, not NULL."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the windward protocol?",
+      "aliases": [
+        "windward protocol",
+        "What does windward protocol mean?",
+        "What are rows in the windward protocol?"
+      ],
+      "answer": "Windward protocol is the gauge risk-response procedure. For this slot, that procedure's row scope is the requested gauge's historical analysis rows.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          110
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\nKind: predicate\nWhat goes there: Only historical analysis rows for the requested gauge.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_36",
+          "slot:SLOT_69"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "windward protocol"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What goes in SLOT_7?",
+      "aliases": [
+        "What is the gauge's installation location set to?",
+        "What assignment does SLOT_7 make?"
+      ],
+      "answer": "### {SLOT_7}\nKind: assignment\nWhat goes there: The gauge's installation location: `UNKNOWN`.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_7",
+        "stage": "mask",
+        "span": [
+          640,
+          732
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_7}\nKind: assignment\nWhat goes there: The gauge's installation location: `UNKNOWN`.",
+        "unit": "slot:SLOT_7"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What target does SLOT_68 update?",
+      "aliases": [
+        "What is the target of SLOT_68?",
+        "Which notes should SLOT_68 replace?"
+      ],
+      "answer": "### {SLOT_68}\nKind: target\nWhat goes there: The notes of the current rainfall row, not the gauge's notes.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_68",
+        "stage": "mask",
+        "span": [
+          8869,
+          8974
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_68}\nKind: target\nWhat goes there: The notes of the current rainfall row, not the gauge's notes.",
+        "unit": "slot:SLOT_68"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "Which object is meant by `state`?",
+      "aliases": [
+        "state",
+        "Does the document mean the `status` column?",
+        "What is `state` supposed to refer to in the schema?"
+      ],
+      "answer": "No such object exists; the intended object is the `status` column of the `raingauge` table.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          620,
+          626
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "status",
+        "unit": "ref:status",
+        "fake": "state",
+        "occurrences": 5
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named state; the real object is status",
+          "value": "status"
+        },
+        {
+          "where": "slots.md: identifier references",
+          "text": "the document refers to state",
+          "value": "state"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Historical rainfall baseline",
+      "text": "Summarise all historicalrainfallanalysis rows whose gaugeid is the first argument: total of totalrainfallmm, average of averagerainfallintensitymmh, maximum of maxrainfallintensitymmh, and row count. Divide the total rainfall by the count to get the historical average total rainfall; when there are no rows, later comparisons treat the historical averages as unavailable or zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT NVL(SUM(\"totalrainfallmm\"), 0), NVL(AVG(\"averagerainfallintensitymmh\"), 0), NVL(MAX(\"maxrainfallintensitymmh\"), 0), COUNT(*)\n      INTO v_hist_sum_rain, v_hist_avg_intensity, v_hist_max_intensi",
+        "span": [
+          1556,
+          1917
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Live rainfall baseline",
+      "text": "Summarise all current rainfalldata rows for the first argument: count, average rainfallmm, average rainfallintensitymmh, and maximum rainfallintensitymmh. These values form the live baseline used in the risk comparison.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*), NVL(AVG(\"rainfallmm\"), 0), NVL(AVG(\"rainfallintensitymmh\"), 0), NVL(MAX(\"rainfallintensitymmh\"), 0)\n      INTO v_live_count, v_live_avg_rain, v_live_avg_intensity, v_live_max_intensit",
+        "span": [
+          1923,
+          2188
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Missing gauge data handling",
+      "text": "If no raingauge row has id equal to the first argument, use zero elevation and blank status and location, and increase the risk score by 10%. If the location is blank, at least one historical analysis exists, and the third argument exceeds the historical maximum intensity, increase the risk score by an additional 25%.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "BEGIN\n        SELECT \"elevationmeters\", \"status\", \"installationlocation\"\n          INTO v_gauge_elevation, v_gauge_status, v_installation_location\n          FROM \"raingauge\"\n         WHERE \"id\" = para"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Active warning rule baseline",
+      "text": "From rainfallwarningrule rows with isactive equal to 1, use the average thresholdvalue as the warning threshold and the average severitylevel as the split point for which rules receive threshold changes.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT NVL(AVG(\"thresholdvalue\"), 1), NVL(AVG(\"severitylevel\"), 5)\n      INTO v_avg_threshold, v_avg_severity\n      FROM \"rainfallwarningrule\"\n     WHERE \"isactive\" = 1;\n\n    v_warning_threshold := NV",
+        "span": [
+          2883,
+          3106
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Retention cutoff date",
+      "text": "Take the latest analysistime among all historicalrainfallanalysis rows, read as a date, and subtract the fifth argument's number of days to obtain the cleanup cutoff. If no analysistime exists, leave the cutoff unset so the historical cleanup does not use a date condition.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT MAX(TO_DATE(\"analysistime\", ''))\n      INTO v_cutoff_date\n      FROM \"historicalrainfallanalysis\";\n\n    IF v_cutoff_date IS NOT NULL THEN\n        v_cutoff_date := v_cutoff_date - para_data_rete"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "High-risk branch actions",
+      "text": "When the risk score is at or above the warning threshold, treat the assessment as high risk. Raise the thresholdvalue of active rainfallwarningrule rows whose severitylevel is at least the average severity, append the risk score to the ruledescription of every active rule, and clear the status on the raingauge row for the first argument.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "IF v_risk_score >= v_warning_threshold THEN\n        v_flood_risk_label := '';\n        v_membership_level := '';\n        v_scale_factor := 1 + (v_risk_score / 1000);\n        v_offset := v_risk_score * "
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Medium-risk branch actions",
+      "text": "When the risk score is below the warning threshold but at or above half of it, treat the assessment as medium risk. Clear the raingauge status for the first argument and append the risk score and the scale factor to that gauge's notes.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "ELSIF v_risk_score >= (v_warning_threshold * 0.5) THEN\n        v_flood_risk_label := '';\n        v_membership_level := '';\n        v_scale_factor := 1 - (v_risk_score / 2000);\n        v_offset := v_ri"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Low-risk branch actions",
+      "text": "When the risk score is below half of the warning threshold, treat the assessment as low risk. Do not update warning rules or the gauge; delete every rainfalldata row for the first argument whose rainfallmm is below the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE\n        v_flood_risk_label := '';\n        v_membership_level := '';\n        v_scale_factor := 0.99;\n        v_offset := 0;\n        DELETE FROM \"rainfalldata\"\n         WHERE \"gaugeid\" = para_gauge"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Fuzzy membership record",
+      "text": "After the risk branch, insert one row into fuzzy_membership. The new id is one more than the current maximum id (or 1 if none exists), variable_name and membership_level are empty, and threshold_value is the risk score.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"fuzzy_membership\" (\"id\", \"variable_name\", \"membership_level\", \"threshold_value\")\n    VALUES ((SELECT NVL(MAX(\"id\"), 0) + 1 FROM \"fuzzy_membership\"), '', v_membership_level, v_risk_score);"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Historical analysis cleanup",
+      "text": "After the outcome is recorded, delete historicalrainfallanalysis rows for the first argument when totalrainfallmm minus minrainfallintensitymmh is below the historical average total rainfall and analysistime, read as a date, is earlier than the retention cutoff.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"historicalrainfallanalysis\"\n     WHERE \"gaugeid\" = para_gauge_id\n       AND (\"totalrainfallmm\" - \"minrainfallintensitymmh\") < v_hist_avg_rain\n       AND TO_DATE(\"analysistime\", '') < v_cu"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_raingauge",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( number | primary key ) , emission_factor ( number ) , annual_emissions_tonnes ( number ) ]\ntable energy_data , columns = [ device_id ( number ) , energy_saved ( number ) , timestamp ( timestamp(6) ) ]\ntable fuzzy_membership , columns = [ id ( number | primary key ) , variable_name ( varchar2 ) , membership_level ( varchar2 ) , threshold_value ( number ) ]\ntable historicalrainfallanalysis , columns = [ id ( number | primary key | values : 1 , 2 , 3 ) , gaugeid ( number | values : 1 , 2 , 3 ) , analysistime ( varchar2 | values : 2023-10-01 14:30:00 , 2023-09-25 08:15:00 , 2023-08-15 12:45:00 ) , datastarttime ( varchar2 | values : 2023-09-01 00:00:00 , 2023-08-01 00:00:00 , 2023-07-01 00:00:00 ) , dataendtime ( varchar2 | values : 2023-09-30 23:59:59 , 2023-08-31 23:59:59 , 2023-07-31 23:59:59 ) , totalrainfallmm ( number | values : 150.5 , 200.75 , 300.2 ) , averagerainfallintensitymmh ( number | values : 5.2 , 6.8 , 10.5 ) , maxrainfallintensitymmh ( number | values : 15.0 , 20.0 , 25.0 ) , minrainfallintensitymmh ( number | values : 0.5 , 1.0 , 2.0 ) , analysisresult ( clob | values : September rainfall analysis: Moderate rainfall with occasional heavy downpours. , August rainfall analysis: Heavy rainfall with consistent intensity. , July rainfall analysis: Extreme rainfall with high intensity. ) ]\ntable rainfalldata , columns = [ id ( number | primary key | values : 1 , 2 , 3 ) , gaugeid ( number | values : 1 , 2 , 3 ) , collectiontime ( varchar2 | values : 2023-10-01 14:30:00 , 2023-09-25 08:15:00 , 2023-08-15 12:45:00 ) , rainfallmm ( number | values : 15.5 , 8.75 , 30.2 ) , rainfallintensitymmh ( number | values : 5.2 , 2.1 , 10.5 ) , temperaturecelsius ( number | values : 22.3 , 18.5 , 25.0 ) , humiditypercent ( number | values : 65.0 , 70.0 , 80.0 ) , windspeedmps ( number | values : 3.5 , 2.0 , 5.0 ) , winddirectiondegrees ( number | values : 120.0 , 90.0 , 150.0 ) , atmosphericpressurehpa ( number | values : 1013.25 , 1012.5 , 1010.0 ) , notes ( clob | values : Moderate rainfall with light wind. , Light rainfall with calm wind. , Heavy rainfall with moderate wind. ) ]\ntable rainfallwarningrule , columns = [ id ( number | primary key | values : 1 , 2 , 3 ) , rulename ( varchar2 | values : Heavy Rainfall Alert , High Rainfall Intensity Alert , Low Rainfall Alert ) , parametertype ( varchar2 | values : Rainfall , Rainfall Intensity , Rainfall ) , thresholdvalue ( number | values : 50.0 , 10.0 , 5.0 ) , thresholdunit ( varchar2 | values : mm , mm/h , mm ) , conditionoperator ( varchar2 | values : > , > , < ) , severitylevel ( number | values : 9 , 8 , 6 ) , actiontype ( varchar2 | values : Issue Public Warning , Notify Authorities , Monitor Drought Conditions ) , ruledescription ( clob | values : Triggered when rainfall exceeds 50 mm. Indicates potential flooding risk. , Triggered when rainfall intensity exceeds 10 mm/h. Indicates heavy downpour. , Triggered when rainfall drops below 5 mm. Indicates potential drought. ) , isactive ( number | values : 1 , 1 , 1 ) ]\ntable raingauge , columns = [ id ( number | primary key | values : 1 , 2 , 3 ) , gaugemodel ( varchar2 | values : RG-100 , RG-200 , RG-150 ) , installationlocation ( varchar2 | values : Mountainside, Sichuan , Urban Area, Beijing , Coastal Area, Shanghai ) , manufacturedate ( varchar2 | values : 2022-03-15 , 2021-05-20 , 2023-01-10 ) , installationdate ( varchar2 | values : 2022-04-10 , 2021-06-05 , 2023-02-01 ) , manufacturer ( varchar2 | values : RainTech , HydroSense , RainTech ) , status ( varchar2 | values : Running , Maintenance , Running ) , latitude ( number | values : 30.658601 , 39.904202 , 31.230416 ) , longitude ( number | values : 104.064762 , 116.407394 , 121.473701 ) , elevationmeters ( number | values : 1200.5 , 50.0 , 10.0 ) , notes ( clob | values : Monitoring rainfall in mountainous region. , Currently under maintenance for sensor calibration. , Monitoring rainfall in coastal region. ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_gauge_id NUMBER,\n    para_current_total_rainfall_mm NUMBER,\n    para_current_intensity_mmh NUMBER,\n    para_drought_threshold_mm NUMBER,\n    para_data_retention_days NUMBER\n) IS\n    v_hist_sum_rain NUMBER;\n    v_hist_avg_rain NUMBER;\n    v_hist_avg_intensity NUMBER;\n    v_hist_max_intensity NUMBER;\n    v_hist_count NUMBER;\n    v_live_count NUMBER;\n    v_live_avg_rain NUMBER;\n    v_live_avg_intensity NUMBER;\n    v_live_max_intensity NUMBER;\n    v_avg_energy_saved NUMBER;\n    v_energy_readings NUMBER;\n    v_avg_emissions NUMBER;\n    v_min_emissions NUMBER;\n    v_gauge_elevation NUMBER;\n    v_gauge_status VARCHAR2(30);\n    v_installation_location VARCHAR2(100);\n    v_rain_ratio NUMBER;\n    v_intensity_ratio NUMBER;\n    v_elevation_penalty NUMBER;\n    v_energy_factor NUMBER;\n    v_emission_factor NUMBER;\n    v_risk_score NUMBER;\n    v_avg_threshold NUMBER;\n    v_avg_severity NUMBER;\n    v_warning_threshold NUMBER;\n    v_scale_factor NUMBER;\n    v_offset NUMBER;\n    v_flood_risk_label VARCHAR2(30);\n    v_membership_level VARCHAR2(10);\n    v_cutoff_date DATE;\n    v_row_rain_ratio NUMBER;\n    v_row_intensity_ratio NUMBER;\n    v_row_risk NUMBER;\n    v_wind_note VARCHAR2(40);\n    v_pressure_note VARCHAR2(40);\n    CURSOR c_rain IS\n        SELECT \"id\", \"gaugeid\", \"rainfallmm\", \"rainfallintensitymmh\", \"temperaturecelsius\", \"humiditypercent\", \"windspeedmps\", \"atmosphericpressurehpa\"\n        FROM \"rainfalldata\"\n        WHERE \"gaugeid\" = para_gauge_id\n        FOR UPDATE;\n    rec c_rain%ROWTYPE;\nBEGIN\n    SELECT NVL(SUM(\"totalrainfallmm\"), 0), NVL(AVG(\"averagerainfallintensitymmh\"), 0), NVL(MAX(\"maxrainfallintensitymmh\"), 0), COUNT(*)\n      INTO v_hist_sum_rain, v_hist_avg_intensity, v_hist_max_intensity, v_hist_count\n      FROM \"historicalrainfallanalysis\"\n     WHERE \"gaugeid\" = para_gauge_id;\n\n    v_hist_avg_rain := v_hist_sum_rain / NULLIF(v_hist_count, 0);\n\n    SELECT COUNT(*), NVL(AVG(\"rainfallmm\"), 0), NVL(AVG(\"rainfallintensitymmh\"), 0), NVL(MAX(\"rainfallintensitymmh\"), 0)\n      INTO v_live_count, v_live_avg_rain, v_live_avg_intensity, v_live_max_intensity\n      FROM \"rainfalldata\"\n     WHERE \"gaugeid\" = para_gauge_id;\n\n    SELECT NVL(AVG(\"energy_saved\"), 0), COUNT(*)\n      INTO v_avg_energy_saved, v_energy_readings\n      FROM \"energy_data\";\n\n    SELECT NVL(AVG(\"annual_emissions_tonnes\"), 0), NVL(MIN(\"annual_emissions_tonnes\"), 0)\n      INTO v_avg_emissions, v_min_emissions\n      FROM \"carbon_emissions\";\n\n    BEGIN\n        SELECT \"elevationmeters\", \"status\", \"installationlocation\"\n          INTO v_gauge_elevation, v_gauge_status, v_installation_location\n          FROM \"raingauge\"\n         WHERE \"id\" = para_gauge_id;\n    EXCEPTION\n        WHEN NO_DATA_FOUND THEN\n            v_gauge_elevation := 0;\n            v_gauge_status := 'UNKNOWN';\n            v_installation_location := 'UNKNOWN';\n    END;\n\n    SELECT NVL(AVG(\"thresholdvalue\"), 1), NVL(AVG(\"severitylevel\"), 5)\n      INTO v_avg_threshold, v_avg_severity\n      FROM \"rainfallwarningrule\"\n     WHERE \"isactive\" = 1;\n\n    v_warning_threshold := NVL(v_avg_threshold, 50);\n\n    v_rain_ratio := NVL(para_current_total_rainfall_mm / NULLIF(v_hist_avg_rain, 0), 0) * 100;\n    v_intensity_ratio := (NVL(para_current_intensity_mmh / NULLIF(v_hist_avg_intensity, 0), 0) * 0.7)\n                       + (NVL(para_current_intensity_mmh / NULLIF(v_live_avg_intensity, 0), 0) * 0.3);\n    v_elevation_penalty := GREATEST(0, (v_gauge_elevation - 500) / 100);\n    v_energy_factor := GREATEST(0.7, 1 - (v_avg_energy_saved / 5000));\n    v_emission_factor := 1 + (v_avg_emissions / 1000);\n    v_risk_score := ((v_rain_ratio * 0.55) + (v_intensity_ratio * 0.35) + (v_elevation_penalty * 0.10)) * v_energy_factor + v_emission_factor;\n\n    IF v_gauge_status = 'Maintenance' THEN\n        v_risk_score := v_risk_score * 1.10;\n    END IF;\n\n    IF NVL(v_installation_location, 'UNKNOWN') LIKE '%Coastal%'\n       AND v_hist_count > 0\n       AND NVL(para_current_intensity_mmh, 0) > NVL(v_hist_max_intensity, 0) THEN\n        v_risk_score := v_risk_score * 1.25;\n    END IF;\n\n    SELECT MAX(TO_DATE(\"analysistime\", 'YYYY-MM-DD HH24:MI:SS'))\n      INTO v_cutoff_date\n      FROM \"historicalrainfallanalysis\";\n\n    IF v_cutoff_date IS NOT NULL THEN\n        v_cutoff_date := v_cutoff_date - para_data_retention_days;\n    END IF;\n\n    IF v_risk_score >= v_warning_threshold THEN\n        v_flood_risk_label := 'HIGH_FLOOD_RISK';\n        v_membership_level := 'HIGH';\n        v_scale_factor := 1 + (v_risk_score / 1000);\n        v_offset := v_risk_score * 0.02;\n        UPDATE \"rainfallwarningrule\"\n           SET \"thresholdvalue\" = (\"thresholdvalue\" * v_scale_factor) + v_offset,\n               \"ruledescription\" = \"ruledescription\" || ' [risk score ' || TO_CHAR(v_risk_score, '999.9') || ']'\n         WHERE \"isactive\" = 1\n           AND \"severitylevel\" >= v_avg_severity;\n\n        UPDATE \"rainfallwarningrule\"\n           SET \"ruledescription\" = \"ruledescription\" || ' [monitor risk score ' || TO_CHAR(v_risk_score, '999.9') || ']'\n         WHERE \"isactive\" = 1\n           AND \"severitylevel\" < v_avg_severity;\n\n        UPDATE \"raingauge\"\n           SET \"status\" = 'Maintenance'\n         WHERE \"id\" = para_gauge_id;\n\n    ELSIF v_risk_score >= (v_warning_threshold * 0.5) THEN\n        v_flood_risk_label := 'MEDIUM_FLOOD_RISK';\n        v_membership_level := 'MEDIUM';\n        v_scale_factor := 1 - (v_risk_score / 2000);\n        v_offset := v_risk_score * 0.01;\n        UPDATE \"raingauge\"\n           SET \"status\" = 'Running',\n               \"notes\" = \"notes\" || ' | medium risk score ' || TO_CHAR(v_risk_score, '999.9')\n                         || '; monitoring cadence adjusted by factor ' || TO_CHAR(v_scale_factor, '0.999')\n         WHERE \"id\" = para_gauge_id;\n\n    ELSE\n        v_flood_risk_label := 'LOW_FLOOD_RISK';\n        v_membership_level := 'LOW';\n        v_scale_factor := 0.99;\n        v_offset := 0;\n        DELETE FROM \"rainfalldata\"\n         WHERE \"gaugeid\" = para_gauge_id\n           AND \"rainfallmm\" < para_drought_threshold_mm;\n    END IF;\n\n    INSERT INTO \"fuzzy_membership\" (\"id\", \"variable_name\", \"membership_level\", \"threshold_value\")\n    VALUES ((SELECT NVL(MAX(\"id\"), 0) + 1 FROM \"fuzzy_membership\"), 'FloodRisk', v_membership_level, v_risk_score);\n\n    DELETE FROM \"historicalrainfallanalysis\"\n     WHERE \"gaugeid\" = para_gauge_id\n       AND (\"totalrainfallmm\" - \"minrainfallintensitymmh\") < v_hist_avg_rain\n       AND TO_DATE(\"analysistime\", 'YYYY-MM-DD HH24:MI:SS') < v_cutoff_date;\n\n    OPEN c_rain;\n    LOOP\n        FETCH c_rain INTO rec;\n        EXIT WHEN c_rain%NOTFOUND;\n\n        v_row_rain_ratio := NVL(rec.\"rainfallmm\" / NULLIF(v_hist_avg_rain, 0), 0) * 100;\n        v_row_intensity_ratio := NVL(rec.\"rainfallintensitymmh\" / NULLIF(v_hist_avg_intensity, 0), 0) * 100;\n        v_row_risk := (v_row_rain_ratio * 0.6) + (v_row_intensity_ratio * 0.4);\n\n        IF rec.\"temperaturecelsius\" < 20 AND rec.\"humiditypercent\" > 70 THEN\n            v_row_risk := v_row_risk * 0.9;\n        END IF;\n\n        IF rec.\"rainfallmm\" < para_drought_threshold_mm THEN\n            DELETE FROM \"rainfalldata\" WHERE CURRENT OF c_rain;\n        ELSE\n            v_wind_note := '';\n            v_pressure_note := '';\n            IF NVL(rec.\"windspeedmps\", 0) > 4 THEN\n                v_row_risk := v_row_risk * 1.1;\n                v_wind_note := '; high-wind adjustment';\n            END IF;\n            IF NVL(rec.\"atmosphericpressurehpa\", 1013) < 1005 THEN\n                v_row_risk := v_row_risk * 1.15;\n                v_pressure_note := '; low-pressure adjustment';\n            END IF;\n            UPDATE \"rainfalldata\"\n               SET \"notes\" = v_flood_risk_label || ' row-risk ' || TO_CHAR(v_row_risk, '999.9')\n                             || '; humidity ' || rec.\"humiditypercent\" || '%' || v_wind_note || v_pressure_note\n             WHERE CURRENT OF c_rain;\n        END IF;\n    END LOOP;\n    CLOSE c_rain;\n\n    COMMIT;\nEND;",
+  "calls": [
+    "CALL sp(1, 200, 10, 5, 1);",
+    "CALL sp(3, 200, 30, 5, 1);",
+    "CALL sp(2, 39, 2.4, 5, 1);",
+    "CALL sp(1, 40, 2, 5, 1);",
+    "CALL sp(3, 10, 1, 40, 3);",
+    "CALL sp(4, NULL, NULL, NULL, NULL);",
+    "CALL sp(2, 0, 0, 0, 0);",
+    "CALL sp(NULL, 0, 0, 0, 0);"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-ora-a4",
+    "single_task": "oracle_a4_187",
+    "surface": [
+      "slots.md"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 5806,
+      "slots.md": 8865
+    },
+    "prompt_chars": {
+      "singleturn": 1047,
+      "multiturn": 1047
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 10,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 2,
+      "dropped_why": [
+        "N5: the text is 470 characters, over 400 -- it states more than one thing",
+        "N12: the text is 442 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

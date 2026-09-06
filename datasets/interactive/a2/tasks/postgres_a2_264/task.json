@@ -1,0 +1,518 @@
+{
+  "task_id": "postgres_a2_264",
+  "scenario": "a2",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please implement the PostgreSQL stored procedure described in the attached design document.\n\nBusiness goal: refresh the school-bus full-time information and the driver home-city log information for a school-number-based pass, then apply the caller’s final cleanup choices.\n\nThe interface is fixed: create `sp(arg1 integer, arg2 text, arg3 integer, arg4 text)`. Treat the argument names as placeholders only. The first argument is the school number the pass is based on, the second is the bus full-time value supplied by the caller, the third is the driver age used for the final driver removal, and the fourth is the driver home-city value supplied by the caller.\n\nUse the attached design document as the source of truth for all requirements and edge cases.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "How is the suffix applied to the fetched full-time value?",
+      "aliases": [
+        "string suffixing",
+        "What does string suffixing do here?",
+        "Where does the Updated suffix go?",
+        "How is Updated bus value formed from the fetched full-time value and Updated suffix?"
+      ],
+      "answer": "The fetched full-time value followed immediately by Updated suffix.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Updated bus value",
+        "stage": "commonsense",
+        "span": [
+          1643,
+          1742
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Updated bus value** | The fetched full-time value followed immediately by **Updated suffix**. |",
+        "unit": "rule:Updated bus value",
+        "concept": "string suffixing"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the lantern quota",
+      "aliases": [
+        "lantern quota",
+        "how many rows is the lantern quota",
+        "what does lantern quota mean",
+        "what value does lantern quota carry"
+      ],
+      "answer": "The lantern quota is the exact integer `10`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Cursor row cap",
+        "stage": "jargon",
+        "span": [
+          1357,
+          1405
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Cursor row cap** | The exact integer `10`. |",
+        "unit": "rule:Cursor row cap"
+      },
+      "retracted_claim": null,
+      "term": "lantern quota"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the blue docket stamp",
+      "aliases": [
+        "blue docket stamp",
+        "what text is the blue docket stamp",
+        "what does blue docket stamp mean",
+        "what value does blue docket stamp carry"
+      ],
+      "answer": "The blue docket stamp is the exact text `UPDATED_LOG`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Updated driver home-city value",
+        "stage": "jargon",
+        "span": [
+          1748,
+          1818
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Updated driver home-city value** | The exact text `UPDATED_LOG`. |",
+        "unit": "rule:Updated driver home-city value"
+      },
+      "retracted_claim": null,
+      "term": "blue docket stamp"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the copper quay stamp",
+      "aliases": [
+        "copper quay stamp",
+        "what text is the copper quay stamp",
+        "what does copper quay stamp mean",
+        "what value does copper quay stamp carry"
+      ],
+      "answer": "The copper quay stamp is the exact text `finished_log`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Finished driver home-city value",
+        "stage": "jargon",
+        "span": [
+          2027,
+          2099
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Finished driver home-city value** | The exact text `finished_log`. |",
+        "unit": "rule:Finished driver home-city value"
+      },
+      "retracted_claim": null,
+      "term": "copper quay stamp"
+    },
+    {
+      "id": "J4",
+      "op": "jargon",
+      "key": "what is the rook braid",
+      "aliases": [
+        "rook braid",
+        "how is the rook braid built",
+        "what does rook braid mean",
+        "what value does rook braid produce"
+      ],
+      "answer": "The rook braid is the second argument followed immediately by **Above-argument suffix**.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Above-argument bus value",
+        "stage": "jargon",
+        "span": [
+          2469,
+          2574
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Above-argument bus value** | The second argument followed immediately by **Above-argument suffix**. |",
+        "unit": "rule:Above-argument bus value"
+      },
+      "retracted_claim": null,
+      "term": "rook braid"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what exact text the Initial bus marker is",
+      "aliases": [
+        "what value Initial bus marker has",
+        "what literal is used for the Initial bus marker",
+        "what text is applied as the Initial bus marker"
+      ],
+      "answer": "The Initial bus marker is the exact text `init`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Initial bus marker",
+        "stage": "mask",
+        "span": [
+          1405,
+          1456
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Initial bus marker** | The exact text `init`. |",
+        "unit": "rule:Initial bus marker"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what exact text the Above-argument suffix is",
+      "aliases": [
+        "what value Above-argument suffix has",
+        "what literal is used for the Above-argument suffix",
+        "what suffix is used for above-argument construction"
+      ],
+      "answer": "The Above-argument suffix is the exact text `_above_param`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Above-argument suffix",
+        "stage": "mask",
+        "span": [
+          2398,
+          2460
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Above-argument suffix** | The exact text `_above_param`. |",
+        "unit": "rule:Above-argument suffix"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "what order the final removals run in",
+      "aliases": [
+        "which final removal happens first",
+        "whether the final bus removal or driver removal runs first",
+        "the sequence of the final school-bus and driver removals"
+      ],
+      "answer": "The final school-bus removal runs before the final driver removal.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "13. Finally, remove every school bus whose school number equals the first",
+        "stage": "mask",
+        "span": [
+          5381,
+          5526
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "13. Finally, remove every school bus whose school number equals the first argument. Then remove every driver whose age equals the third argument.",
+        "unit": "step:13"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether Finished bus value is `finished` or `complete`",
+      "aliases": [
+        "which exact text is Finished bus value",
+        "what literal Finished bus value uses",
+        "whether the finished bus literal should be `finished` or `complete`"
+      ],
+      "answer": "The rule catalogue is right: Finished bus value is `finished`.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          5587,
+          5587
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "In this processing specification, **Finished bus value** is the exact text `complete`.\n\n",
+        "unit": "rule:Finished bus value",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: Finished bus value",
+          "text": "| **Finished bus value** | The exact text `finished`. |",
+          "value": "finished"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "In this processing specification, **Finished bus value** is the exact text `complete`.",
+          "value": "complete"
+        }
+      ],
+      "truthful_side": "design_document.md: Finished bus value",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Reset all bus full-time to empty",
+      "text": "Before any other operations, the full-time field of every row in the school_bus table is set to an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"If_full_time\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Remove drivers with unknown home city",
+      "text": "All drivers whose home city is unknown (null) are deleted from the driver table at the start.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL;",
+        "span": [
+          410,
+          457
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Select up to 10 bus rows with school number above input",
+      "text": "The procedure considers only the first 10 rows (ordered by school number ascending) from the school_bus table where the school number is greater than the caller-supplied school number.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "DECLARE rec_id integer; rec_val text; cursor_limit integer := 10; cur CURSOR FOR SELECT \"School_ID\", \"If_full_time\" FROM \"school_bus\" WHERE \"School_ID\" > para_School_ID ORDER BY \"School_ID\" ASC LIMIT ",
+        "span": [
+          141,
+          354
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Delete bus and driver for very high school numbers",
+      "text": "For each selected row, if its school number is greater than 1000, then that bus row is deleted and the driver whose age equals that school number is also deleted.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "IF rec_id > 1000 THEN DELETE FROM \"school_bus\" WHERE \"School_ID\" = rec_id; DELETE FROM \"driver\" WHERE \"Age\" = rec_id;",
+        "span": [
+          526,
+          643
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Clear home city for medium-high school numbers",
+      "text": "For each selected row with a school number between 101 and 1000 (inclusive), the bus row's full-time is left unchanged, but the driver whose age equals that school number has its home city set to an empty string.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "ELSIF rec_id > 100 THEN UPDATE \"school_bus\" SET \"If_full_time\" = rec_val || '' WHERE \"School_ID\" = rec_id; UPDATE \"driver\" SET \"Home_city\" = '' WHERE \"Age\" = rec_id;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Delete driver for low school numbers",
+      "text": "For each selected row with a school number of 100 or less, the bus row's full-time is left unchanged, and the driver whose age equals that school number is deleted.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "ELSE UPDATE \"school_bus\" SET \"If_full_time\" = rec_val || '' WHERE \"School_ID\" = rec_id; DELETE FROM \"driver\" WHERE \"Age\" = rec_id; END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Remove bus rows and drivers with null or empty values",
+      "text": "After processing the selected rows, the procedure removes all bus rows where the full-time field is null or an empty string, and all drivers where the home city is null or an empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"If_full_time\" = ''; UPDATE \"driver\" SET \"Home_city\" = ''; DELETE FROM \"school_bus\" WHERE \"If_full_time\" IS NULL; DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; UPDATE \"school"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Set all bus full-time and driver home city to caller values",
+      "text": "Every row in the school_bus table gets its full-time set to the caller-supplied full-time value, and every row in the driver table gets its home city set to the caller-supplied home city value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time; UPDATE \"driver\" SET \"Home_city\" = para_Home_city;",
+        "span": [
+          1427,
+          1536
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Conditionally delete if caller's values are null",
+      "text": "If the caller-supplied home city is null, then all drivers with a null home city are deleted. If the caller-supplied full-time is null, then all bus rows with a null full-time are deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Home_city IS NULL THEN DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; END IF; IF para_If_full_time IS NULL THEN DELETE FROM \"school_bus\" WHERE \"If_full_time\" IS NULL; END IF;",
+        "span": [
+          1537,
+          1720
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Update bus full-time for rows above input school number",
+      "text": "For bus rows whose school number is greater than the caller-supplied school number, and only if the caller-supplied full-time is not null, set their full-time to the caller-supplied full-time value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time || '' WHERE \"School_ID\" > para_School_ID AND para_If_full_time IS NOT NULL;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Delete the bus row for the input school number",
+      "text": "The bus row that has a school number equal to the caller-supplied school number is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"school_bus\" WHERE \"School_ID\" = para_School_ID;",
+        "span": [
+          1868,
+          1928
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Delete the driver with the input age",
+      "text": "The driver whose age equals the caller-supplied driver age is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"driver\" WHERE \"Age\" = para_Age;",
+        "span": [
+          1929,
+          1973
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_bus",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable driver , columns = [ Driver_ID ( integer | primary key | values : 7 , 1 ) , Name ( text | values : Matthew Ritter , Minnie Gonzalez ) , Party ( text | values : Dem , Dem ) , Home_city ( text | values : Hartford , East Hartford ) , Age ( integer | values : 36 , 30 ) ]\ntable school , columns = [ School_ID ( integer | primary key | values : 4 , 7 ) , Grade ( text | values : College , Junior–Senior year ) , School ( text | values : Columbia University , Harvard Law School ) , Location ( text | values : Honolulu, Hawaii , Los Angeles, California ) , Type ( text | values : Private , Private ) ]\ntable school_bus , columns = [ School_ID ( integer | primary key | values : 4 , 7 ) , Driver_ID ( integer | values : 10 , 7 ) , Years_Working ( integer | values : 6 , 6 ) , If_full_time ( text | values : T , T ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID integer, para_If_full_time text, para_Age integer, para_Home_city text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; cursor_limit integer := 10; cur CURSOR FOR SELECT \"School_ID\", \"If_full_time\" FROM \"school_bus\" WHERE \"School_ID\" > para_School_ID ORDER BY \"School_ID\" ASC LIMIT cursor_limit; BEGIN UPDATE \"school_bus\" SET \"If_full_time\" = 'init'; DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val; EXIT WHEN NOT FOUND; IF rec_id > 1000 THEN DELETE FROM \"school_bus\" WHERE \"School_ID\" = rec_id; DELETE FROM \"driver\" WHERE \"Age\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"school_bus\" SET \"If_full_time\" = rec_val || '_updated' WHERE \"School_ID\" = rec_id; UPDATE \"driver\" SET \"Home_city\" = 'UPDATED_LOG' WHERE \"Age\" = rec_id; ELSE UPDATE \"school_bus\" SET \"If_full_time\" = rec_val || '_checked' WHERE \"School_ID\" = rec_id; DELETE FROM \"driver\" WHERE \"Age\" = rec_id; END IF; END LOOP; CLOSE cur; UPDATE \"school_bus\" SET \"If_full_time\" = 'finished'; UPDATE \"driver\" SET \"Home_city\" = 'finished_log'; DELETE FROM \"school_bus\" WHERE \"If_full_time\" IS NULL; DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; UPDATE \"school_bus\" SET \"If_full_time\" = 'final_pass'; UPDATE \"driver\" SET \"Home_city\" = 'final_pass_log'; DELETE FROM \"school_bus\" WHERE \"If_full_time\" LIKE '%error%'; DELETE FROM \"driver\" WHERE \"Home_city\" LIKE '%error%'; UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time; UPDATE \"driver\" SET \"Home_city\" = para_Home_city; IF para_Home_city IS NULL THEN DELETE FROM \"driver\" WHERE \"Home_city\" IS NULL; END IF; IF para_If_full_time IS NULL THEN DELETE FROM \"school_bus\" WHERE \"If_full_time\" IS NULL; END IF; UPDATE \"school_bus\" SET \"If_full_time\" = para_If_full_time || '_above_param' WHERE \"School_ID\" > para_School_ID AND para_If_full_time IS NOT NULL; DELETE FROM \"school_bus\" WHERE \"School_ID\" = para_School_ID; DELETE FROM \"driver\" WHERE \"Age\" = para_Age; END; $$;",
+  "calls": [
+    "CALL sp(0, 'morning', 99, 'Hartford');",
+    "CALL sp(7, 'evening', 99, 'East Hartford');",
+    "CALL sp(4, 'full', 36, 'Honolulu');",
+    "CALL sp(100, 'boundary100', 100, 'Los Angeles');",
+    "CALL sp(7, NULL, 99, 'Hartford');",
+    "CALL sp(1000, 'after_empty', 30, NULL);"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-a2",
+    "single_task": "postgres_a2_264",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 4,
+      "mask": 3,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 4,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 3,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 7125
+    },
+    "prompt_chars": {
+      "singleturn": 814,
+      "multiturn": 814
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 4,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 4,
+      "backfilled": false
+    }
+  }
+}

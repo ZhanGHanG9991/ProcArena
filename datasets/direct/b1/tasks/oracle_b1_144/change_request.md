@@ -1,0 +1,7 @@
+Summary: In range4, append all institution conferences to protein accession numbers in institution id order, add the distinct-conference count, and add the reset deletion plus range4 floor updates.
+
+Change the existing procedure like this. When the second argument is at least 25 and less than 35, don't append one arbitrary conference value to each protein record's accession number. Append one comma-separated list of institution conference values ordered by ascending institution identifier, with no leading or trailing comma, then append a left parenthesis, the count of distinct conference values across all institution records, and a right parenthesis. The branch marker still needs to end up as 'range4'.
+
+After the existing final count-dependent deletion, if the branch marker is 'reset' (second argument at least 35), also delete the protein record chosen by ordering sequence length descending and common name ascending, taking the first row.
+
+At the very end, if the branch marker is 'range4', adjust building floor counts. Buildings with height in feet greater than the average building height in feet get their floor count increased by the number of protein records with sequence length greater than 1000. Also increase each building's floor count by the count of protein records with sequence length greater than 1000 whose institution is linked to that building through the institution's building identifier, grouped by building identifier and processed in ascending order. That's it.

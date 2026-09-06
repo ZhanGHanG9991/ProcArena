@@ -1,0 +1,199 @@
+{
+  "git_commit": "186a6ba8c38159c630a8270a69e587e6b27e5ba4",
+  "dialect": "postgres",
+  "stage": "multiturn",
+  "built_from": "datasets/direct (via results/singleturn/filtered-<scenario>)",
+  "build": {
+    "model": "builder-model",
+    "effort": "high",
+    "p5_model": "ds-flash",
+    "knowledge_mix": "1:2:2",
+    "knowledge_additive": true,
+    "source_runs": "results/multiturn/mtf-<scenario>"
+  },
+  "scenarios": {
+    "a1": {
+      "tasks": 5,
+      "oracle_entries": 33,
+      "oracle_per_task": 6.6,
+      "by_op": {
+        "jargon": 9,
+        "commonsense": 4,
+        "reasoning": 5,
+        "mask": 10,
+        "contradiction": 3,
+        "env_contradiction": 2
+      },
+      "per_task": {
+        "jargon": 1.8,
+        "commonsense": 0.8,
+        "reasoning": 1.0,
+        "mask": 2.0,
+        "contradiction": 0.6,
+        "env_contradiction": 0.4
+      },
+      "requirement_items": 41
+    },
+    "a2": {
+      "tasks": 5,
+      "oracle_entries": 45,
+      "oracle_per_task": 9.0,
+      "by_op": {
+        "jargon": 19,
+        "commonsense": 4,
+        "reasoning": 2,
+        "mask": 15,
+        "contradiction": 3,
+        "env_contradiction": 2
+      },
+      "per_task": {
+        "jargon": 3.8,
+        "commonsense": 0.8,
+        "reasoning": 0.4,
+        "mask": 3.0,
+        "contradiction": 0.6,
+        "env_contradiction": 0.4
+      },
+      "requirement_items": 50
+    },
+    "a3": {
+      "tasks": 5,
+      "oracle_entries": 35,
+      "oracle_per_task": 7.0,
+      "by_op": {
+        "jargon": 11,
+        "commonsense": 4,
+        "reasoning": 5,
+        "mask": 10,
+        "contradiction": 3,
+        "env_contradiction": 2
+      },
+      "per_task": {
+        "jargon": 2.2,
+        "commonsense": 0.8,
+        "reasoning": 1.0,
+        "mask": 2.0,
+        "contradiction": 0.6,
+        "env_contradiction": 0.4
+      },
+      "requirement_items": 37
+    },
+    "a4": {
+      "tasks": 5,
+      "oracle_entries": 20,
+      "oracle_per_task": 4.0,
+      "by_op": {
+        "jargon": 5,
+        "commonsense": 0,
+        "reasoning": 0,
+        "mask": 10,
+        "contradiction": 3,
+        "env_contradiction": 2
+      },
+      "per_task": {
+        "jargon": 1.0,
+        "commonsense": 0.0,
+        "reasoning": 0.0,
+        "mask": 2.0,
+        "contradiction": 0.6,
+        "env_contradiction": 0.4
+      },
+      "requirement_items": 46
+    },
+    "a5": {
+      "tasks": 5,
+      "oracle_entries": 25,
+      "oracle_per_task": 5.0,
+      "by_op": {
+        "jargon": 6,
+        "commonsense": 5,
+        "reasoning": 2,
+        "mask": 7,
+        "contradiction": 2,
+        "env_contradiction": 3
+      },
+      "per_task": {
+        "jargon": 1.2,
+        "commonsense": 1.0,
+        "reasoning": 0.4,
+        "mask": 1.4,
+        "contradiction": 0.4,
+        "env_contradiction": 0.6
+      },
+      "requirement_items": 39
+    },
+    "b1": {
+      "tasks": 5,
+      "oracle_entries": 35,
+      "oracle_per_task": 7.0,
+      "by_op": {
+        "jargon": 11,
+        "commonsense": 4,
+        "reasoning": 5,
+        "mask": 10,
+        "contradiction": 4,
+        "env_contradiction": 1
+      },
+      "per_task": {
+        "jargon": 2.2,
+        "commonsense": 0.8,
+        "reasoning": 1.0,
+        "mask": 2.0,
+        "contradiction": 0.8,
+        "env_contradiction": 0.2
+      },
+      "requirement_items": 55
+    },
+    "b3": {
+      "tasks": 5,
+      "oracle_entries": 15,
+      "oracle_per_task": 3.0,
+      "by_op": {
+        "jargon": 0,
+        "commonsense": 0,
+        "reasoning": 0,
+        "mask": 10,
+        "contradiction": 0,
+        "env_contradiction": 5
+      },
+      "per_task": {
+        "jargon": 0.0,
+        "commonsense": 0.0,
+        "reasoning": 0.0,
+        "mask": 2.0,
+        "contradiction": 0.0,
+        "env_contradiction": 1.0
+      },
+      "requirement_items": 45
+    },
+    "b4": {
+      "tasks": 5,
+      "oracle_entries": 25,
+      "oracle_per_task": 5.0,
+      "by_op": {
+        "jargon": 5,
+        "commonsense": 5,
+        "reasoning": 5,
+        "mask": 5,
+        "contradiction": 4,
+        "env_contradiction": 1
+      },
+      "per_task": {
+        "jargon": 1.0,
+        "commonsense": 1.0,
+        "reasoning": 1.0,
+        "mask": 1.0,
+        "contradiction": 0.8,
+        "env_contradiction": 0.2
+      },
+      "requirement_items": 50
+    }
+  },
+  "sample": {
+    "note": "A 5-task-per-sub-scenario sample of the delivered corpus, not the corpus. Task ids stay one-to-one with datasets/direct/.",
+    "seed": "procarena-sample5-v1",
+    "per_scenario": 5,
+    "ordering": "sha256(seed:scenario:pool:task_id), the convention in scripts/filter_singleturn.py:_hash",
+    "full_corpus_tasks": 940
+  }
+}

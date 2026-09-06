@@ -1,0 +1,41 @@
+{
+  "layers": [
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 136,
+          "end": 279,
+          "original": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(0, 0, 9999, 'Uruguay');\n```\n\n",
+          "replacement": "",
+          "result_start": 136,
+          "result_end": 136
+        },
+        {
+          "surface": "error.txt",
+          "start": 0,
+          "end": 1313,
+          "original": "line 17:5 PLS-00103: Encountered the symbol \"VAR2\" when expecting one of the following:\n\n   . ( * % & = - + ; < / > at in is mod remainder not rem\n   <an exponent (**)> <> or != or ~= >= <= <> and or like like2\n   like4 likec between || multiset member submultiset\nThe symbol \";\" was substituted for \"VAR2\" to continue.; line 21:18 PLS-00103: Encountered the symbol \"Num_of_Pieces\" when expecting one of the following:\n\n   . ( @ =\nThe symbol \".\" was substituted for \"Num_of_Pieces\" to continue.; line 32:24 PLS-00103: Encountered the symbol \"REC\" when expecting one of the following:\n\n   . into bulk\nThe symbol \"into\" was substituted for \"REC\" to continue.; line 40:9 PLS-00103: Encountered the symbol \";\" when expecting one of the following:\n\n   ( begin case declare else elsif end exit for goto if loop mod\n   null pragma raise return select update while with\n   <an identifier> <a double-quoted delimited-identifier>\n   <a bind variable> << continue close current delete fetch lock\n   insert open rollback savepoint set sql execute commit forall\n   merge standard pipe purge json_object\nThe symbol \"exit\" was substituted for \";\" to continue.; line 50:53 PLS-00112: end-of-line in quoted identifier; line 50:39 PLS-00103: Encountered the symbol \"PERFORMANCE_ID\" when expecting one of the following:\n\n   . ( @ =\n",
+          "replacement": "",
+          "result_start": 0,
+          "result_end": 0
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "observed_behaviour.md",
+          "start": 227,
+          "end": 227,
+          "original": "",
+          "replacement": "After that call the table that does not hold what it should is attendance_log.",
+          "result_start": 227,
+          "result_end": 305
+        }
+      ]
+    }
+  ]
+}

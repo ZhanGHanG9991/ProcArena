@@ -1,0 +1,78 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 482,
+          "end": 876,
+          "original": "There is a running value that starts at 0 and a total-sales total that starts at 0. All 'rounded' means Oracle ROUND to the nearest integer. Missing sales and missing current net worth count as 0 where stated. Use normal SQL null semantics: a missing value in a column does not satisfy equal/less/greater comparisons, and an IF condition that evaluates to unknown takes the otherwise/else path.",
+          "replacement": "There is a running value that starts at 0 and a total-sales total that starts at 0. All 'rounded' means Oracle ROUND. Missing sales and missing current net worth count as 0 where stated. Use normal SQL null semantics.",
+          "result_start": 482,
+          "result_end": 699
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 701,
+          "end": 808,
+          "original": "Proceed in this order because later steps use current stored data and the running value from earlier steps.",
+          "replacement": "Proceed in this order because later steps are subject to afterimage coupling.",
+          "result_start": 701,
+          "result_end": 778
+        },
+        {
+          "surface": "prompt",
+          "start": 3382,
+          "end": 3528,
+          "original": "25. Finally, for every performer whose current net worth is greater than or equal to the running value, increase that performer's birth year by 1.",
+          "replacement": "25. Finally, apply the parity uplift to all performers.",
+          "result_start": 3352,
+          "result_end": 3407
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 780,
+          "end": 841,
+          "original": "1. Set the running value to the first argument + 10, rounded.",
+          "replacement": "1. Set the running value to the first argument after increasing it, rounded.",
+          "result_start": 780,
+          "result_end": 856
+        },
+        {
+          "surface": "prompt",
+          "start": 3227,
+          "end": 3351,
+          "original": "24. For the performer whose ID is the third argument, set net worth to current net worth (0 if missing) + total-sales total.",
+          "replacement": "24. For the affected performer, set net worth to current net worth (0 if missing) + total-sales total.",
+          "result_start": 3242,
+          "result_end": 3344
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 3494,
+          "end": 3494,
+          "original": "",
+          "replacement": "\n\nStep 13: set the running value to running value + 16, rounded.\n\n",
+          "result_start": 3494,
+          "result_end": 3560
+        }
+      ]
+    }
+  ]
+}

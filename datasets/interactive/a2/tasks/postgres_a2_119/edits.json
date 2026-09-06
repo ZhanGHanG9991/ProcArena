@@ -1,0 +1,578 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1997,
+          "end": 2154,
+          "original": "| **Saved stadium-capacity average** | The real-valued average of all stadium capacities at procedure start, with a null result replaced by **Zero value**. |",
+          "replacement": "| **Saved stadium-capacity average** | The real-valued average of all stadium capacities at procedure start, using **Zero value** as the PostgreSQL COALESCE fallback. |",
+          "result_start": 1997,
+          "result_end": 2165
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2166,
+          "end": 2310,
+          "original": "| **Saved singer-age average** | The real-valued average of all singer ages at procedure start, with a null result replaced by **Zero value**. |",
+          "replacement": "| **Saved singer-age average** | The fixed procedure-start singer-age baseline, using the **Zero value** convention whenever the singer-age mean has no aggregate value. |",
+          "result_start": 2166,
+          "result_end": 2336
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1373,
+          "end": 1414,
+          "original": "| **Veteran offset** | The number `15`. |",
+          "replacement": "| **Veteran offset** | The **Greenroom span**. |",
+          "result_start": 1373,
+          "result_end": 1421
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3167,
+          "end": 3218,
+          "original": "| **Standard label** | The exact text `Standard`. |",
+          "replacement": "| **Standard label** | The **Harbor tag**. |",
+          "result_start": 3174,
+          "result_end": 3218
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4302,
+          "end": 4449,
+          "original": "| **Above Average Draw theme match** | The exact text `%Above Average Draw%`, used as the containment pattern for **Above Average Draw marker**. |\n",
+          "replacement": "| **Above Average Draw theme match** | The **Balcony-signal pattern**, used as the containment pattern for **Above Average Draw marker**. |",
+          "result_start": 4298,
+          "result_end": 4437
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6321,
+          "end": 6335,
+          "original": "Veteran offset",
+          "replacement": "Greenroom span",
+          "result_start": 6305,
+          "result_end": 6319
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7114,
+          "end": 7128,
+          "original": "Veteran offset",
+          "replacement": "Greenroom span",
+          "result_start": 7098,
+          "result_end": 7112
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3480,
+          "end": 3494,
+          "original": "Standard label",
+          "replacement": "Harbor tag",
+          "result_start": 3480,
+          "result_end": 3490
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5158,
+          "end": 5172,
+          "original": "Standard label",
+          "replacement": "Harbor tag",
+          "result_start": 5146,
+          "result_end": 5156
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8899,
+          "end": 8929,
+          "original": "Above Average Draw theme match",
+          "replacement": "Balcony-signal pattern",
+          "result_start": 8883,
+          "result_end": 8905
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1219,
+          "end": 1270,
+          "original": "| **Large-capacity cutoff** | The first argument. |",
+          "replacement": "| **Large-capacity cutoff** | A procedure argument. |",
+          "result_start": 1219,
+          "result_end": 1272
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3124,
+          "end": 3173,
+          "original": "| **Premium label** | The exact text `Premium`. |",
+          "replacement": "| **Premium label** | The premium label text. |",
+          "result_start": 3126,
+          "result_end": 3173
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8198,
+          "end": 8559,
+          "original": "7. Append **Veteran Spotlight append text** to each concert's theme when the concert has a **Concert assignment** with an **Assignment's known singer**, that singer's age is at least **Veteran-age cutoff**, that same age is at least **Current assigned-singer age average**, and the theme fails **Veteran Spotlight theme match** for **Veteran Spotlight marker**.",
+          "replacement": "7. Append **Veteran Spotlight append text** to each concert's theme when the concert has a **Concert assignment** with an **Assignment's known singer**, that singer's age is at least **Veteran-age cutoff** and passes the average-age check, and the theme fails **Veteran Spotlight theme match** for **Veteran Spotlight marker**.",
+          "result_start": 8198,
+          "result_end": 8525
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 74,
+          "end": 81,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 74,
+          "result_end": 85
+        },
+        {
+          "surface": "design_document.md",
+          "start": 873,
+          "end": 880,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 877,
+          "result_end": 888
+        },
+        {
+          "surface": "design_document.md",
+          "start": 993,
+          "end": 1000,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1001,
+          "result_end": 1012
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1047,
+          "end": 1054,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1059,
+          "result_end": 1070
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1099,
+          "end": 1106,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1115,
+          "result_end": 1126
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1505,
+          "end": 1512,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 1525,
+          "result_end": 1536
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1572,
+          "end": 1579,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1596,
+          "result_end": 1607
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1605,
+          "end": 1612,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 1633,
+          "result_end": 1644
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1653,
+          "end": 1660,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1685,
+          "result_end": 1696
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1678,
+          "end": 1685,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1714,
+          "result_end": 1725
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1723,
+          "end": 1730,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1763,
+          "result_end": 1774
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1739,
+          "end": 1746,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1783,
+          "result_end": 1794
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1787,
+          "end": 1794,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1835,
+          "result_end": 1846
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1863,
+          "end": 1870,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 1915,
+          "result_end": 1926
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1877,
+          "end": 1884,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 1933,
+          "result_end": 1944
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4813,
+          "end": 4820,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 4873,
+          "result_end": 4884
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4830,
+          "end": 4837,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 4894,
+          "result_end": 4905
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5488,
+          "end": 5495,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 5556,
+          "result_end": 5567
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6052,
+          "end": 6059,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 6124,
+          "result_end": 6135
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6069,
+          "end": 6076,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 6145,
+          "result_end": 6156
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6374,
+          "end": 6381,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 6454,
+          "result_end": 6465
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6409,
+          "end": 6416,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 6493,
+          "result_end": 6504
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6640,
+          "end": 6647,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 6728,
+          "result_end": 6739
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6669,
+          "end": 6676,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 6761,
+          "result_end": 6772
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6686,
+          "end": 6693,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 6782,
+          "result_end": 6793
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6728,
+          "end": 6735,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 6828,
+          "result_end": 6839
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6766,
+          "end": 6773,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 6870,
+          "result_end": 6881
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6790,
+          "end": 6797,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 6898,
+          "result_end": 6909
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7014,
+          "end": 7021,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7126,
+          "result_end": 7137
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7173,
+          "end": 7180,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 7289,
+          "result_end": 7300
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7208,
+          "end": 7215,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7328,
+          "result_end": 7339
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7432,
+          "end": 7439,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7556,
+          "result_end": 7567
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7590,
+          "end": 7597,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7718,
+          "result_end": 7729
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7632,
+          "end": 7639,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7764,
+          "result_end": 7775
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7710,
+          "end": 7717,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7846,
+          "result_end": 7857
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7756,
+          "end": 7763,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 7896,
+          "result_end": 7907
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7880,
+          "end": 7887,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8024,
+          "result_end": 8035
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7905,
+          "end": 7912,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8053,
+          "result_end": 8064
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7932,
+          "end": 7939,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 8084,
+          "result_end": 8095
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8031,
+          "end": 8038,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 8187,
+          "result_end": 8198
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8080,
+          "end": 8087,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8240,
+          "result_end": 8251
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8250,
+          "end": 8257,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8414,
+          "result_end": 8425
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8275,
+          "end": 8282,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8443,
+          "result_end": 8454
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8291,
+          "end": 8298,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 8463,
+          "result_end": 8474
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8589,
+          "end": 8596,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8765,
+          "result_end": 8776
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8614,
+          "end": 8621,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 8794,
+          "result_end": 8805
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8630,
+          "end": 8637,
+          "original": "Concert",
+          "replacement": "performance",
+          "result_start": 8814,
+          "result_end": 8825
+        },
+        {
+          "surface": "design_document.md",
+          "start": 10183,
+          "end": 10190,
+          "original": "concert",
+          "replacement": "performance",
+          "result_start": 10371,
+          "result_end": 10382
+        }
+      ]
+    }
+  ]
+}

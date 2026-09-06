@@ -1,0 +1,103 @@
+{
+  "task_id": "oracle_a4_098",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "singleturn_prompt": "Fill in the attached template.sql using slots.md. The slot dictionary defines every slot; fill only those slots and leave all non-slot code exactly as written — no statements added, removed, or reordered.\n\nThe procedure is sp(arg1 NUMBER, arg2 NUMBER); treat the argument names as placeholders. The first argument identifies the song the procedure's selection is based on, and the second is the sales figure used by the procedure. In business terms, the procedure applies a sales adjustment to songs and then refreshes the chart positions and the affected singers' net worth to match the adjusted sales.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template"
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary"
+    }
+  ],
+  "db_context": {
+    "database": "singer",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable singer , columns = [ Singer_ID ( NUMBER | primary key | values : 1 , 5 ) , Name ( VARCHAR2 | values : Abigail Johnson , Jacqueline Mars ) , Birth_Year ( NUMBER | values : 1948 , 1953 ) , Net_Worth_Millions ( NUMBER | values : 17.0 , 28.8 ) , Citizenship ( VARCHAR2 | values : United States , United States ) ]\ntable song , columns = [ Song_ID ( NUMBER | primary key | values : 8 , 1 ) , Title ( VARCHAR2 | values : Call on Me , Call on Me ) , Singer_ID ( NUMBER | values : 1 , 6 ) , Sales ( NUMBER | values : 292000 , 1094000 ) , Highest_Position ( NUMBER | values : 1 , 1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Song_ID NUMBER, para_Sales NUMBER) IS\nCURSOR ref_cursor IS SELECT * FROM \"song\" WHERE \"Song_ID\" > para_Song_ID FOR UPDATE;\nrec \"song\"%ROWTYPE;\nv_processed_count NUMBER := 0;\nBEGIN\n  SAVEPOINT sp_savepoint;\n  IF para_Sales < 0 THEN\n    RAISE_APPLICATION_ERROR(-20001, 'para_Sales must not be negative');\n  END IF;\n  OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;\n    v_processed_count := v_processed_count + 1;\n    IF rec.\"Sales\" > para_Sales THEN\n      UPDATE \"song\" SET \"Sales\" = para_Sales WHERE CURRENT OF ref_cursor;\n    END IF;\n  END LOOP;\n  CLOSE ref_cursor;\n  IF v_processed_count = 0 THEN\n    RAISE_APPLICATION_ERROR(-20002, 'No song rows processed for the given parameters');\n  END IF;\n  UPDATE \"song\" s SET \"Highest_Position\" = (SELECT COUNT(*) FROM \"song\" s2 WHERE s2.\"Song_ID\" > para_Song_ID AND s2.\"Song_ID\" <= s.\"Song_ID\") WHERE s.\"Song_ID\" > para_Song_ID;\n  UPDATE \"singer\" s SET \"Net_Worth_Millions\" = GREATEST(NVL(\"Net_Worth_Millions\", 0), NVL((SELECT SUM(sng.\"Sales\") / 1000000 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\"), 0)) WHERE EXISTS (SELECT 1 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\" AND sng.\"Song_ID\" > para_Song_ID);\nEXCEPTION\n  WHEN OTHERS THEN\n    ROLLBACK TO sp_savepoint;\n    RAISE;\nEND;",
+  "calls": [
+    "BEGIN sp(0, NULL); END;",
+    "BEGIN sp(1, 100000); END;",
+    "BEGIN sp(0, 200000); END;",
+    "BEGIN sp(1, 100000); END;",
+    "BEGIN sp(0, 0); END;"
+  ],
+  "single_turn": {
+    "recipe": "a4",
+    "base_run": "o1-base-a4",
+    "base_task": "oracle_a4_098",
+    "identity": {
+      "check": "substitute",
+      "passed": true,
+      "slots": 12,
+      "slot_share": 0.454
+    },
+    "hidden": {
+      "bindings": {
+        "{SLOT_1}": "para_Sales < 0",
+        "{SLOT_2}": "v_processed_count + 1",
+        "{SLOT_3}": "rec.\"Sales\" > para_Sales",
+        "{SLOT_4}": "\"Sales\"",
+        "{SLOT_5}": "para_Sales",
+        "{SLOT_6}": "v_processed_count = 0",
+        "{SLOT_7}": "\"Highest_Position\"",
+        "{SLOT_8}": "(SELECT COUNT(*) FROM \"song\" s2 WHERE s2.\"Song_ID\" > para_Song_ID AND s2.\"Song_ID\" <= s.\"Song_ID\")",
+        "{SLOT_9}": "s.\"Song_ID\" > para_Song_ID",
+        "{SLOT_10}": "\"Net_Worth_Millions\"",
+        "{SLOT_11}": "GREATEST(NVL(\"Net_Worth_Millions\", 0), NVL((SELECT SUM(sng.\"Sales\") / 1000000 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\"), 0))",
+        "{SLOT_12}": "EXISTS (SELECT 1 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\" AND sng.\"Song_ID\" > para_Song_ID)"
+      },
+      "slot_kinds": {
+        "{SLOT_1}": "condition",
+        "{SLOT_2}": "assignment",
+        "{SLOT_3}": "condition",
+        "{SLOT_4}": "target",
+        "{SLOT_5}": "value",
+        "{SLOT_6}": "condition",
+        "{SLOT_7}": "target",
+        "{SLOT_8}": "value",
+        "{SLOT_9}": "predicate",
+        "{SLOT_10}": "target",
+        "{SLOT_11}": "value",
+        "{SLOT_12}": "predicate"
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 3505,
+      "singleturn": 659
+    },
+    "material_chars": {
+      "template.sql": 920,
+      "slots.md": 3146
+    },
+    "leakage": {
+      "gated": 6,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "slots.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "slots.md",
+    "level": 2,
+    "passes": 2
+  }
+}

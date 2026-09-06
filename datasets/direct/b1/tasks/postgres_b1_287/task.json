@@ -1,0 +1,79 @@
+{
+ "task_id": "postgres_b1_287",
+ "scenario": "b1",
+ "dialect": "postgres",
+ "singleturn_prompt": "Update current_procedure.sql for the behavior described in change_request.md. Keep the interface exactly `sp(arg1 integer, arg2 text, arg3 real, arg4 text)`: arg1 is the student-count cutoff, arg2 is the final school name text, arg3 is the invested-percentage value for the final cleanup, and arg4 is the final investment log text. Return the complete stored procedure definition and nothing else.",
+ "materials": [
+  {
+   "file": "current_procedure.sql",
+   "kind": "current procedure"
+  },
+  {
+   "file": "change_request.md",
+   "kind": "change request"
+  }
+ ],
+ "db_context": {
+  "database": "school_finance",
+  "dialect": "postgres",
+  "schema_text": "database schema :\ntable School , columns = [ School_id ( text | primary key | values : 3 , 2 ) , School_name ( text | values : Glenn , Bremen ) , Location ( text | values : Elkhart , Lakeville ) , Mascot ( text | values : Jimmies , Cavaliers ) , Enrollment ( integer | values : 379 , 316 ) , IHSAA_Class ( text | values : AAA , A ) , IHSAA_Football_Class ( text | values : AA , AAA ) , County ( text | values : 50 Marshall , 20 Elkhart ) ]\ntable budget , columns = [ School_id ( integer | primary key | values : 2 , 2 ) , Year ( integer | values : 2001 , 2005 ) , Budgeted ( integer | values : 74849 , 3666 ) , total_budget_percent_budgeted ( real | values : 1.3 , 2.0 ) , Invested ( integer | values : 146102 , 8335 ) , total_budget_percent_invested ( real | values : 2.7 , 2.0 ) , Budget_invested_percent ( text | values : 228.8 , 122.5 ) ]\ntable endowment , columns = [ endowment_id ( integer | primary key | values : 7 , 11 ) , School_id ( integer | values : 1 , 4 ) , donator_name ( text | values : San Cristóbal , La Vega ) , amount ( real | values : 8.85 , 9.55 ) ]\nforeign keys : None",
+  "preamble": []
+ },
+ "grading": {
+  "submission": "procedure",
+  "checks": [
+   "ex"
+  ]
+ },
+ "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Enrollment integer, para_School_name text, para_total_budget_percent_invested real, para_Budget_invested_percent text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; rec_school_id text; first_row boolean := TRUE; enrollment_sum real := 0; processed_count integer := 0; max_processed_enrollment integer := NULL; cur CURSOR FOR SELECT \"Enrollment\", \"School_name\", \"School_id\" FROM \"School\" WHERE \"Enrollment\" > para_Enrollment ORDER BY \"Enrollment\" ASC, \"School_id\" ASC LIMIT 10; BEGIN UPDATE \"School\" SET \"School_name\" = 'init'; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val, rec_school_id; EXIT WHEN NOT FOUND; enrollment_sum := enrollment_sum + rec_id::real; processed_count := processed_count + 1; IF max_processed_enrollment IS NULL OR rec_id > max_processed_enrollment THEN max_processed_enrollment := rec_id; END IF; UPDATE \"budget\" SET \"Budgeted\" = COALESCE(\"Budgeted\", 0) + rec_id WHERE \"School_id\"::text = rec_school_id AND \"Year\" > 2000; IF first_row THEN UPDATE \"endowment\" SET \"amount\" = \"amount\" + rec_id::real WHERE \"School_id\"::text = rec_school_id; first_row := FALSE; END IF; IF rec_id > 1000 THEN DELETE FROM \"School\" WHERE \"Enrollment\" = rec_id; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"School\" SET \"School_name\" = rec_val || '_updated' WHERE \"Enrollment\" = rec_id; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'UPDATED_LOG' WHERE \"total_budget_percent_invested\" = rec_id; ELSE UPDATE \"School\" SET \"School_name\" = rec_val || '_checked' WHERE \"Enrollment\" = rec_id; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = rec_id; END IF; END LOOP; CLOSE cur; IF max_processed_enrollment IS NOT NULL THEN UPDATE \"budget\" b SET \"total_budget_percent_budgeted\" = COALESCE(b.\"total_budget_percent_budgeted\", 0.0::real) + (max_processed_enrollment::real / 1000.0::real) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" = max_processed_enrollment); END IF; IF processed_count >= 2 THEN UPDATE \"budget\" b SET \"Invested\" = COALESCE(\"Invested\", 0) + processed_count WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); ELSE UPDATE \"budget\" b SET \"Budgeted\" = GREATEST(COALESCE(\"Budgeted\", 0) - processed_count, 0) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); END IF; UPDATE \"endowment\" e SET \"amount\" = \"amount\" + (enrollment_sum * 0.01) WHERE EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = e.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); IF processed_count > 0 THEN UPDATE \"budget\" b SET \"Budgeted\" = COALESCE(b.\"Budgeted\", 0) + floor((enrollment_sum / processed_count::real)::double precision)::integer WHERE b.\"total_budget_percent_budgeted\" < (enrollment_sum / processed_count::real) AND EXISTS (SELECT 1 FROM \"School\" s WHERE s.\"School_id\" = b.\"School_id\"::text AND s.\"Enrollment\" > para_Enrollment); END IF; UPDATE \"School\" SET \"School_name\" = 'finished'; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'finished_log'; DELETE FROM \"School\" WHERE \"School_name\" IS NULL; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL; UPDATE \"School\" SET \"School_name\" = 'final_pass'; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'final_pass_log'; DELETE FROM \"School\" WHERE \"School_name\" LIKE '%error%'; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" LIKE '%error%'; UPDATE \"School\" SET \"School_name\" = para_School_name; UPDATE \"budget\" SET \"Budget_invested_percent\" = para_Budget_invested_percent; DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = para_total_budget_percent_invested; END; $$;",
+ "calls": [
+  "CALL sp(100, 'Glenn', 999.9::real, '228.8');",
+  "CALL sp(316, 'Bremen', 999.9::real, '122.5');",
+  "CALL sp(379, 'Glenn', 999.9::real, 'final_check');",
+  "CALL sp(316, 'Bremen', 2.0::real, 'delete_two_point_zero');",
+  "CALL sp(379, 'Glenn', 2.7::real, 'delete_two_point_seven');"
+ ],
+ "single_turn": {
+  "recipe": "b1",
+  "base_run": "x2-base-b1",
+  "base_task": "postgres_b1_287",
+  "identity": {
+   "check": "anchor_runs",
+   "passed": true,
+   "anchor": "plsql",
+   "steps": 6
+  },
+  "hidden": {
+   "anchor": "CREATE OR REPLACE PROCEDURE sp(para_Enrollment integer, para_School_name text, para_total_budget_percent_invested real, para_Budget_invested_percent text) LANGUAGE plpgsql AS $$ DECLARE rec_id integer; rec_val text; cur CURSOR FOR SELECT \"Enrollment\", \"School_name\" FROM \"School\" WHERE \"Enrollment\" > para_Enrollment LIMIT 10; BEGIN UPDATE \"School\" SET \"School_name\" = 'init'; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL; OPEN cur; LOOP FETCH cur INTO rec_id, rec_val; EXIT WHEN NOT FOUND; IF rec_id > 1000 THEN DELETE FROM \"School\" WHERE \"Enrollment\" = rec_id; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = rec_id; ELSIF rec_id > 100 THEN UPDATE \"School\" SET \"School_name\" = rec_val || '_updated' WHERE \"Enrollment\" = rec_id; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'UPDATED_LOG' WHERE \"total_budget_percent_invested\" = rec_id; ELSE UPDATE \"School\" SET \"School_name\" = rec_val || '_checked' WHERE \"Enrollment\" = rec_id; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = rec_id; END IF; END LOOP; CLOSE cur; UPDATE \"School\" SET \"School_name\" = 'finished'; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'finished_log'; DELETE FROM \"School\" WHERE \"School_name\" IS NULL; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" IS NULL; UPDATE \"School\" SET \"School_name\" = 'final_pass'; UPDATE \"budget\" SET \"Budget_invested_percent\" = 'final_pass_log'; DELETE FROM \"School\" WHERE \"School_name\" LIKE '%error%'; DELETE FROM \"budget\" WHERE \"Budget_invested_percent\" LIKE '%error%'; UPDATE \"School\" SET \"School_name\" = para_School_name; UPDATE \"budget\" SET \"Budget_invested_percent\" = para_Budget_invested_percent; DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; DELETE FROM \"budget\" WHERE \"total_budget_percent_invested\" = para_total_budget_percent_invested; END; $$;",
+   "steps": [
+    "1. The cursor's limited set is processed in a total deterministic order by Enrollment ascending and then School_id ascending; for the first fetched row in that ordered cursor, before applying the existing Enrollment-based conditional actions, add that fetched Enrollment value to the amount of every endowment row whose School_id matches the fetched School_id, comparing endowment.School_id cast to text to the fetched School.School_id.",
+    "2. While processing the cursor, accumulate the sum of every fetched Enrollment value. Immediately after the cursor is closed, increase endowment.amount by 1% of that accumulated Enrollment sum for each endowment row whose School_id matches a School row that still has Enrollment greater than para_Enrollment.",
+    "3. For each row fetched by the cursor, before the existing rec_id threshold conditional runs, increase \"budget\".\"Budgeted\" by the fetched Enrollment for every budget row whose \"School_id\" matches the fetched School row's \"School_id\" when the budget School_id is cast to text, and whose \"Year\" is greater than 2000; if \"Budgeted\" is NULL, treat it as 0 for this increment.",
+    "4. During cursor processing, count the number of fetched rows. Immediately after closing the cursor and before the existing enrollment_sum-based endowment adjustment, adjust only budget rows whose School_id matches a currently remaining School row with Enrollment greater than para_Enrollment: if at least two cursor rows were processed, add the count to Invested; otherwise subtract the count from Budgeted, flooring the result at zero.",
+    "5. While scanning the cursor, track the largest Enrollment value fetched; after the cursor is closed, if at least one row was fetched, increase total_budget_percent_budgeted by that largest Enrollment divided by 1000.0 for every budget row whose School_id matches a still-present School row with that largest Enrollment.",
+    "6. After the existing post-loop endowment adjustment and before the final status-reset updates, if the cursor processed at least one school, increase Budgeted by floor(enrollment_sum / processed_count) for every budget row whose linked School row still exists with School.School_id equal to budget.School_id cast to text, whose linked School.Enrollment is greater than para_Enrollment, and whose total_budget_percent_budgeted is less than that average processed enrollment."
+   ]
+  },
+  "models": {
+   "t1": "builder-model/high",
+   "t3": "builder-model/high",
+   "prompt_variant": "T4"
+  },
+  "prompt_chars": {
+   "wellrounded": 9765,
+   "singleturn": 611
+  },
+  "material_chars": {
+   "current_procedure.sql": 1821,
+   "change_request.md": 3212
+  },
+  "leakage": {
+   "gated": 9,
+   "enforced": true,
+   "prompt": [],
+   "materials": {
+    "change_request.md": []
+   }
+  }
+ }
+}

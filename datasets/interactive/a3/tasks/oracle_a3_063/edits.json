@@ -1,0 +1,168 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 957,
+          "end": 1070,
+          "original": "9. Remove all events whose year equals the fourth argument. If the fourth argument is NULL, this removes nothing.",
+          "replacement": "9. Remove all events whose year equals the fourth argument, using standard SQL NULL comparison semantics.",
+          "result_start": 957,
+          "result_end": 1062
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 160,
+          "end": 510,
+          "original": "It returns no value and has no output parameters. Use the arguments positionally. The first argument is a swimmer identifier, the second is a time value, the third is a stadium identifier, and the fourth is a year value. All string comparisons are case-sensitive and exact. Any deletion that matches no rows just does nothing and execution continues.",
+          "replacement": "It returns no value and has no output parameters. Use the arguments positionally. The first argument is a swimmer identifier, the second is a time value, the third is a stadium identifier, and the fourth is a year value. All string comparisons and deletion behavior follow the Harlow norm.",
+          "result_start": 160,
+          "result_end": 449
+        },
+        {
+          "surface": "prompt",
+          "start": 2777,
+          "end": 2908,
+          "original": "Do not add exception handlers and do not issue COMMIT or ROLLBACK; leave Oracle's default error and transaction behaviour in place.",
+          "replacement": "Leave the procedure in Mendoza mode.",
+          "result_start": 2716,
+          "result_end": 2752
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 559,
+          "end": 613,
+          "original": "1. Remove all events whose year is exactly 'old_logs'.",
+          "replacement": "1. Remove all events whose year is exactly the designated value.",
+          "result_start": 559,
+          "result_end": 623
+        },
+        {
+          "surface": "prompt",
+          "start": 2475,
+          "end": 2538,
+          "original": "24. Remove any result entry whose result value is exactly 'NC'.",
+          "replacement": "24. Remove any result entry whose result value is exactly the designated value.",
+          "result_start": 2485,
+          "result_end": 2564
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 266,
+          "end": 273,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 266,
+          "result_end": 273
+        },
+        {
+          "surface": "prompt",
+          "start": 1036,
+          "end": 1043,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1036,
+          "result_end": 1043
+        },
+        {
+          "surface": "prompt",
+          "start": 1067,
+          "end": 1074,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1067,
+          "result_end": 1074
+        },
+        {
+          "surface": "prompt",
+          "start": 1361,
+          "end": 1368,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1361,
+          "result_end": 1368
+        },
+        {
+          "surface": "prompt",
+          "start": 1464,
+          "end": 1471,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1464,
+          "result_end": 1471
+        },
+        {
+          "surface": "prompt",
+          "start": 1577,
+          "end": 1584,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1577,
+          "result_end": 1584
+        },
+        {
+          "surface": "prompt",
+          "start": 1827,
+          "end": 1834,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1827,
+          "result_end": 1834
+        },
+        {
+          "surface": "prompt",
+          "start": 1945,
+          "end": 1952,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 1945,
+          "result_end": 1952
+        },
+        {
+          "surface": "prompt",
+          "start": 2193,
+          "end": 2200,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 2193,
+          "result_end": 2200
+        },
+        {
+          "surface": "prompt",
+          "start": 2409,
+          "end": 2416,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 2409,
+          "result_end": 2416
+        },
+        {
+          "surface": "prompt",
+          "start": 2476,
+          "end": 2483,
+          "original": "swimmer",
+          "replacement": "athlete",
+          "result_start": 2476,
+          "result_end": 2483
+        }
+      ]
+    }
+  ]
+}

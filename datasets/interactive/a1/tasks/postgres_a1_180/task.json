@@ -1,0 +1,414 @@
+{
+  "task_id": "postgres_a1_180",
+  "scenario": "a1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write a PostgreSQL PL/pgSQL stored procedure named sp with exactly this interface, replacing any existing one with the same signature: sp(arg1 real, arg2 real, arg3 text, arg4 integer, arg5 real, arg6 text). It has no output parameters and returns no result set.\n\nUse the arguments by position like this: the first is the new January temperature value, the second is the April temperature value to look for, the fourth is the game id / numeric cutoff, the fifth is the new gross domestic product value for municipalities, and the sixth is the romanized-name / host-place text.\n\nAfter it runs, every weather-by-month row whose April reading equals the second argument must have its January reading set to the first argument. Count exactly how many weather rows matched that April equality; if none fixture, the count is 0.\n\nDelete every sports game record selected by the bramble screen.\n\nFor municipality records, set the gross domestic product value to the fifth argument wherever the romanized Chinese name equals a no-separator repetition of the sixth argument, using the same PostgreSQL concat null handling. Also set that same gross domestic product value wherever the regional population count is strictly below the fourth argument. A row that qualifies both ways still ends with the fifth argument.\n\nFor event-host records, host place is selected by a precedence invariant: event year equality to the weather-fixture count selects the third argument and has priority over game id equality to the fourth argument, which otherwise selects the sixth argument.\n\nUse PostgreSQL three-valued comparison semantics to determine whether equality and less-than checks fixture. Assigning a null argument writes null. Don’t touch any other data. Don’t add special exception handling, retries, commits, or rollbacks; let errors propagate normally.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "Under PostgreSQL three-valued comparison semantics, do equality and less-than checks that are unknown match?",
+      "aliases": [
+        "PostgreSQL three-valued comparison semantics",
+        "Do NULL-affected PostgreSQL equality or less-than checks count as matches?",
+        "How do PostgreSQL equality and less-than comparisons with unknown results behave for matching?",
+        "What happens to unknown PostgreSQL comparison results when deciding whether a row matches?"
+      ],
+      "answer": "Equality and less-than checks that are unknown, including because of nulls, do not match.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use normal PostgreSQL comparison behavior: equality and less-than chec",
+        "stage": "commonsense",
+        "span": [
+          1960,
+          2260
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use normal PostgreSQL comparison behavior: equality and less-than checks that are unknown, including because of nulls, do not match. Assigning a null argument writes null. Don’t touch any other data. Don’t add special exception handling, retries, commits, or rollbacks; let errors propagate normally.",
+        "unit": "requirement:6",
+        "concept": "PostgreSQL three-valued comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "When an event-host record matches the game id condition, the event year condition, or both, what host place must it end with?",
+      "aliases": [
+        "How do the two event-host host-place rules resolve their overlap?",
+        "Which event-host host-place value has precedence when both conditions match?"
+      ],
+      "answer": "Set the host place to the sixth argument for every event-host row whose game id equals the fourth argument. Set the host place to the third argument for every event-host row whose event year equals the weather-match count. If a row satisfies both conditions, the event-year-based assignment takes precedence, so its final host place is the third argument; rows satisfying neither condition are not changed by this passage.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For event-host records, rows whose game id equals the fourth argument ",
+        "stage": "reasoning",
+        "span": [
+          1604,
+          1958
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For event-host records, rows whose game id equals the fourth argument must get their host place set to the sixth argument, but rows whose event year equals the weather-match count must get their host place set to the third argument. If a row qualifies for both host changes, the event-year-based value wins, so its final host place is the third argument.",
+        "unit": "requirement:5",
+        "invariant": "For event-host records, host place is selected by a precedence invariant: event year equality to the weather-match count has priority over game id equality to the fourth argument."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the bramble screen",
+      "aliases": [
+        "bramble screen",
+        "what does the bramble screen match",
+        "which sports game records does the bramble screen select",
+        "how is the bramble screen applied"
+      ],
+      "answer": "The bramble screen selects every sports game record where the scoreline equals the third argument, or the game id is strictly below the fourth argument, or the result text equals the third argument repeated twice with no separator. The repeated text uses PostgreSQL concat-style null handling, so a null part is treated as empty text.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Delete every sports game record where the scoreline equals the third a",
+        "stage": "jargon",
+        "span": [
+          861,
+          1179
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Delete every sports game record where the scoreline equals the third argument, or the game id is strictly below the fourth argument, or the result text equals the third argument repeated twice with no separator. The repeated text must use PostgreSQL concat-style null handling, so a null part is treated as empty text.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null,
+      "term": "bramble screen"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what the third argument is used for",
+      "aliases": [
+        "what role the third argument has",
+        "what arg3 represents",
+        "what the third positional argument means"
+      ],
+      "answer": "The third argument is the scoreline text.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use the arguments by position like this: the first is the new January ",
+        "stage": "mask",
+        "span": [
+          271,
+          616
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use the arguments by position like this: the first is the new January temperature value, the second is the April temperature value to look for, the third is the scoreline text, the fourth is the game id / numeric cutoff, the fifth is the new gross domestic product value for municipalities, and the sixth is the romanized-name / host-place text.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "how many times the sixth argument is repeated",
+      "aliases": [
+        "what repetition count to use for the sixth argument",
+        "how many copies of the sixth argument are concatenated",
+        "how many no-separator repetitions of the sixth argument are used"
+      ],
+      "answer": "The sixth argument is repeated twice.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For municipality records, set the gross domestic product value to the ",
+        "stage": "mask",
+        "span": [
+          926,
+          1347
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For municipality records, set the gross domestic product value to the fifth argument wherever the romanized Chinese name equals the sixth argument repeated twice with no separator, using the same PostgreSQL concat null handling. Also set that same gross domestic product value wherever the regional population count is strictly below the fourth argument. A row that qualifies both ways still ends with the fifth argument.",
+        "unit": "requirement:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "which table is `fixture` supposed to refer to",
+      "aliases": [
+        "fixture",
+        "what object does `fixture` mean here",
+        "where is the `fixture` table in the schema",
+        "is `fixture` an old name for another table"
+      ],
+      "answer": "No such object exists in the schema; `fixture` is meant to refer to the `match` table.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          804,
+          809
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "match",
+        "unit": "ref:match",
+        "fake": "fixture",
+        "occurrences": 3
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named fixture; the real object is match",
+          "value": "match"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to fixture",
+          "value": "fixture"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Update January temperature for matching April",
+      "text": "For every row in the weather table where the April column equals the second parameter, set the January column to the first parameter.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"Apr\" = para_Apr THEN\n            UPDATE \"temperature\" SET \"Jan\" = para_Jan WHERE CURRENT OF ref_cursor;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Count weather rows with matching April",
+      "text": "Count the number of weather rows that matched the April equality. If none, the count is zero. This count is used later for the event-host update.",
+      "covers": [],
+      "anchor": {
+        "statement": "apr_match_count := apr_match_count + 1;\n    UPDATE \"hosting_city\" SET \"Host_City\" = para_Score WHERE \"Year\" = apr_match_count;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Delete sports games by three conditions",
+      "text": "Delete all records from the match table where the score equals the third parameter, or the game id is strictly less than the fourth parameter, or the result equals the third parameter repeated twice with no separator (using the repeated text rule).",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"match\" WHERE \"Score\" = para_Score OR \"Match_ID\" < para_Match_ID OR \"Result\" = CONCAT(para_Score, para_Score);",
+        "span": [
+          583,
+          705
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Repeated text uses CONCAT null handling",
+      "text": "When forming a repeated text (the third parameter repeated twice for the result check, or the sixth parameter repeated twice for the city name check), use PostgreSQL's CONCAT function: if a parameter is null, treat it as an empty string.",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "DELETE FROM \"match\" WHERE \"Score\" = para_Score OR \"Match_ID\" < para_Match_ID OR \"Result\" = CONCAT(para_Score, para_Score);\nUPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Hanyu_Pinyin\" = CONCAT(para_Hanyu_P",
+        "span": [
+          498,
+          724
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Update city GDP by romantext match",
+      "text": "Set the GDP column of the city table to the fifth parameter wherever the romantized Chinese name (Hanyu_Pinyin) equals the sixth parameter repeated twice (using the same repeated text rule).",
+      "covers": [
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Hanyu_Pinyin\" = CONCAT(para_Hanyu_Pinyin, para_Hanyu_Pinyin);",
+        "span": [
+          710,
+          813
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Update city GDP by population threshold",
+      "text": "Also set the GDP column of the city table to the fifth parameter wherever the regional population count is strictly less than the fourth parameter.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Regional_Population\" < para_Match_ID;",
+        "span": [
+          818,
+          897
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "City double-qualification does not change result",
+      "text": "If a city row qualifies for both the romantext and population conditions, the final GDP is still the fifth parameter (there is no conflict).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Hanyu_Pinyin\" = CONCAT(para_Hanyu_Pinyin, para_Hanyu_Pinyin);\nUPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Regional_Population\" < para_Match_ID;",
+        "span": [
+          621,
+          804
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update host city by match ID",
+      "text": "For event-host records, set the host place to the sixth parameter wherever the game id equals the fourth parameter.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"hosting_city\" SET \"Host_City\" = para_Hanyu_Pinyin WHERE \"Match_ID\" = para_Match_ID;",
+        "span": [
+          902,
+          993
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Update host city by year matching weather count",
+      "text": "Also set the host place to the third parameter wherever the event year equals the count of weather rows that matched the April equality (from step 2).",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"hosting_city\" SET \"Host_City\" = para_Score WHERE \"Year\" = apr_match_count;",
+        "span": [
+          998,
+          1080
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Host city conflict: year-based update wins",
+      "text": "If a row qualifies for both host updates (match ID condition and year condition), the later update (year-based) overrides, so the final host place is the third parameter.",
+      "covers": [
+        "R1",
+        "E1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"hosting_city\" SET \"Host_City\" = para_Hanyu_Pinyin WHERE \"Match_ID\" = para_Match_ID;\nUPDATE \"hosting_city\" SET \"Host_City\" = para_Score WHERE \"Year\" = apr_match_count;",
+        "span": [
+          805,
+          979
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "city_record",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable city , columns = [ City_ID ( integer | primary key | values : 12 , 3 ) , City ( text | values : Hangzhou ( Zhejiang ) , Jiaxing ( Zhejiang ) ) , Hanzi ( text | values : 金华/ 金華 , 苏州/ 蘇州 ) , Hanyu_Pinyin ( text | values : Sūzhōu , Jiāxīng ) , Regional_Population ( integer | values : 23019148 , 4614100 ) , GDP ( real | values : 688.02 , 244.77 ) ]\ntable hosting_city , columns = [ Year ( integer | primary key | values : 2010 , 2013 ) , Match_ID ( integer | values : 864 , 1296 ) , Host_City ( text | values : 2 , 6 ) ]\ntable match , columns = [ Match_ID ( integer | primary key | values : 4 , 1 ) , integer ( text | values : 18 February 1992 , 23 July 1992 ) , Venue ( text | values : Estadio Cuscatlán , San Salvador , El Salvador , Estadio Cuscatlán , San Salvador , El Salvador ) , Score ( text | values : 3-0 , 1-0 ) , Result ( text | values : 2-0 , 5-1 ) , Competition ( text | values : Friendly match , 1994 FIFA World Cup qualification ) ]\ntable temperature , columns = [ City_ID ( integer | primary key | values : 4 , 10 ) , Jan ( real | values : 18.9 , 17.2 ) , Feb ( real | values : 26.1 , 18.3 ) , Mar ( real | values : 18.3 , 27.8 ) , Apr ( real | values : 26.1 , 28.3 ) , Jun ( real | values : 27.8 , 20.6 ) , Jul ( real | values : 31.1 , 28.9 ) , Aug ( real | values : 31.7 , 31.1 ) , Sep ( real | values : 23.3 , 23.3 ) , Oct ( real | values : 22.8 , 22.8 ) , Nov ( real | values : 20.0 , 20.0 ) , Dec ( real | values : 26.7 , 18.3 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Jan real, para_Apr real, para_Score text, para_Match_ID integer, para_GDP real, para_Hanyu_Pinyin text) LANGUAGE plpgsql AS $$\nDECLARE\n    ref_cursor CURSOR FOR SELECT * FROM \"temperature\";\n    rec RECORD;\n    apr_match_count integer := 0;\nBEGIN\n    OPEN ref_cursor;\n    LOOP\n        FETCH ref_cursor INTO rec;\n        EXIT WHEN NOT FOUND;\n        IF rec.\"Apr\" = para_Apr THEN\n            apr_match_count := apr_match_count + 1;\n            UPDATE \"temperature\" SET \"Jan\" = para_Jan WHERE CURRENT OF ref_cursor;\n        END IF;\n    END LOOP;\n\n    DELETE FROM \"match\" WHERE \"Score\" = para_Score OR \"Match_ID\" < para_Match_ID OR \"Result\" = CONCAT(para_Score, para_Score);\n    UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Hanyu_Pinyin\" = CONCAT(para_Hanyu_Pinyin, para_Hanyu_Pinyin);\n    UPDATE \"city\" SET \"GDP\" = para_GDP WHERE \"Regional_Population\" < para_Match_ID;\n    UPDATE \"hosting_city\" SET \"Host_City\" = para_Hanyu_Pinyin WHERE \"Match_ID\" = para_Match_ID;\n    UPDATE \"hosting_city\" SET \"Host_City\" = para_Score WHERE \"Year\" = apr_match_count;\n    CLOSE ref_cursor;\nEND;\n$$;",
+  "calls": [
+    "CALL sp(0.0, 26.1, 'no-score', 2, 999.99, 'Alpha');",
+    "CALL sp(19.5, 99.9, '3-0', 864, 888.88, 'Ningbo');",
+    "CALL sp(15.5, 28.3, '1-0', 5000000, 777.77, 'Wenzhou');",
+    "CALL sp(-5.0, 26.1, 'x', 1296, 666.66, 'Hangzhou');",
+    "CALL sp(17.2, 28.3, 'x', 30000000, 555.55, 'Suzhou');"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-a1",
+    "single_task": "postgres_a1_180",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 2317,
+      "multiturn": 1905
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 10,
+      "excluded": 5,
+      "wanted": 10,
+      "dropped": 0,
+      "disabled": 5,
+      "backfilled": false
+    }
+  }
+}

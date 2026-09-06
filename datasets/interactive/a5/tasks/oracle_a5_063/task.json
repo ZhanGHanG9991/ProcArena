@@ -1,0 +1,362 @@
+{
+  "task_id": "oracle_a5_063",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "multiturn_prompt": "Write one Oracle PL/SQL stored procedure named sp with exactly this signature: sp(arg1 VARCHAR2, arg2 VARCHAR2, arg3 VARCHAR2). The first argument is the league; the second is the class value to apply; the third is the colors value to apply. Use the attached set of existing procedures where needed; don't reimplement or modify them.\n\nAt the start, take the number of relevant school detail records before any changes. If it's 0, do nothing and finish. Otherwise:\n- those school detail records get the class argument and the colors argument;\n- every school with at least one such school detail record gets a Hargrove pass;\n- every performance record for such a school gets its class field set to the class argument, under the usual SQL UPDATE target-column rule;\n- if that number is greater than 1, those school detail records also get division set to Division 3; if it's exactly 1, leave division alone.\nThen take the number of athlete records whose school is among those school detail records. If there are any, those athlete records get the class argument as their position and the colors argument as their team; if there are none, change no athlete records.\n\nChange nothing else. Let database errors propagate; no explicit exception handling, no commit or rollback. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "When updating the performance records, which class field does `SET class = ...` refer to if the school detail records also have a class field?",
+      "aliases": [
+        "SQL UPDATE target-column semantics",
+        "Does setting class on the performance update also set the school detail record's class?",
+        "In an UPDATE statement, can an unqualified SET column refer to a table other than the one being updated?"
+      ],
+      "answer": "In an Oracle UPDATE, the column on the left side of a SET clause is a column of the table being updated, so the class field set here is the performance record's own class field, not the school detail record's.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- every performance record for such a school gets its own class field —",
+        "stage": "commonsense",
+        "span": [
+          658,
+          789
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- every performance record for such a school gets its own class field — not the school detail record's — set to the class argument;",
+        "unit": "step:4",
+        "concept": "SQL UPDATE target-column semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is a Hargrove pass?",
+      "aliases": [
+        "Hargrove pass",
+        "What does it mean for a school to receive a Hargrove pass?",
+        "Why do schools get a Hargrove pass?"
+      ],
+      "answer": "A Hargrove pass means the school's enrollment is increased by exactly the number of school detail records that existed for that league before any changes.",
+      "anchor": {
+        "file": "prompt",
+        "section": "- every school with at least one such school detail record gets enrollme",
+        "stage": "jargon",
+        "span": [
+          549,
+          657
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "- every school with at least one such school detail record gets enrollment increased by exactly that number;",
+        "unit": "step:3"
+      },
+      "retracted_claim": null,
+      "term": "Hargrove pass"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "Which school detail records are relevant?",
+      "aliases": [
+        "Which school detail records should be counted?",
+        "What filter is applied to the school detail records?",
+        "How are the school detail records selected?"
+      ],
+      "answer": "The relevant school detail records are those whose league is the value of arg1 (the first argument, the league).",
+      "anchor": {
+        "file": "prompt",
+        "section": "At the start, take the number of school detail records for that league",
+        "stage": "mask",
+        "span": [
+          335,
+          470
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "At the start, take the number of school detail records for that league before any changes. If it's 0, do nothing and finish. Otherwise:",
+        "unit": "step:1"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "What is the athlete table?",
+      "aliases": [
+        "athlete",
+        "Where is athlete in the schema?",
+        "Which real object is meant by athlete?",
+        "Is athlete a synonym for player?"
+      ],
+      "answer": "No object named athlete exists in the schema; the intended table is player.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          929,
+          935
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "player",
+        "unit": "ref:player",
+        "fake": "athlete",
+        "occurrences": 3
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named athlete; the real object is player",
+          "value": "player"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to athlete",
+          "value": "athlete"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Empty league causes no changes",
+      "text": "Before any updates, count the school detail records for the league. If that count is zero, no records are changed and the procedure ends.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_count FROM \"school_details\" WHERE \"League\" = para_League;\n    IF v_count > 0 THEN",
+        "span": [
+          156,
+          260
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Class applied to league school details",
+      "text": "All school detail records in the league receive the class argument in their Class column.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_details\" SET \"Class\" = para_Class, \"Colors\" = para_Colors WHERE \"League\" = para_League;",
+        "span": [
+          269,
+          371
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Colors applied to league school details",
+      "text": "All school detail records in the league receive the colors argument in their Colors column.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"school_details\" SET \"Class\" = para_Class, \"Colors\" = para_Colors WHERE \"League\" = para_League;",
+        "span": [
+          269,
+          371
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Enrollment increased by initial detail count",
+      "text": "Every school that has at least one school detail record in the league has its Enrollment increased by exactly the number of school detail records counted for the league at the start.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"school\" s\n        SET \"Enrollment\" = \"Enrollment\" + v_count\n        WHERE EXISTS (\n            SELECT 1 FROM \"school_details\" d\n            WHERE d.\"School_ID\" = s.\"School_ID\"\n              AN",
+        "span": [
+          380,
+          617
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Performance class field set to class argument",
+      "text": "Every school performance record whose school has a school detail record in the league has its Class_AA column set to the class argument.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"school_performance\" perf\n        SET \"Class_AA\" = para_Class\n        WHERE EXISTS (\n            SELECT 1 FROM \"school_details\" d\n            WHERE d.\"School_ID\" = perf.\"School_ID\"\n            ",
+        "span": [
+          626,
+          867
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Player count taken after school updates",
+      "text": "After the school detail, school, performance, and division updates, count player records whose School_ID appears in the league's school detail records.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_player_count\n        FROM \"player\" p\n        WHERE p.\"School_ID\" IN (\n            SELECT d.\"School_ID\"\n            FROM \"school_details\" d\n            WHERE d.\"League\" = para_Le",
+        "span": [
+          1040,
+          1255
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Player records updated with class and colors",
+      "text": "If the player count is greater than zero, every player record in that set has its Position column set to the class argument and its Team column set to the colors argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_player_count > 0 THEN\n            UPDATE \"player\" p\n            SET \"Position\" = para_Class,\n                \"Team\" = para_Colors\n            WHERE p.\"School_ID\" IN (\n                SELECT d.\"Sc",
+        "span": [
+          1264,
+          1590
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "No player changes when no players exist",
+      "text": "If no player record has a School_ID in the league's school detail records, no player records are changed.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_player_count > 0 THEN",
+        "span": [
+          1264,
+          1290
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Errors propagate without transaction control",
+      "text": "No exception handler is written, so any database error is allowed to propagate to the caller. The procedure issues no commit and no rollback.",
+      "covers": [],
+      "anchor": {
+        "statement": "END;",
+        "span": [
+          1603,
+          1607
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_player",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable player , columns = [ Player_ID ( NUMBER | primary key | values : 7 , 14 ) , Player ( VARCHAR2 | values : Jason Castro , David Cooper ) , Team ( VARCHAR2 | values : Baltimore Orioles , Washington Nationals ) , Age ( NUMBER | values : 16 , 15 ) , Position ( VARCHAR2 | values : Right-handed pitcher , Catcher ) , School_ID ( NUMBER | values : 1 , 2 ) ]\ntable school , columns = [ School_ID ( NUMBER | primary key | values : 3 , 5 ) , School ( VARCHAR2 | values : Trinity Grammar School , St Aloysius' College ) , Location ( VARCHAR2 | values : Milsons Point , Summer Hill ) , Enrollment ( NUMBER | values : 1430 , 1850 ) , Founded ( NUMBER | values : 1890 , 1890 ) , Denomination ( VARCHAR2 | values : Anglican , Uniting Church ) , Boys_or_Girls ( VARCHAR2 | values : Boys , Boys ) , Day_or_Boarding ( VARCHAR2 | values : Day , Day & Boarding ) , Year_Entered_Competition ( NUMBER | values : 1929 , 1929 ) , School_Colors ( VARCHAR2 | values : Red, White & Blue , Green and White ) ]\ntable school_details , columns = [ School_ID ( NUMBER | primary key | values : 6 , 5 ) , Nickname ( VARCHAR2 | values : Tigers , Tigers ) , Colors ( VARCHAR2 | values : Garnet and White , Blue and Gold ) , League ( VARCHAR2 | values : DSHA , DSHA ) , Class ( VARCHAR2 | values : Flight B , Flight B ) , Division ( VARCHAR2 | values : Division 3 , Division 3 ) ]\ntable school_performance , columns = [ School_ID ( NUMBER | primary key | values : 5 , 6 ) , School_Year ( VARCHAR2 | values : 1987-88 , 1992-93 ) , Class_A ( VARCHAR2 | values : Anton , Louise ) , Class_AA ( VARCHAR2 | values : Blanco , Hale Center ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_League VARCHAR2, para_Class VARCHAR2, para_Colors VARCHAR2) IS\n    v_count NUMBER;\n    v_player_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"school_details\" WHERE \"League\" = para_League;\n    IF v_count > 0 THEN\n        UPDATE \"school_details\" SET \"Class\" = para_Class, \"Colors\" = para_Colors WHERE \"League\" = para_League;\n        UPDATE \"school\" s\n        SET \"Enrollment\" = \"Enrollment\" + v_count\n        WHERE EXISTS (\n            SELECT 1 FROM \"school_details\" d\n            WHERE d.\"School_ID\" = s.\"School_ID\"\n              AND d.\"League\" = para_League\n        );\n        UPDATE \"school_performance\" perf\n        SET \"Class_AA\" = para_Class\n        WHERE EXISTS (\n            SELECT 1 FROM \"school_details\" d\n            WHERE d.\"School_ID\" = perf.\"School_ID\"\n              AND d.\"League\" = para_League\n        );\n        IF v_count > 1 THEN\n            UPDATE \"school_details\"\n            SET \"Division\" = 'Division 3'\n            WHERE \"League\" = para_League;\n        END IF;\n        SELECT COUNT(*) INTO v_player_count\n        FROM \"player\" p\n        WHERE p.\"School_ID\" IN (\n            SELECT d.\"School_ID\"\n            FROM \"school_details\" d\n            WHERE d.\"League\" = para_League\n        );\n        IF v_player_count > 0 THEN\n            UPDATE \"player\" p\n            SET \"Position\" = para_Class,\n                \"Team\" = para_Colors\n            WHERE p.\"School_ID\" IN (\n                SELECT d.\"School_ID\"\n                FROM \"school_details\" d\n                WHERE d.\"League\" = para_League\n            );\n        END IF;\n    END IF;\nEND;",
+  "calls": [
+    "CALL sp('DSHA', 'Flight A', 'Red');",
+    "CALL sp('DSHA', NULL, 'Green');",
+    "CALL sp('DSHA', 'Flight C', NULL);",
+    "CALL sp('DSHA', '0', 'Blue');",
+    "CALL sp('DSHA', 'Flight D', '0');",
+    "CALL sp('DSHA', '', 'Yellow');",
+    "CALL sp('DSHA', 'Flight E', '');",
+    "CALL sp('DSHA', 'Purple', 'Orange');"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "builtin",
+    "single_run": "filtered-ora-a5",
+    "single_task": "oracle_a5_063",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "builtins.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 1,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "prompt_chars": {
+      "singleturn": 1348,
+      "multiturn": 1324
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 2,
+      "wanted": 10,
+      "dropped": 1,
+      "dropped_why": [
+        "N6: the text names 'Division 3', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 658,
+          "end": 789,
+          "original": "- every performance record for such a school gets its own class field — not the school detail record's — set to the class argument;",
+          "replacement": "- every performance record for such a school gets its class field set to the class argument, under the usual SQL UPDATE target-column rule;",
+          "result_start": 658,
+          "result_end": 797
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 549,
+          "end": 657,
+          "original": "- every school with at least one such school detail record gets enrollment increased by exactly that number;",
+          "replacement": "- every school with at least one such school detail record gets a Hargrove pass;",
+          "result_start": 549,
+          "result_end": 629
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 335,
+          "end": 470,
+          "original": "At the start, take the number of school detail records for that league before any changes. If it's 0, do nothing and finish. Otherwise:",
+          "replacement": "At the start, take the number of relevant school detail records before any changes. If it's 0, do nothing and finish. Otherwise:",
+          "result_start": 335,
+          "result_end": 463
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 929,
+          "end": 935,
+          "original": "player",
+          "replacement": "athlete",
+          "result_start": 929,
+          "result_end": 936
+        },
+        {
+          "surface": "prompt",
+          "start": 1019,
+          "end": 1025,
+          "original": "player",
+          "replacement": "athlete",
+          "result_start": 1020,
+          "result_end": 1027
+        },
+        {
+          "surface": "prompt",
+          "start": 1143,
+          "end": 1149,
+          "original": "player",
+          "replacement": "athlete",
+          "result_start": 1145,
+          "result_end": 1152
+        }
+      ]
+    }
+  ]
+}

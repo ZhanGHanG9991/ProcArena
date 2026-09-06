@@ -1,0 +1,101 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 180,
+          "original": "### {SLOT_1}\n- Kind: condition\n- The branch row's current membership amount is exactly the supplied membership-amount value. If that value is null, no branch row matches.",
+          "replacement": "### {SLOT_1}\n- Kind: condition\n- The branch row's current membership amount equals the supplied membership-amount value under SQL equality semantics.",
+          "result_start": 10,
+          "result_end": 159
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 674,
+          "end": 767,
+          "original": "### {SLOT_6}\n- Kind: assignment\n- The working membership amount becomes the text form of 100.",
+          "replacement": "### {SLOT_6}\n- Kind: assignment\n- The working membership amount is capped at 100.",
+          "result_start": 674,
+          "result_end": 755
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 161,
+          "end": 298,
+          "original": "### {SLOT_2}\n- Kind: assignment\n- The working membership amount for this branch row is set to the branch row's current membership amount.",
+          "replacement": "### {SLOT_2}\n- Kind: assignment\n- The working membership amount for this branch row has a Kessler binding to the branch row's current membership amount.",
+          "result_start": 161,
+          "result_end": 313
+        },
+        {
+          "surface": "slots.md",
+          "start": 1849,
+          "end": 2005,
+          "original": "### {SLOT_15}\n- Kind: condition\n- The purchase row's branch identifier is exactly the supplied branch value. If that value is null, no purchase row matches.",
+          "replacement": "### {SLOT_15}\n- Kind: condition\n- The purchase row's branch identifier has a Kessler binding to the supplied branch value. If that value is null, no purchase row matches.",
+          "result_start": 1864,
+          "result_end": 2034
+        },
+        {
+          "surface": "slots.md",
+          "start": 3472,
+          "end": 3584,
+          "original": "### {SLOT_27}\n- Kind: predicate\n- The final branch update affects only branch rows whose city is exactly London.",
+          "replacement": "### {SLOT_27}\n- Kind: predicate\n- The final branch update affects only branch rows whose city has a Kessler binding to London.",
+          "result_start": 3501,
+          "result_end": 3627
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 315,
+          "end": 390,
+          "original": "### {SLOT_3}\n- Kind: condition\n- The branch row's city is exactly London.\n\n",
+          "replacement": "",
+          "result_start": 315,
+          "result_end": 315
+        },
+        {
+          "surface": "slots.md",
+          "start": 3341,
+          "end": 3501,
+          "original": "### {SLOT_26}\n- Kind: value\n- It is set to the text form of the smaller of the accumulated qualifying total and 100 (so if the total is above 100, it is 100).\n\n",
+          "replacement": "",
+          "result_start": 3266,
+          "result_end": 3266
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 3392,
+          "end": 3392,
+          "original": "",
+          "replacement": "\n\n### Note\n- {SLOT_16}: A member row is included when its member identifier is the same as this purchase row's member identifier and its level is at least 5.",
+          "result_start": 3392,
+          "result_end": 3549
+        }
+      ]
+    }
+  ]
+}

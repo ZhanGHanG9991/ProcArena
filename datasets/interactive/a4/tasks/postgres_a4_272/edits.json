@@ -1,0 +1,82 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 72,
+          "original": "### {SLOT_1}\n*Kind:* condition. The first argument is below 0.",
+          "replacement": "### {SLOT_1}\n*Kind:* condition. The brindle latch holds.",
+          "result_start": 10,
+          "result_end": 66
+        },
+        {
+          "surface": "slots.md",
+          "start": 3535,
+          "end": 3625,
+          "original": "### {SLOT_37}\n*Kind:* condition. The short-low ride count is at least the current counter.",
+          "replacement": "### {SLOT_37}\n*Kind:* condition. The brindle latch holds.",
+          "result_start": 3529,
+          "result_end": 3586
+        },
+        {
+          "surface": "slots.md",
+          "start": 6929,
+          "end": 7018,
+          "original": "### {SLOT_73}\n*Kind:* predicate. The coaster is the one identified by the third argument.",
+          "replacement": "### {SLOT_73}\n*Kind:* predicate. The brindle latch holds.",
+          "result_start": 6890,
+          "result_end": 6947
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 456,
+          "end": 539,
+          "original": "### {SLOT_8}\n*Kind:* predicate. The country’s area is exactly the first argument.\n\n",
+          "replacement": "",
+          "result_start": 456,
+          "result_end": 456
+        },
+        {
+          "surface": "slots.md",
+          "start": 6833,
+          "end": 6890,
+          "original": "### {SLOT_72}\n*Kind:* value. Twice the fourth argument.\n\n",
+          "replacement": "",
+          "result_start": 6750,
+          "result_end": 6750
+        },
+        {
+          "surface": "prompt",
+          "start": 784,
+          "end": 825,
+          "original": "The slot dictionary defines every slot.\n\n",
+          "replacement": "",
+          "result_start": 784,
+          "result_end": 784
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 6807,
+          "end": 6807,
+          "original": "",
+          "replacement": "\n\n### Note\n\nFor {SLOT_38}, the target is the country’s name.",
+          "result_start": 6807,
+          "result_end": 6867
+        }
+      ]
+    }
+  ]
+}

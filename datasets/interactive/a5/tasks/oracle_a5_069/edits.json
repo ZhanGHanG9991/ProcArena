@@ -1,0 +1,60 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 851,
+          "end": 1019,
+          "original": "For bottles of that variety with score below 90, the drink recommendation is 'later' - this must replace the 'now' on those bottles. Exactly 90 counts as high, not low.",
+          "replacement": "For wine bottles of that variety, the drink recommendation is 'later' exactly when the score is below 90; exactly 90 counts as high, not low.",
+          "result_start": 851,
+          "result_end": 992
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 645,
+          "end": 746,
+          "original": "Every wine bottle of that variety is marked with the drink recommendation 'now', regardless of score.",
+          "replacement": "Every wine bottle of that variety is placed under the blancmange override.",
+          "result_start": 645,
+          "result_end": 719
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 546,
+          "end": 643,
+          "original": "If one does exist, use the variety name recorded on it for all the wine-bottle comparisons below.",
+          "replacement": "If one does exist, use the variety recorded on it for all the wine-bottle comparisons below.",
+          "result_start": 546,
+          "result_end": 638
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1152,
+          "end": 1152,
+          "original": "",
+          "replacement": "- For bottles of that variety with score at least 80, price increases by 1 and case count increases by 1.\n\n",
+          "result_start": 1152,
+          "result_end": 1259
+        }
+      ]
+    }
+  ]
+}

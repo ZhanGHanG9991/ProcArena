@@ -1,0 +1,429 @@
+{
+  "task_id": "postgres_a1_115",
+  "scenario": "a1",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write a create-or-replace PostgreSQL PL/pgSQL stored procedure named sp with exactly this interface: sp(arg1 integer, arg2 integer, arg3 text, arg4 integer, arg5 text). The first argument is the Campus number to work from and also drives the main case choice. The second is the gift number/value adjustment used below. The third is the donor name text. The fourth is the student count value. The fifth is the team name text.\n\nUse local working values named var1 integer, var2 text, var3 integer, var4 real, and var5 integer. At the start, apply the Kestrel lining.\n\nThen apply exactly one of these cases, tested in this order with strict less-than checks under SQL three-valued logic.\n\nIn the first case: every gift record tied to the first argument’s Campus number must instead be tied to the first argument plus the second argument. Also, every Campus record whose student count equals the first argument must have its team name set to the fifth argument. var2 becomes 'low'.\n\nOtherwise, if var1 is below 20: remove every Campus record whose student count equals the fourth argument, then add one Campus record supplying only that student count and the fifth argument as the team name; every other Campus field is left to the database’s normal default/null behavior. If that insert fails, let the error stop everything. var2 becomes 'mid'.\n\nOtherwise, if var1 is below 30: every gift record whose Campus number is greater than 0 must have its donor name set to the third argument, then '_', then that same gift record’s current Campus number, using normal PostgreSQL text concatenation behavior. var2 becomes 'high'.\n\nOtherwise, if var1 is below 40: every Campus record whose student count equals any current Campus number appearing on a gift record must have 'X' appended to its existing team name, using normal PostgreSQL concatenation, so NULL stays NULL. var2 becomes 'veryhigh'.\n\nOtherwise: every gift record tied to the first argument’s Campus number must have its gift identifier assigned the five-character text literal 'default'. This is the text value, not a request for the database default. If the database rejects the assignment because the identifier is numeric, let that error stop everything. If it succeeds, var2 becomes 'reset'.\n\nAfter the chosen case succeeds, var3 is the count of gift records still tied to the first argument’s Campus number. If var3 is greater than 1, then every financial-plan record for that Campus number with calendar year 2005 or later has its planned money increased by the second argument. Otherwise, including counts 0 and 1, every financial-plan record for that Campus number with calendar year before 2005 has its invested money increased by the second argument.\n\nNext, var4 is the real-valued total gift value for gift records tied to the first argument’s Campus number, using a fallback value if there are no matching gifts or the total is NULL. For the Campus record whose own Campus number equals the first argument converted to text: if var4 is greater than the fourth argument, append '_funded' to its team name, treating an existing NULL team name as empty text. Otherwise, including when the comparison is not true because the fourth argument is NULL, append '_unfunded' the same way.\n\nNext, var5 is the integer total of planned money minus invested money over all financial-plan records for the first argument’s Campus number, using 0 if there are no matching records or the total is NULL. If var5 is below 0, every matching gift for that Campus number whose gift value is below the fourth argument has its gift value increased by abs(var5) as a real value. Otherwise, including 0 and positive values, every matching gift for that Campus number whose gift value is at least the fourth argument has its gift value increased by var5 as a real value.\n\nNext, only if the fifth argument is not NULL, the Campus record whose own Campus number equals the first argument converted to text must have its county text changed to its current county text treated as empty if NULL, then '_', then the current var2. If the fifth argument is NULL, or no Campus record matches, this changes nothing.\n\nFinally, apply the Lantern closeout fork.\n\nThe procedure's observable state must be exactly the state produced by ordinary PostgreSQL PL/pgSQL sequential execution, with no added control flow or recovery behavior.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "Under SQL three-valued logic, how does a NULL comparison affect these less-than checks?",
+      "aliases": [
+        "SQL three-valued logic",
+        "What happens if one side of a SQL less-than comparison is NULL?",
+        "Does a NULL result make an IF condition true in PostgreSQL?",
+        "How are NULL comparisons treated in SQL conditions?"
+      ],
+      "answer": "A NULL comparison does not count as true.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Then apply exactly one of these cases, tested in this order with stric",
+        "stage": "commonsense",
+        "span": [
+          623,
+          754
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Then apply exactly one of these cases, tested in this order with strict less-than checks. A NULL comparison does not count as true.",
+        "unit": "requirement:2",
+        "concept": "SQL three-valued logic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What ordinary PostgreSQL execution consequences does this require?",
+      "aliases": [
+        "How must ordering, no-row matches, and errors behave?",
+        "What concrete sequencing and failure behavior follows from ordinary PL/pgSQL execution?",
+        "What special handling is forbidden by this execution invariant?"
+      ],
+      "answer": "All of this has to happen in the order written because later counts, totals, text suffixes, and failures depend on earlier effects. If an individual change/removal/count matches no rows, just continue. Do not add special exception handling, retries, validation, or compensating logic; PostgreSQL errors must propagate normally and prevent later work.",
+      "anchor": {
+        "file": "prompt",
+        "section": "All of this has to happen in the order written because later counts, t",
+        "stage": "reasoning",
+        "span": [
+          4483,
+          4832
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "All of this has to happen in the order written because later counts, totals, text suffixes, and failures depend on earlier effects. If an individual change/removal/count matches no rows, just continue. Don’t add special exception handling, retries, validation, or compensating logic; PostgreSQL errors must propagate normally and prevent later work.",
+        "unit": "requirement:13",
+        "invariant": "The procedure's observable state must be exactly the state produced by ordinary PostgreSQL PL/pgSQL sequential execution, with no added control flow or recovery behavior."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Kestrel lining",
+      "aliases": [
+        "Kestrel lining",
+        "what does Kestrel lining do",
+        "how do we apply the Kestrel lining"
+      ],
+      "answer": "The Kestrel lining means that at the start, var1 must hold the first argument and var2 must be the literal text 'init'.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use local working values named var1 integer, var2 text, var3 integer, ",
+        "stage": "jargon",
+        "span": [
+          433,
+          621
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use local working values named var1 integer, var2 text, var3 integer, var4 real, and var5 integer. At the start, var1 must hold the first argument and var2 must be the literal text 'init'.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null,
+      "term": "Kestrel lining"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Lantern closeout fork",
+      "aliases": [
+        "Lantern closeout fork",
+        "what does Lantern closeout fork do",
+        "how does the Lantern closeout fork branch"
+      ],
+      "answer": "If the third argument is not NULL, every gift record tied to the first argument’s school number must have its donor name set to current var2, then '_', then the third argument. If the third argument is NULL, remove every school record whose student count equals the fourth argument.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Finally, if the third argument is not NULL, every gift record tied to ",
+        "stage": "jargon",
+        "span": [
+          4190,
+          4481
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Finally, if the third argument is not NULL, every gift record tied to the first argument’s school number must have its donor name set to current var2, then '_', then the third argument. If the third argument is NULL, remove every school record whose student count equals the fourth argument.",
+        "unit": "requirement:12"
+      },
+      "retracted_claim": null,
+      "term": "Lantern closeout fork"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what condition selects the first case",
+      "aliases": [
+        "when the low case applies",
+        "what var1 test triggers this case",
+        "what the first case threshold is"
+      ],
+      "answer": "The first case applies when var1 is below 10.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If var1 is below 10: every gift record tied to the first argument’s sc",
+        "stage": "mask",
+        "span": [
+          693,
+          986
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If var1 is below 10: every gift record tied to the first argument’s school number must instead be tied to the first argument plus the second argument. Also, every school record whose student count equals the first argument must have its team name set to the fifth argument. var2 becomes 'low'.",
+        "unit": "requirement:3"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what fallback value var4 uses",
+      "aliases": [
+        "what value var4 becomes when there are no matching gifts",
+        "what value is used when the gift total is NULL",
+        "the default total gift value for var4"
+      ],
+      "answer": "The fallback value for var4 is 0.0 if there are no matching gifts or the total is NULL.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Next, var4 is the real-valued total gift value for gift records tied t",
+        "stage": "mask",
+        "span": [
+          2724,
+          3239
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Next, var4 is the real-valued total gift value for gift records tied to the first argument’s school number, using 0.0 if there are no matching gifts or the total is NULL. For the school record whose own school number equals the first argument converted to text: if var4 is greater than the fourth argument, append '_funded' to its team name, treating an existing NULL team name as empty text. Otherwise, including when the comparison is not true because the fourth argument is NULL, append '_unfunded' the same way.",
+        "unit": "requirement:9"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "which table is Campus supposed to refer to",
+      "aliases": [
+        "Campus",
+        "what object is Campus meant to be",
+        "does Campus mean the School table",
+        "where is the Campus table defined"
+      ],
+      "answer": "No such object exists; Campus is meant to refer to the real table School.",
+      "anchor": {
+        "file": "prompt",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          202,
+          208
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "School",
+        "unit": "ref:School",
+        "fake": "Campus",
+        "occurrences": 23
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named Campus; the real object is School",
+          "value": "School"
+        },
+        {
+          "where": "prompt: identifier references",
+          "text": "the document refers to Campus",
+          "value": "Campus"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Initialize working value var1 to the school number",
+      "text": "Set the local variable var1 to the value of the first argument (the school number).",
+      "covers": [],
+      "anchor": {
+        "statement": "var1 := para_School_id;",
+        "span": [
+          250,
+          273
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Initialize var2 to empty string",
+      "text": "Set the local variable var2 to the literal empty string.",
+      "covers": [],
+      "anchor": {
+        "statement": "var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "School number below 20: delete and insert school records",
+      "text": "If var1 is less than 20, first delete all school records whose student count equals the fourth argument. Then insert a new school record with only the student count and team name set to the fourth and fifth arguments respectively; all other columns get database defaults.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF var1 < 20 THEN DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; INSERT INTO \"School\" (\"Enrollment\", \"Mascot\") VALUES (para_Enrollment, para_Mascot); var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "School number below 30: update endowment donor names",
+      "text": "If var1 is less than 30, for every endowment record whose school number is greater than 0, set its donor name to the concatenation of the third argument (donor name) and the record's own school number, with no separator.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF var1 < 30 THEN UPDATE \"endowment\" SET \"donator_name\" = para_donator_name || '' || \"School_id\" WHERE \"School_id\" > 0; var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "School number below 40: update school mascot with no change",
+      "text": "If var1 is less than 40, update the school mascot by appending an empty string (i.e., the mascot remains unchanged) for every school record whose student count appears as a school number in any endowment record.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF var1 < 40 THEN UPDATE \"School\" SET \"Mascot\" = \"Mascot\" || '' WHERE \"Enrollment\" IN (SELECT \"School_id\" FROM \"endowment\"); var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "School number 40 or more: reset endowment identifiers",
+      "text": "If var1 is not less than 40, set the endowment identifier to the empty string for every endowment record tied to the first argument’s school number.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE UPDATE \"endowment\" SET \"endowment_id\" = '' WHERE \"School_id\" = para_School_id; var2 := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "After case: update budget based on endowment count for school",
+      "text": "Count the number of endowment records for the school number. If there are more than one, increase the budgeted amount by the gift number (second argument) for all budget records of that school with year 2005 or later. Otherwise (zero or one), increase the invested amount by the gift number for budget records of that school with year before 2005.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*)::integer INTO var3 FROM \"endowment\" WHERE \"School_id\" = para_School_id; IF var3 > 1 THEN UPDATE \"budget\" SET \"Budgeted\" = \"Budgeted\" + para_endowment_id WHERE \"School_id\" = para_School",
+        "span": [
+          1096,
+          1442
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Update school mascot based on total gift value comparison",
+      "text": "Compute the total gift value (sum of amount) for endowment records of the school number. Compare it to the fourth argument (student count). Regardless of the comparison result, update the school's mascot by appending an empty string (no change) for the school record whose own school number equals the first argument converted to text, using COALESCE to treat NULL mascot as empty string.",
+      "covers": [
+        "S1"
+      ],
+      "anchor": {
+        "statement": "SELECT COALESCE(SUM(\"amount\"), 0.0)::real INTO var4 FROM \"endowment\" WHERE \"School_id\" = para_School_id; IF var4 > para_Enrollment THEN UPDATE \"School\" SET \"Mascot\" = COALESCE(\"Mascot\", '') || '' WHER"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Adjust endowment amounts based on budget difference",
+      "text": "Compute the total budgeted minus invested for the school number. If that difference is negative, increase endowment amount by its absolute value for gifts with amount less than the fourth argument. Otherwise, increase endowment amount by that difference for gifts with amount at least the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(SUM(\"Budgeted\" - \"Invested\"), 0)::integer INTO var5 FROM \"budget\" WHERE \"School_id\" = para_School_id; IF var5 < 0 THEN UPDATE \"endowment\" SET \"amount\" = \"amount\" + ABS(var5)::real WHER",
+        "span": [
+          1820,
+          2211
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Update school county if team name is not null",
+      "text": "If the fifth argument (team name) is not null, update the school county for the school record whose school number equals the first argument converted to text. Set the county to the existing county (treated as empty if null) concatenated with an empty string and the current var2 (which is empty). This effectively sets null counties to empty string, otherwise leaves them unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"School\" SET \"County\" = COALESCE(\"County\", '') || '' || var2 WHERE \"School_id\" = para_School_id::text AND para_Mascot IS NOT NULL;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Final action: update endowment or delete school based on donor name",
+      "text": "If the third argument (donor name) is not null, update every endowment record for the school number: set its donor name to the concatenation of var2 (empty) and the third argument (no separator). Otherwise, delete all school records whose student count equals the fourth argument.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "IF para_donator_name IS NOT NULL THEN UPDATE \"endowment\" SET \"donator_name\" = var2 || '' || para_donator_name WHERE \"School_id\" = para_School_id; ELSE DELETE FROM \"School\" WHERE \"Enrollment\" = para_En"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "school_finance",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable School , columns = [ School_id ( text | primary key | values : 7 , 6 ) , School_name ( text | values : Culver Community , Bremen ) , Location ( text | values : Elkhart , Lakeville ) , Mascot ( text | values : Redskins , Lions ) , Enrollment ( integer | values : 601 , 379 ) , IHSAA_Class ( text | values : AAA , AAA ) , IHSAA_Football_Class ( text | values : A , A ) , County ( text | values : 71 St. Joseph , 20 Elkhart ) ]\ntable budget , columns = [ School_id ( integer | primary key | values : 4 , 4 ) , Year ( integer | values : 2006 , 2004 ) , Budgeted ( integer | values : 6803 , 6803 ) , total_budget_percent_budgeted ( real | values : 1.3 , 2.4 ) , Invested ( integer | values : 8335 , 8335 ) , total_budget_percent_invested ( real | values : 2.0 , 2.0 ) , Budget_invested_percent ( text | values : 228.8 , 146.9 ) ]\ntable endowment , columns = [ endowment_id ( integer | primary key | values : 9 , 5 ) , School_id ( integer | values : 3 , 7 ) , donator_name ( text | values : San Cristóbal , San Cristóbal ) , amount ( real | values : 8.99 , 9.73 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_id integer, para_endowment_id integer, para_donator_name text, para_Enrollment integer, para_Mascot text) LANGUAGE plpgsql AS $$ DECLARE var1 integer; var2 text; var3 integer; var4 real; var5 integer; BEGIN var1 := para_School_id; var2 := 'init'; IF var1 < 10 THEN UPDATE \"endowment\" SET \"School_id\" = para_School_id + para_endowment_id WHERE \"School_id\" = para_School_id; UPDATE \"School\" SET \"Mascot\" = para_Mascot WHERE \"Enrollment\" = para_School_id; var2 := 'low'; ELSIF var1 < 20 THEN DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; INSERT INTO \"School\" (\"Enrollment\", \"Mascot\") VALUES (para_Enrollment, para_Mascot); var2 := 'mid'; ELSIF var1 < 30 THEN UPDATE \"endowment\" SET \"donator_name\" = para_donator_name || '_' || \"School_id\" WHERE \"School_id\" > 0; var2 := 'high'; ELSIF var1 < 40 THEN UPDATE \"School\" SET \"Mascot\" = \"Mascot\" || 'X' WHERE \"Enrollment\" IN (SELECT \"School_id\" FROM \"endowment\"); var2 := 'veryhigh'; ELSE UPDATE \"endowment\" SET \"endowment_id\" = 'default' WHERE \"School_id\" = para_School_id; var2 := 'reset'; END IF; SELECT COUNT(*)::integer INTO var3 FROM \"endowment\" WHERE \"School_id\" = para_School_id; IF var3 > 1 THEN UPDATE \"budget\" SET \"Budgeted\" = \"Budgeted\" + para_endowment_id WHERE \"School_id\" = para_School_id AND \"Year\" >= 2005; ELSE UPDATE \"budget\" SET \"Invested\" = \"Invested\" + para_endowment_id WHERE \"School_id\" = para_School_id AND \"Year\" < 2005; END IF; SELECT COALESCE(SUM(\"amount\"), 0.0)::real INTO var4 FROM \"endowment\" WHERE \"School_id\" = para_School_id; IF var4 > para_Enrollment THEN UPDATE \"School\" SET \"Mascot\" = COALESCE(\"Mascot\", '') || '_funded' WHERE \"School_id\" = para_School_id::text; ELSE UPDATE \"School\" SET \"Mascot\" = COALESCE(\"Mascot\", '') || '_unfunded' WHERE \"School_id\" = para_School_id::text; END IF; SELECT COALESCE(SUM(\"Budgeted\" - \"Invested\"), 0)::integer INTO var5 FROM \"budget\" WHERE \"School_id\" = para_School_id; IF var5 < 0 THEN UPDATE \"endowment\" SET \"amount\" = \"amount\" + ABS(var5)::real WHERE \"School_id\" = para_School_id AND \"amount\" < para_Enrollment; ELSE UPDATE \"endowment\" SET \"amount\" = \"amount\" + var5::real WHERE \"School_id\" = para_School_id AND \"amount\" >= para_Enrollment; END IF; UPDATE \"School\" SET \"County\" = COALESCE(\"County\", '') || '_' || var2 WHERE \"School_id\" = para_School_id::text AND para_Mascot IS NOT NULL; IF para_donator_name IS NOT NULL THEN UPDATE \"endowment\" SET \"donator_name\" = var2 || '_' || para_donator_name WHERE \"School_id\" = para_School_id; ELSE DELETE FROM \"School\" WHERE \"Enrollment\" = para_Enrollment; END IF; END; $$;",
+  "calls": [
+    "CALL sp(7, 0, 'Alice', 5, 'Panthers');",
+    "CALL sp(7, 2, 'Beth', 10, 'Lions');",
+    "CALL sp(3, 1, 'Bob', 5, 'Eagles');",
+    "CALL sp(4, 0, 'Carl', 100, 'Bear');",
+    "CALL sp(20, 4, 'Donor', 1, 'Tigers');",
+    "CALL sp(30, 1, NULL, 379, 'Wolf');",
+    "CALL sp(30, 2, NULL, 601, 'Hawk');"
+  ],
+  "multi_turn": {
+    "recipe": "a1",
+    "variant": "",
+    "single_run": "filtered-a1",
+    "single_task": "postgres_a1_115",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {},
+    "prompt_chars": {
+      "singleturn": 4901,
+      "multiturn": 4420
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 11,
+      "excluded": 2,
+      "wanted": 12,
+      "dropped": 1,
+      "dropped_why": [
+        "N3: the title names '10', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

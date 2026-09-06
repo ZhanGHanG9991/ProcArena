@@ -1,0 +1,345 @@
+{
+  "task_id": "postgres_b3_159",
+  "scenario": "b3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Implement a PostgreSQL PL/pgSQL stored procedure with the exact signature sp(para_divergence_from_human_lineage real, para_sequence_length real, para_common_name text, para_Enrollment integer, para_Type text). The parameter names, types, and order must be exactly as shown. The procedure has no output parameters and returns no result set.\n\nInside the procedure, declare local variables tmp_int of type integer, tmp_txt of type text, and tmp_new_institution_id of type text. Use PostgreSQL's normal assignment and type-conversion behavior when assigning between different types; do not implement custom conversion or rounding.\n\nUse the table and column names exactly as written, preserving capitalization. The procedure reads or changes these data: in protein, it reads and changes divergence_from_human_lineage and common_name; in Institution, it reads Institution_id, Enrollment, Type, and building_id, changes Institution_id, Enrollment, and Type when adding or modifying rows, and may remove entire Institution rows including Institution_id, Institution, Location, Founded, Type, Enrollment, Team, Primary_Conference, and building_id; in building, it reads building_id and Floors and changes Floors. No other table is used. When adding a row to Institution, supply values only for Institution_id, Enrollment, and Type; the other Institution columns Institution, Location, Founded, Team, Primary_Conference, and building_id are not supplied and therefore receive their database defaults.\n\nAll actions must occur in the following order, and later reads must see changes made by earlier actions in the same call.\n\nFirst, assign para_divergence_from_human_lineage to tmp_int using PostgreSQL's normal conversion from real to integer. If tmp_int is greater than the literal numeric value 0, then for every current protein row whose divergence_from_human_lineage is greater than 0, replace divergence_from_human_lineage with its current value multiplied by tmp_int. If tmp_int is not greater than 0, or the condition is not true, do nothing in this step.\n\nNext, examine para_sequence_length using strict less-than comparisons, in order. If para_sequence_length is less than 5, remove every Institution row whose Enrollment is less than para_Enrollment, then set tmp_txt to the literal text value 'range1'. Otherwise, if para_sequence_length is less than 15, set Type to para_Type for every Institution row whose Enrollment is equal to para_Enrollment, then set tmp_txt to 'range2'. Otherwise, if para_sequence_length is less than 25, determine tmp_new_institution_id before adding the row as follows: consider only existing Institution rows whose Institution_id matches the literal pattern ^[0-9]+$, meaning one or more digits and nothing else; convert those matching Institution_id values to PostgreSQL bigint values; take the greatest of those numeric values; add the literal numeric value 1; and convert the result to text. If there is no existing Institution_id matching that all-digits pattern, use the literal text value '1'. Add one Institution row with Institution_id equal to tmp_new_institution_id, Enrollment equal to para_Enrollment, and Type equal to para_Type. Then set tmp_txt to 'range3'. Otherwise, if para_sequence_length is less than 35, choose the Type value from the current Institution row that comes first when all Institution rows are ordered by Institution_id in ascending PostgreSQL text order. If there is no Institution row, the chosen Type value is null. For every protein row, replace common_name with its current common_name followed by the chosen Type value, using PostgreSQL text concatenation behavior. Then set tmp_txt to 'range4'. Otherwise, for any value for which none of the earlier less-than tests is true, remove every Institution row whose Enrollment is greater than 0, then set tmp_txt to 'reset'. For ordinary non-null numeric values, this final alternative includes para_sequence_length equal to 35 and values greater than 35.\n\nAfter the para_sequence_length handling is complete, test para_common_name with PostgreSQL pattern matching against the literal pattern 'A%'. This is case-sensitive; for ordinary non-null text it is true when para_common_name begins with uppercase A, including the value 'A' itself. If the test is true, set common_name to tmp_txt followed by para_common_name for every current protein row whose divergence_from_human_lineage is equal to the original parameter para_divergence_from_human_lineage. Use para_divergence_from_human_lineage itself for this equality test, not tmp_int. This replacement does not include the old common_name value. If the pattern test is not true, set Type to the literal text value 'fallback' for every Institution row whose Enrollment is equal to para_Enrollment.\n\nAfter that, if the input parameter para_Type is exactly the literal text value 'Public', increment Floors by the literal numeric value 1 for every building row that is referenced by at least one current Institution row whose building_id is equal to that building row's building_id and whose Type is exactly equal to para_Type. Each matching building row is changed once, even if multiple Institution rows reference it. If para_Type is not exactly 'Public', do nothing in this step.\n\nFinally, check whether at least one current protein row has divergence_from_human_lineage equal to the original parameter para_divergence_from_human_lineage. If such a protein row exists, remove every Institution row whose Enrollment is equal to para_divergence_from_human_lineage, using PostgreSQL comparison behavior between the integer Enrollment column and the real parameter. If no such protein row exists, do nothing in this final step.\n\nUse PostgreSQL's normal null and comparison behavior throughout. A conditional test that evaluates to null is not taken. Therefore, for example, a null para_sequence_length reaches the final para_sequence_length alternative, a null para_common_name takes the fallback Type change, a null para_Type does not trigger the building Floors change, and equality comparisons to null match no rows.\n\nIf an operation affects zero rows, that is not an error, and the procedure continues. The procedure must not catch exceptions, suppress errors, or perform custom error handling. Any database error raised by PostgreSQL, including type-conversion errors, bigint conversion errors for all-digit Institution_id values that do not fit in bigint, arithmetic errors, primary-key or not-null violations, duplicate-key errors, or any other constraint violation, propagates to the caller and stops the remaining procedure actions. The procedure itself performs no commits or rollbacks; transaction handling is left to the caller and PostgreSQL.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure",
+      "perturbed": false
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic",
+      "perturbed": true
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what call was run against the fresh database",
+      "aliases": [
+        "what were the calls run in order",
+        "which call is call 1",
+        "what SQL call produced the wrong data"
+      ],
+      "answer": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(2.0, 10.0, 'Bob', 650, 'Public');\n```",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "the failing call",
+        "stage": "mask",
+        "span": [
+          136,
+          287
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Running the calls below in order against a fresh database, the data is wrong from call 1 onwards:\n\n```sql\nCALL sp(2.0, 10.0, 'Bob', 650, 'Public');\n```",
+        "unit": "fact:the failing call"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "what was the diagnostic message for SQLSTATE 42601",
+      "aliases": [
+        "what syntax error text followed the SQLSTATE code",
+        "what was the server error near",
+        "what did the build log say after [42601]"
+      ],
+      "answer": "syntax error at or near \"THEN\"",
+      "anchor": {
+        "file": "error.txt",
+        "section": "the compile diagnostic",
+        "stage": "mask",
+        "span": [
+          0,
+          39
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "[42601] syntax error at or near \"THEN\"\n",
+        "unit": "fact:the compile diagnostic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "E1",
+      "op": "env_contradiction",
+      "key": "what is `structure` supposed to refer to?",
+      "aliases": [
+        "structure",
+        "which schema object is `structure` meant to name?",
+        "where is the `structure` table defined?",
+        "does `structure` correspond to the building records?"
+      ],
+      "answer": "No such object exists in the schema; the document means the `building` table.",
+      "anchor": {
+        "file": "observed_behaviour.md",
+        "section": "identifier references",
+        "stage": "env_contradiction",
+        "span": [
+          222,
+          230
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "building",
+        "unit": "ref:building",
+        "fake": "structure",
+        "occurrences": 1
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "schema",
+          "text": "the schema contains no object named structure; the real object is building",
+          "value": "building"
+        },
+        {
+          "where": "observed_behaviour.md: identifier references",
+          "text": "the document refers to structure",
+          "value": "structure"
+        }
+      ],
+      "truthful_side": "schema",
+      "truthful_survives": true,
+      "kind": "schema"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Convert divergence parameter and multiply protein rows",
+      "text": "After converting the real divergence parameter to an integer, if that integer is greater than zero, multiply the divergence_from_human_lineage column by that integer for every protein row whose current divergence is greater than zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "tmp_int := para_divergence_from_human_lineage; IF tmp_int > 0 THEN UPDATE \"protein\" SET \"divergence_from_human_lineage\" = \"divergence_from_human_lineage\" * tmp_int WHERE \"divergence_from_human_lineage",
+        "span": [
+          260,
+          474
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Sequence length under 5: delete low-enrollment institutions",
+      "text": "If para_sequence_length is less than 5, delete every Institution row whose Enrollment is less than para_Enrollment, then set a temporary variable to the literal 'range1'.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_sequence_length < 5 THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" < para_Enrollment; tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Sequence length 5 to 14: update institution type",
+      "text": "If para_sequence_length is less than 15 but not less than 5, set Type to para_Type for every Institution row whose Enrollment equals para_Enrollment, then set a temporary variable to 'range2'.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_sequence_length < 15 THEN UPDATE \"Institution\" SET \"Type\" = para_Type WHERE \"Enrollment\" = para_Enrollment; tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Sequence length 25 to 34: append first institution type to protein names",
+      "text": "If para_sequence_length is less than 35 but not less than 25, append the Type value from the Institution row that comes first when ordering by Institution_id in ascending text order to the common_name of every protein row. If no Institution row exists, the appended value is null. Then set a temporary variable to 'range4'.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_sequence_length < 35 THEN UPDATE \"protein\" SET \"common_name\" = \"common_name\" || (SELECT \"Type\" FROM \"Institution\" ORDER BY \"Institution_id\" ASC LIMIT 1); tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Sequence length 35 or more: delete all institutions with positive enrollment",
+      "text": "If para_sequence_length is not less than 35 (including null), delete every Institution row whose Enrollment is greater than zero, then set a temporary variable to 'reset'.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE DELETE FROM \"Institution\" WHERE \"Enrollment\" > 0; tmp_txt := '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Common name starts with 'A': replace protein common_name with concatenation",
+      "text": "After the sequence-length step, test para_common_name against the pattern 'A%' (case-sensitive). If it matches, set common_name to the concatenation of the temporary variable from the previous step and para_common_name for every protein row whose divergence_from_human_lineage equals the original para_divergence_from_human_lineage parameter.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_common_name LIKE '' THEN UPDATE \"protein\" SET \"common_name\" = tmp_txt || para_common_name WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Common name does not start with 'A': set institution type to fallback",
+      "text": "If para_common_name does not match the pattern 'A%', set Type to the literal text 'fallback' for every Institution row whose Enrollment equals para_Enrollment.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSE UPDATE \"Institution\" SET \"Type\" = '' WHERE \"Enrollment\" = para_Enrollment;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Type is 'Public': increment floors of referenced buildings",
+      "text": "If para_Type is exactly the literal text 'Public', increase the Floors column by 1 for every building row that is referenced by at least one Institution row whose building_id matches and whose Type equals para_Type. Each building is updated once even if referenced multiple times.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "IF para_Type = '' THEN UPDATE \"building\" AS b SET \"Floors\" = b.\"Floors\" + 1 WHERE EXISTS (SELECT 1 FROM \"Institution\" AS i WHERE i.\"building_id\" = b.\"building_id\" AND i.\"Type\" = para_Type); END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Protein with matching divergence exists: delete institutions by enrollment",
+      "text": "If at least one protein row has divergence_from_human_lineage equal to the original para_divergence_from_human_lineage parameter, delete every Institution row whose Enrollment is equal to that parameter (using PostgreSQL's comparison between integer and real).",
+      "covers": [],
+      "anchor": {
+        "statement": "IF EXISTS (SELECT 1 FROM \"protein\" WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage) THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" = para_divergence_from_human_lineage; E",
+        "span": [
+          1825,
+          2031
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Null comparisons behave as false throughout",
+      "text": "All conditional tests use PostgreSQL's three-valued logic; a condition that evaluates to null is not taken. Therefore a null para_sequence_length reaches the final else branch, a null para_common_name triggers the fallback Type change, a null para_Type does not trigger the building Floors change, and equality comparisons to null match no rows.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "IF para_common_name LIKE '' THEN"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Actions execute in fixed order with read-after-write visibility",
+      "text": "All steps must be performed in the exact order listed: first the divergence multiplication, then the sequence-length branch, then the common-name pattern test, then the building update, then the final deletion. Later reads see changes made by earlier actions in the same procedure call.",
+      "covers": [
+        "E1"
+      ],
+      "anchor": {
+        "statement": "tmp_int := para_divergence_from_human_lineage;",
+        "span": [
+          260,
+          306
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "protein_institute",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable Institution , columns = [ Institution_id ( text | primary key | values : 1 , 8 ) , Institution ( text | values : Dakota State University , Mayville State University ) , Location ( text | values : Jacksonville, Florida , Mayville, North Dakota ) , Founded ( real | values : 1866.0 , 1866.0 ) , Type ( text | values : Public , Tribal ) , Enrollment ( integer | values : 650 , 800 ) , Team ( text | values : Trojans , Tigers ) , Primary_Conference ( text | values : CalPac , none ) , building_id ( text | values : 1 , 1 ) ]\ntable building , columns = [ building_id ( text | primary key | values : 4 , 7 ) , Name ( text | values : Floridan Hotel , Park Tower ) , Street_address ( text | values : 315 John F. Kennedy Boulevard , 400 North Tampa Street ) , Years_as_tallest ( text | values : 1972–1981 , 1926–1966 ) , Height_feet ( integer | values : 280 , 577 ) , Floors ( integer | values : 10 , 22 ) ]\ntable protein , columns = [ common_name ( text | primary key | values : purple sea urchin , porkworm ) , protein_name ( text | values : uncharacterized protein C20orf117-like , Centromeric protein E, putative ) , divergence_from_human_lineage ( real | values : 371.2 , 371.2 ) , accession_number ( text | values : XP_002429877.1 , XP_002942331.1 ) , sequence_length ( real | values : 2086.0 , 2030.0 ) , sequence_identity_to_human_protein ( text | values : 32% , 39% ) , Institution_id ( text | values : 9 , 5 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_divergence_from_human_lineage real, para_sequence_length real, para_common_name text, para_Enrollment integer, para_Type text) LANGUAGE plpgsql AS $$ DECLARE tmp_int integer; tmp_txt text; tmp_new_institution_id text; BEGIN tmp_int := para_divergence_from_human_lineage; IF tmp_int > 0 THEN UPDATE \"protein\" SET \"divergence_from_human_lineage\" = \"divergence_from_human_lineage\" * tmp_int WHERE \"divergence_from_human_lineage\" > 0; END IF; IF para_sequence_length < 5 THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" < para_Enrollment; tmp_txt := 'range1'; ELSIF para_sequence_length < 15 THEN UPDATE \"Institution\" SET \"Type\" = para_Type WHERE \"Enrollment\" = para_Enrollment; tmp_txt := 'range2'; ELSIF para_sequence_length < 25 THEN SELECT COALESCE((MAX(CASE WHEN \"Institution_id\" ~ '^[0-9]+$' THEN \"Institution_id\"::bigint END) + 1)::text, '1') INTO tmp_new_institution_id FROM \"Institution\"; INSERT INTO \"Institution\" (\"Institution_id\", \"Enrollment\", \"Type\") VALUES (tmp_new_institution_id, para_Enrollment, para_Type); tmp_txt := 'range3'; ELSIF para_sequence_length < 35 THEN UPDATE \"protein\" SET \"common_name\" = \"common_name\" || (SELECT \"Type\" FROM \"Institution\" ORDER BY \"Institution_id\" ASC LIMIT 1); tmp_txt := 'range4'; ELSE DELETE FROM \"Institution\" WHERE \"Enrollment\" > 0; tmp_txt := 'reset'; END IF; IF para_common_name LIKE 'A%' THEN UPDATE \"protein\" SET \"common_name\" = tmp_txt || para_common_name WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage; ELSE UPDATE \"Institution\" SET \"Type\" = 'fallback' WHERE \"Enrollment\" = para_Enrollment; END IF; IF para_Type = 'Public' THEN UPDATE \"building\" AS b SET \"Floors\" = b.\"Floors\" + 1 WHERE EXISTS (SELECT 1 FROM \"Institution\" AS i WHERE i.\"building_id\" = b.\"building_id\" AND i.\"Type\" = para_Type); END IF; IF EXISTS (SELECT 1 FROM \"protein\" WHERE \"divergence_from_human_lineage\" = para_divergence_from_human_lineage) THEN DELETE FROM \"Institution\" WHERE \"Enrollment\" = para_divergence_from_human_lineage; END IF; END; $$;",
+  "calls": [
+    "CALL sp(2.0, 10.0, 'Bob', 650, 'Public');",
+    "CALL sp(3.0, 4.0, 'Alice', 700, 'Tribal');",
+    "CALL sp(1.0, 15.0, 'Bob', 900, 'Tribal');",
+    "CALL sp(1.0, 25.0, 'Bob', 800, 'Private');",
+    "CALL sp(1.0, 35.0, 'Alice', 500, 'Public');",
+    "CALL sp(0.4, 15.0, 'Bob', 650, 'Public');",
+    "CALL sp(-1.0, 5.0, 'Alice', 650, 'Public');"
+  ],
+  "multi_turn": {
+    "recipe": "b3",
+    "variant": "",
+    "single_run": "filtered-b3",
+    "single_task": "postgres_b3_159",
+    "surface": [
+      "observed_behaviour.md",
+      "error.txt"
+    ],
+    "frozen": [
+      "buggy_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "env_contradiction": 1
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 0,
+      "reasoning": 0,
+      "mask": 2,
+      "contradiction": 0,
+      "env_contradiction": 1
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 2055,
+      "error.txt": 7,
+      "observed_behaviour.md": 233
+    },
+    "prompt_chars": {
+      "singleturn": 6717,
+      "multiturn": 6717
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 11,
+      "excluded": 3,
+      "wanted": 12,
+      "dropped": 1,
+      "dropped_why": [
+        "N4: the text is 404 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "layers": [
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 352,
+          "end": 428,
+          "original": "If any exist, set every such project's hours to the second argument times 2.",
+          "replacement": "At this point, every project whose name is exactly the first argument must have hours equal to the second argument times 2.",
+          "result_start": 352,
+          "result_end": 475
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 740,
+          "end": 828,
+          "original": "If no project has that name, look for projects whose code is exactly the first argument.",
+          "replacement": "If no project has that name, run the spindle probe.",
+          "result_start": 740,
+          "result_end": 791
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 792,
+          "end": 941,
+          "original": "If any exist, raise application error -20001 with exactly 'A project with this code already exists' and stop, without inserting or removing anything.",
+          "replacement": "If any exist, raise an application error with exactly 'A project with this code already exists' and stop, without inserting or removing anything.",
+          "result_start": 792,
+          "result_end": 937
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1324,
+          "end": 1324,
+          "original": "",
+          "replacement": "\n\n- Use the scientist and assignment counts as they stand after any removals.\n\n",
+          "result_start": 1324,
+          "result_end": 1403
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "task_id": "oracle_a2_013",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "multiturn_prompt": "Please implement the Oracle stored procedure named sp, with exactly the signature sp(arg1 NUMBER, arg2 VARCHAR2, arg3 NUMBER, arg4 VARCHAR2). The first argument is the minimum language-usage percentage, the second is the official-status value to apply, the third is the previous national-output value and threshold, and the fourth is the city name. In business terms: sp should align official-status flags on the language statistics that qualify under the attached design document, then, depending on how many flags were changed, either add a new country record with the third argument as its previous national output or set every city's name to the fourth argument. The attached design document is the authoritative specification for eligibility, branch selection, and all surrounding behaviour; follow it exactly. Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are the usual SQL null comparison semantics?",
+      "aliases": [
+        "SQL null comparison semantics",
+        "What happens when NULL is compared in SQL?",
+        "How do SQL comparisons treat NULL?"
+      ],
+      "answer": "In SQL, if either side of a comparison is NULL, the comparison is not true (it evaluates to UNKNOWN); in a qualification such as a WHERE or PL/SQL condition, UNKNOWN is treated as false.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Nulls make comparisons false",
+        "stage": "commonsense",
+        "span": [
+          3608,
+          3996
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Nulls make comparisons false** | For the percentage, top-language, life-expectancy, and national-output comparisons used in eligibility, if either side is null, that comparison is treated as not true. In particular, a null third argument or a null current national-output value fails the country match; a null first argument or a null language percentage fails the percentage floor. |",
+        "unit": "rule:Nulls make comparisons false",
+        "concept": "SQL null comparison semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How do null current official-status values compare with the second argument when deciding whether a row needs changing?",
+      "aliases": [
+        "What are the null-handling rules for the official-status equality test?",
+        "When is a row already equal to the official-status target and therefore skipped?"
+      ],
+      "answer": "Under SQL equality semantics, two nulls count as equal, so a row with a null current official-status marker and a null second argument is not selected. A null differs from every non-null value, so a row with a null current marker and a non-null second argument is selected, and a row with a non-null current marker and a null second argument is selected. A row whose non-null current marker equals a non-null second argument is not selected; every other non-null current marker differs and is selected. Rows already equal to the second argument are excluded in all cases.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Official-status change needed",
+        "stage": "reasoning",
+        "span": [
+          2743,
+          2985
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Official-status change needed** | The row's current official-status marker must differ from the second argument. Two nulls count as equal; a null differs from every non-null value. Rows already equal to the second argument are excluded. |",
+        "unit": "rule:Official-status change needed",
+        "invariant": "The official-status change needed test is SQL inequality between the row's current official-status marker and the second argument, under the usual SQL equality semantics."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is a holdfast marker?",
+      "aliases": [
+        "holdfast marker",
+        "what does holdfast marker mean?",
+        "when is the holdfast marker created?"
+      ],
+      "answer": "It is the savepoint named `sp_start`, created before any data change.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Start savepoint",
+        "stage": "jargon",
+        "span": [
+          2281,
+          2369
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Start savepoint** | The savepoint name `sp_start`, created before any data change. |",
+        "unit": "rule:Start savepoint"
+      },
+      "retracted_claim": null,
+      "term": "holdfast marker"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the greenroom gate?",
+      "aliases": [
+        "greenroom gate",
+        "what does clearing the greenroom gate require?",
+        "how does the greenroom gate work?"
+      ],
+      "answer": "A language row qualifies only if a country record with the same country code exists whose continent is exactly `Europe`, whose life expectancy is strictly greater than the average life expectancy of all country records on that continent (including that country record), and whose current national output is strictly less than the third argument.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "European country match",
+        "stage": "jargon",
+        "span": [
+          3144,
+          3522
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **European country match** | A language row qualifies only if a country record with the same country code exists whose continent is exactly `Europe`, whose life expectancy is strictly greater than the average life expectancy of all country records on that continent (including that country record), and whose current national output is strictly less than the third argument. |",
+        "unit": "rule:European country match"
+      },
+      "retracted_claim": null,
+      "term": "greenroom gate"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "what is the plaza stamp?",
+      "aliases": [
+        "plaza stamp",
+        "what does plaza stamp mean?",
+        "what value is written to city names in the city-update branch?"
+      ],
+      "answer": "In the city-update branch, it is the value placed in every city record's name field: the fourth argument.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "New city name value",
+        "stage": "jargon",
+        "span": [
+          4077,
+          4209
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **New city name value** | In the city-update branch, the value placed in every city record's name field is the fourth argument. |\n",
+        "unit": "rule:New city name value"
+      },
+      "retracted_claim": null,
+      "term": "plaza stamp"
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Does equality with a country's highest language percentage make a row selected?",
+      "aliases": [
+        "Is the top-language rule inclusive of the highest-percentage row?",
+        "Can a country's top language be selected by the cursor?"
+      ],
+      "answer": "The Section 4 rule is correct: a row qualifies only if its percentage is strictly less than the Top-language maximum, so a row equal to the maximum is not selected.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          5195,
+          5195
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "A language row is selected by the cursor when its percentage is less than or equal to the highest percentage among all language rows for the same country.\n\n",
+        "unit": "rule:Not a country's top language",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: Not a country's top language",
+          "text": "| **Not a country's top language** | The row's percentage must be strictly less than the **Top-language maximum**. |",
+          "value": "strictly less than"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "A language row is selected by the cursor when its percentage is less than or equal to the highest percentage among all language rows for the same country.",
+          "value": "less than or equal to"
+        }
+      ],
+      "truthful_side": "design_document.md: Not a country's top language",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Eligible language rows",
+      "text": "A countrylanguage row is in scope only when its Percentage is at least the first argument, its IsOfficial is not the second argument, and its Percentage is below the largest Percentage for the same CountryCode.",
+      "covers": [],
+      "anchor": {
+        "statement": "WHERE cl.\"Percentage\" >= para_Percentage\n      AND DECODE(cl.\"IsOfficial\", para_IsOfficial, 1, 0) = 0\n      AND cl.\"Percentage\" < (\n            SELECT MAX(cl2.\"Percentage\")\n            FROM \"countryla",
+        "span": [
+          197,
+          475
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Blank continent required",
+      "text": "Eligibility also requires that the country whose Code equals the row's CountryCode have Continent equal to an empty string. Any non-empty Continent makes the row ineligible.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND co.\"Continent\" = ''"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Above-average life expectancy required",
+      "text": "That country's LifeExpectancy must be strictly greater than the average LifeExpectancy of all countries sharing its Continent. At or below that average, the row is ineligible.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND co.\"LifeExpectancy\" > (\n                    SELECT AVG(co2.\"LifeExpectancy\")\n                    FROM \"country\" co2\n                    WHERE co2.\"Continent\" = co.\"Continent\"\n              )",
+        "span": [
+          651,
+          845
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "GNP below third argument required",
+      "text": "That country's GNP must be strictly less than the third argument. GNP equal to or above the third argument makes the row ineligible.",
+      "covers": [
+        "J2"
+      ],
+      "anchor": {
+        "statement": "AND co.\"GNP\" < para_GNPOld",
+        "span": [
+          860,
+          886
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Set official flag and count changes",
+      "text": "Every in-scope countrylanguage row has its IsOfficial changed to the second argument. The procedure counts these changed rows before choosing the next action.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"countrylanguage\"\n    SET \"IsOfficial\" = para_IsOfficial\n    WHERE CURRENT OF ref_cursor;\n    total_count := total_count + 1;",
+        "span": [
+          1093,
+          1225
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Branch on number of flag changes",
+      "text": "If fewer than three rows were changed, insert a new country row with GNPOld equal to the third argument. If three or more rows were changed, update every city row's Name to the fourth argument.",
+      "covers": [
+        "J3"
+      ],
+      "anchor": {
+        "statement": "IF total_count < 3 THEN\n    INSERT INTO \"country\" (\"GNPOld\") VALUES (para_GNPOld);\n  ELSE\n    UPDATE \"city\" SET \"Name\" = para_Name;\n  END IF;",
+        "span": [
+          1260,
+          1401
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Roll back everything on error",
+      "text": "On any error, undo all changes made during this call and raise the error again. No partial update remains.",
+      "covers": [],
+      "anchor": {
+        "statement": "EXCEPTION\n  WHEN OTHERS THEN\n    ROLLBACK TO sp_start;\n    RAISE;",
+        "span": [
+          1402,
+          1467
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "world_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable city , columns = [ ID ( NUMBER | primary key | values : 20 , 9 ) , Name ( VARCHAR2 | values : Zaanstad , Apeldoorn ) , CountryCode ( VARCHAR2 | values : NLD , NLD ) , District ( VARCHAR2 | values : Gelderland , Qandahar ) , Population ( NUMBER | values : 440900 , 138020 ) ]\ntable country , columns = [ Code ( VARCHAR2 | primary key | values : EST , ESP ) , Name ( VARCHAR2 | values : United Kingdom , Eritrea ) , Continent ( VARCHAR2 | values : Africa , Africa ) , Region ( VARCHAR2 | values : Northern Africa , Central Africa ) , SurfaceArea ( NUMBER | values : 48511 , 43094 ) , IndepYear ( NUMBER | values : 1991 , 1991 ) , Population ( NUMBER | values : 59225700 , 68470000 ) , LifeExpectancy ( NUMBER | values : 73.2 , 55.8 ) , GNP ( NUMBER | values : 15846 , 5328 ) , GNPOld ( NUMBER | values : 5924 , 6180 ) , LocalName ( VARCHAR2 | values : Ertra , Eesti ) , GovernmentForm ( VARCHAR2 | values : Constitutional Monarchy , Part of Denmark ) , HeadOfState ( VARCHAR2 | values : Negasso Gidada , Josefa Iloilo ) , Capital ( NUMBER | values : 3791 , 608 ) , Code2 ( VARCHAR2 | values : GH , FK ) ]\ntable countrylanguage , columns = [ CountryCode ( VARCHAR2 | primary key | values : ABW , AGO ) , Language ( VARCHAR2 | values : Ambo , Turkmenian ) , IsOfficial ( VARCHAR2 | values : F , F ) , Percentage ( NUMBER | values : 5.4 , 97.9 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Percentage NUMBER, para_IsOfficial VARCHAR2, para_GNPOld NUMBER, para_Name VARCHAR2) IS\n  CURSOR ref_cursor IS\n    SELECT cl.*\n    FROM \"countrylanguage\" cl\n    WHERE cl.\"Percentage\" >= para_Percentage\n      AND DECODE(cl.\"IsOfficial\", para_IsOfficial, 1, 0) = 0\n      AND cl.\"Percentage\" < (\n            SELECT MAX(cl2.\"Percentage\")\n            FROM \"countrylanguage\" cl2\n            WHERE cl2.\"CountryCode\" = cl.\"CountryCode\"\n          )\n      AND EXISTS (\n            SELECT 1\n            FROM \"country\" co\n            WHERE co.\"Code\" = cl.\"CountryCode\"\n              AND co.\"Continent\" = 'Europe'\n              AND co.\"LifeExpectancy\" > (\n                    SELECT AVG(co2.\"LifeExpectancy\")\n                    FROM \"country\" co2\n                    WHERE co2.\"Continent\" = co.\"Continent\"\n              )\n              AND co.\"GNP\" < para_GNPOld\n          )\n    FOR UPDATE;\n  rec ref_cursor%ROWTYPE;\n  total_count INTEGER := 0;\nBEGIN\n  SAVEPOINT sp_start;\n  OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;\n    UPDATE \"countrylanguage\"\n    SET \"IsOfficial\" = para_IsOfficial\n    WHERE CURRENT OF ref_cursor;\n    total_count := total_count + 1;\n  END LOOP;\n  CLOSE ref_cursor;\n  IF total_count < 3 THEN\n    INSERT INTO \"country\" (\"GNPOld\") VALUES (para_GNPOld);\n  ELSE\n    UPDATE \"city\" SET \"Name\" = para_Name;\n  END IF;\nEXCEPTION\n  WHEN OTHERS THEN\n    ROLLBACK TO sp_start;\n    RAISE;\nEND;",
+  "calls": [
+    "CALL sp(0, '', 100000, 'C');",
+    "CALL sp(0, 'F', 100000, NULL);",
+    "CALL sp(0, 'X', 100000, 'H');",
+    "CALL sp(-1, 'F', 100000, 'Zaanstad');",
+    "CALL sp(0, 'Z', 100000, 'Apeldoorn');",
+    "CALL sp(0, 'X', 100000, 'Zaanstad');",
+    "CALL sp(0, 'F', 1000000000, 'Apeldoorn');",
+    "CALL sp(-1, 'X', 1000000000, 'Rotterdam');"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-ora-a2",
+    "single_task": "oracle_a2_013",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 0,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 0,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 7121
+    },
+    "prompt_chars": {
+      "singleturn": 870,
+      "multiturn": 870
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 7,
+      "excluded": 2,
+      "wanted": 7,
+      "dropped": 0,
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

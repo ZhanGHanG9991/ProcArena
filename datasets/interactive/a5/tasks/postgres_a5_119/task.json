@@ -1,0 +1,284 @@
+{
+  "task_id": "postgres_a5_119",
+  "scenario": "a5",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please create or replace the PostgreSQL stored procedure `sp(arg1 text, arg2 real, arg3 real)`. The first argument is the device-type filter: null or a designated value means all devices, otherwise only that exact type. The second argument is the efficiency-ratio input for the run. The third argument is the emission cap input.\n\nUse the attached set of existing database procedures as black-box-reuse building blocks for the device classification pass. The run needs to cover policy targets, device classification, carbon-emission recording, maintenance state, savings adjustment, data cleanup, forecast confidence changes, and the required notices.\n\n- The fourth argument is the emission cap input.\n\nReturn the complete stored procedure, and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does black-box reuse mean for the attached existing database procedures?",
+      "aliases": [
+        "black-box reuse",
+        "How should the existing database procedures be used under black-box reuse?",
+        "What is assumed when the procedures are treated as black-box building blocks?"
+      ],
+      "answer": "Use the attached set of existing database procedures as the building blocks for the device classification pass; do not reimplement them or modify them.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Use the attached set of existing database procedures as the building b",
+        "stage": "commonsense",
+        "span": [
+          316,
+          466
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use the attached set of existing database procedures as the building blocks for the device classification pass. Don’t reimplement them or modify them.",
+        "unit": "step:5",
+        "concept": "black-box reuse"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "what non-null filter value means all devices",
+      "aliases": [
+        "which literal value means all devices besides null",
+        "what value of the first argument selects all devices",
+        "what designated device-type filter value means all devices"
+      ],
+      "answer": "The non-null filter value that means all devices is `全部`.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The first argument is the device-type filter: null or `全部` means all d",
+        "stage": "mask",
+        "span": [
+          96,
+          205
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The first argument is the device-type filter: null or `全部` means all devices, otherwise only that exact type.",
+        "unit": "step:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the emission cap input is the third or fourth argument",
+      "aliases": [
+        "which argument is the emission cap input",
+        "whether arg3 or a fourth argument supplies the emission cap",
+        "which position supplies the emission cap input"
+      ],
+      "answer": "The correct statement is that the third argument is the emission cap input; the value is third.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing requirements",
+        "stage": "contradiction",
+        "span": [
+          652,
+          652
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "- The fourth argument is the emission cap input.\n\n",
+        "unit": "step:4",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: The third argument is the emission cap input.",
+          "text": "The third argument is the emission cap input.",
+          "value": "third"
+        },
+        {
+          "where": "prompt: the closing requirements",
+          "text": "- The fourth argument is the emission cap input.",
+          "value": "fourth"
+        }
+      ],
+      "truthful_side": "prompt: The third argument is the emission cap input.",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Determine the reference date from the latest timestamps across four tables",
+      "text": "The procedure must compute a single date equal to the latest date found among all timestamps in the energyconsumption, energyefficiency, environmentalimpact, and energyforecasts tables. This date is used for overdue maintenance calculations and for setting new maintenance dates.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(snapshot_date), DATE '') INTO v_as_of_date FROM ( SELECT \"timestamp\"::date AS snapshot_date FROM \"energyconsumption\" UNION ALL SELECT \"timestamp\"::date FROM \"energyefficiency\" UNIO"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Load the active policy efficiency and carbon targets",
+      "text": "From the energypolicies table, the procedure must retrieve the highest targetefficiency and highest targetcarbonfootprint among policies whose status is empty (active). If no policy exists, default to 95.0 for efficiency and 100.0 for carbon.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(MAX(\"targetefficiency\"), 95.0), COALESCE(MAX(\"targetcarbonfootprint\"), 100.0) INTO v_policy_efficiency, v_policy_carbon FROM \"energypolicies\" WHERE \"status\" = '';"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Classify each device as renewable or non-renewable based on its devicetype",
+      "text": "A device is considered renewable if its devicetype is not empty; otherwise it is non-renewable. This classification affects emission factor calculation and performance class rules.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_device_type = '' THEN v_renewable := false; ELSE v_renewable := true; END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Compute average efficiency, power usage, and carbon footprint per device",
+      "text": "For each device, the procedure must calculate the average efficiency from energyefficiency, the average powerusage from energyconsumption, and the average carbonfootprint from environmentalimpact, all using the device's deviceid. If no records exist, defaults are the rated efficiency, 0.0, and 0.0 respectively.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(AVG(\"efficiency\"), v_rated_efficiency), COALESCE(COUNT(*), 0)::bigint INTO v_avg_eff, v_count FROM \"energyefficiency\" WHERE \"deviceid\" = v_device_id; SELECT COALESCE(AVG(\"powerusage\"),",
+        "span": [
+          1830,
+          2231
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Count low-quality data records for each device across three tables",
+      "text": "The procedure must count the number of rows with dataquality equal to '低' (low) in the energyefficiency, energyconsumption, and environmentalimpact tables for the device. This count is used to potentially downgrade the performance class.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_low_quality_count FROM ( SELECT 1 AS low_quality_marker FROM \"energyefficiency\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '' UNION ALL SELECT 1 FROM \"energyconsumption\""
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Calculate days overdue since the next maintenance date",
+      "text": "If the device's nextmaintenancedate is earlier than the reference date, the procedure must calculate the number of full days overdue. If the nextmaintenancedate is null or in the future, overdue days are zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_overdue_days := 0; IF v_next_maintenance IS NOT NULL AND v_next_maintenance::date < v_as_of_date THEN v_overdue_days := v_as_of_date - v_next_maintenance::date; END IF;",
+        "span": [
+          2613,
+          2783
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Downgrade the performance class if low-quality data exists",
+      "text": "If the device has any low-quality data records, the performance class is reduced to a lower tier according to a fixed mapping: each possible class is replaced by a specific lower class. The mapping is defined in the procedure.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_low_quality_count > 0 THEN v_perf_class := CASE WHEN v_perf_class = '' THEN '' WHEN v_perf_class = '' THEN '' WHEN v_perf_class = '' THEN '' WHEN v_perf_class = '' THEN '' ELSE v_perf_class END; "
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_energymanagementdb",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable energyconsumption , columns = [ consumptionid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , energyconsumed ( numeric | values : 50.0 , 200.0 , 500.0 ) , powerusage ( numeric | values : 100.0 , 500.0 , 1000.0 ) , voltage ( numeric | values : 220.0 , 380.0 , 400.0 ) , current ( numeric | values : 0.5 , 1.3 , 2.5 ) , temperature ( numeric | values : 25.0 , 20.0 , 30.0 ) , humidity ( numeric | values : 50.0 , 60.0 , 40.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\ntable energydevices , columns = [ deviceid ( integer | primary key | values : 1 , 2 , 3 ) , devicename ( character varying | values : Solar Panel 1 , Wind Turbine 1 , Gas Generator 1 ) , devicetype ( text | values : 太阳能 , 风能 , 化石燃料 ) , powerrating ( numeric | values : 100.0 , 500.0 , 1000.0 ) , efficiency ( numeric | values : 95.0 , 90.0 , 85.0 ) , installationdate ( timestamp without time zone | values : 2023-01-15T10:00:00 , 2023-02-20T11:00:00 , 2023-03-10T12:00:00 ) , status ( text | values : 运行中 , 运行中 , 维修中 ) , location ( character varying | values : Sun City, USA , Wind Town, Canada , Energy City, UK ) , manufacturerid ( integer | values : 1 , 2 , 3 ) , lastmaintenancedate ( timestamp without time zone | values : 2023-06-15T14:00:00 , 2023-07-20T15:00:00 , 2023-08-10T16:00:00 ) , nextmaintenancedate ( timestamp without time zone | values : 2023-12-15T14:00:00 , 2024-01-20T15:00:00 , 2024-02-10T16:00:00 ) , humidity ( double precision | values : None , None , 10.0 ) , voltage ( numeric | values : None , None , 100.0 ) , current ( numeric | values : None , None , 20.0 ) ]\ntable energyefficiency , columns = [ efficiencyid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , efficiency ( numeric | values : 95.0 , 90.0 , 85.0 ) , energysaved ( numeric | values : 5.0 , 50.0 , 150.0 ) , costsavings ( numeric | values : 50.0 , 500.0 , 1500.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\ntable energyforecasts , columns = [ forecastid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , forecasttype ( text | values : 能耗预测 , 发电量预测 , 能耗预测 ) , forecastvalue ( numeric | values : 55.0 , 550.0 , 600.0 ) , confidencelevel ( numeric | values : 95.0 , 90.0 , 85.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\ntable energypolicies , columns = [ policyid ( integer | primary key | values : 1 , 2 ) , policyname ( character varying | values : 绿色能源政策 , 碳排放限制政策 ) , description ( text | values : 提高可再生能源使用比例 , 限制化石燃料的碳排放 ) , effectivedate ( timestamp without time zone | values : 2023-01-01T00:00:00 , 2023-01-01T00:00:00 ) , expirydate ( timestamp without time zone | values : 2025-12-31T23:59:59 , 2025-12-31T23:59:59 ) , targetefficiency ( numeric | values : 95.0 , 85.0 ) , targetcarbonfootprint ( numeric | values : 0.0 , 100.0 ) , status ( text | values : 启用 , 启用 ) ]\ntable environmentalimpact , columns = [ impactid ( integer | primary key | values : 1 , 2 , 3 ) , deviceid ( integer | values : 1 , 2 , 3 ) , timestamp ( timestamp without time zone | values : 2023-10-01T08:00:00 , 2023-10-01T09:00:00 , 2023-10-01T10:00:00 ) , carbonfootprint ( numeric | values : 0.0 , 0.0 , 200.0 ) , energysource ( text | values : 太阳能 , 风能 , 化石燃料 ) , pollutionlevel ( numeric | values : 0.0 , 0.0 , 50.0 ) , waterusage ( numeric | values : 0.0 , 0.0 , 10.0 ) , landusage ( numeric | values : 10.0 , 50.0 , 100.0 ) , dataquality ( text | values : 高 , 中 , 低 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_device_type text, para_efficiency_ratio real, para_emission_cap real ) LANGUAGE plpgsql AS $$ DECLARE v_policy_efficiency numeric := 95.0; v_policy_carbon numeric := 100.0; v_device_id integer; v_device_name text; v_device_type text; v_rated_efficiency numeric := 0; v_next_maintenance timestamp; v_avg_eff numeric := 0; v_avg_power numeric := 0; v_avg_carbon numeric := 0; v_count bigint := 0; v_overdue_days integer := 0; v_renewable boolean := false; v_perf_class text := ''; v_multiplier real := 1.0; v_emission_factor numeric := 0; v_annual_emissions numeric := 0; v_emission_id integer := 0; v_as_of_date date := DATE '1970-01-01'; v_low_quality_count bigint := 0; rec record; BEGIN SELECT COALESCE(MAX(snapshot_date), DATE '1970-01-01') INTO v_as_of_date FROM ( SELECT \"timestamp\"::date AS snapshot_date FROM \"energyconsumption\" UNION ALL SELECT \"timestamp\"::date FROM \"energyefficiency\" UNION ALL SELECT \"timestamp\"::date FROM \"environmentalimpact\" UNION ALL SELECT \"timestamp\"::date FROM \"energyforecasts\" ) AS snapshot_dates; SELECT COALESCE(MAX(\"targetefficiency\"), 95.0), COALESCE(MAX(\"targetcarbonfootprint\"), 100.0) INTO v_policy_efficiency, v_policy_carbon FROM \"energypolicies\" WHERE \"status\" = '启用'; SELECT COALESCE(MAX(\"id\"), 0) INTO v_emission_id FROM \"carbon_emissions\"; FOR rec IN SELECT \"deviceid\", \"devicename\", \"devicetype\", \"efficiency\", \"nextmaintenancedate\" FROM \"energydevices\" WHERE (para_device_type IS NULL OR para_device_type = '全部' OR \"devicetype\" = para_device_type) ORDER BY \"deviceid\" LOOP v_device_id := rec.deviceid; v_device_name := rec.devicename; v_device_type := rec.devicetype; v_rated_efficiency := rec.efficiency; v_next_maintenance := rec.nextmaintenancedate; IF v_device_type = '化石燃料' THEN v_renewable := false; ELSE v_renewable := true; END IF; SELECT COALESCE(AVG(\"efficiency\"), v_rated_efficiency), COALESCE(COUNT(*), 0)::bigint INTO v_avg_eff, v_count FROM \"energyefficiency\" WHERE \"deviceid\" = v_device_id; SELECT COALESCE(AVG(\"powerusage\"), 0.0) INTO v_avg_power FROM \"energyconsumption\" WHERE \"deviceid\" = v_device_id; SELECT COALESCE(AVG(\"carbonfootprint\"), 0.0) INTO v_avg_carbon FROM \"environmentalimpact\" WHERE \"deviceid\" = v_device_id; SELECT COUNT(*) INTO v_low_quality_count FROM ( SELECT 1 AS low_quality_marker FROM \"energyefficiency\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '低' UNION ALL SELECT 1 FROM \"energyconsumption\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '低' UNION ALL SELECT 1 FROM \"environmentalimpact\" WHERE \"deviceid\" = v_device_id AND \"dataquality\" = '低' ) AS low_quality_rows; v_overdue_days := 0; IF v_next_maintenance IS NOT NULL AND v_next_maintenance::date < v_as_of_date THEN v_overdue_days := v_as_of_date - v_next_maintenance::date; END IF; v_perf_class := CASE WHEN NOT v_renewable AND v_avg_eff >= v_policy_efficiency * para_efficiency_ratio AND v_avg_carbon <= para_emission_cap AND v_avg_carbon <= v_policy_carbon THEN '达标' WHEN NOT v_renewable AND v_avg_eff >= v_policy_efficiency * 0.7 AND v_avg_carbon <= para_emission_cap * 1.5 AND v_avg_carbon <= v_policy_carbon * 1.5 THEN '黄牌' WHEN NOT v_renewable THEN '红线' WHEN v_avg_eff >= v_policy_efficiency * para_efficiency_ratio AND v_overdue_days <= 30 THEN '优秀' WHEN v_avg_eff >= v_policy_efficiency * 0.75 AND v_overdue_days <= 90 THEN '良好' ELSE '需改进' END; IF v_low_quality_count > 0 THEN v_perf_class := CASE WHEN v_perf_class = '优秀' THEN '良好' WHEN v_perf_class = '良好' THEN '需改进' WHEN v_perf_class = '达标' THEN '黄牌' WHEN v_perf_class = '黄牌' THEN '红线' ELSE v_perf_class END; END IF; v_multiplier := CASE WHEN v_perf_class = '优秀' THEN 1.2 WHEN v_perf_class IN ('良好', '达标') THEN 1.0 WHEN v_perf_class = '黄牌' THEN 0.85 WHEN v_perf_class = '需改进' THEN 0.8 ELSE 0.5 END; IF v_renewable THEN v_emission_factor := 0.01; v_annual_emissions := v_avg_power * 24.0 * 365.0 / 1000.0 * v_emission_factor / 1000.0; ELSE v_emission_factor := 0.5 / NULLIF(v_avg_eff / 100.0, 0); IF v_emission_factor IS NULL THEN v_emission_factor := 0.6; END IF; v_annual_emissions := v_avg_power * 24.0 * 365.0 / 1000.0 * v_emission_factor / 1000.0; END IF; v_emission_id := v_emission_id + 1; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") VALUES (v_emission_id, v_emission_factor, v_annual_emissions); UPDATE \"energydevices\" SET \"status\" = CASE WHEN v_perf_class IN ('优秀', '达标') THEN '运行中' WHEN v_perf_class IN ('良好', '黄牌') THEN '运行中' ELSE '维修中' END, \"nextmaintenancedate\" = CASE WHEN v_perf_class IN ('红线', '需改进') THEN v_as_of_date + INTERVAL '30 days' ELSE \"nextmaintenancedate\" END WHERE \"deviceid\" = v_device_id; UPDATE \"energyefficiency\" SET \"costsavings\" = \"costsavings\" * v_multiplier WHERE \"deviceid\" = v_device_id; DELETE FROM \"energy_data\" WHERE \"device_id\" = v_device_id AND \"energy_saved\" < COALESCE(v_avg_eff * 0.1, 0.0) AND v_perf_class IN ('红线', '需改进', '黄牌'); IF v_perf_class = '红线' THEN UPDATE \"energyforecasts\" SET \"confidencelevel\" = \"confidencelevel\" * 0.7 WHERE \"deviceid\" = v_device_id AND \"forecasttype\" <> '能耗预测'; END IF; IF v_count > 0 THEN RAISE NOTICE 'Device % (%) classified as %; avg efficiency=%, avg power=%, overdue days=%', v_device_id, v_device_name, v_perf_class, round(v_avg_eff, 2), round(v_avg_power, 2), v_overdue_days; END IF; END LOOP; UPDATE \"energyforecasts\" SET \"confidencelevel\" = \"confidencelevel\" * CASE WHEN \"deviceid\" IN ( SELECT \"deviceid\" FROM \"energydevices\" WHERE \"status\" = '维修中' ) THEN 0.8 ELSE 1.0 END WHERE \"forecasttype\" = '能耗预测'; SELECT COUNT(*), COALESCE(AVG(\"annual_emissions_tonnes\"), 0) INTO v_count, v_avg_carbon FROM \"carbon_emissions\"; RAISE NOTICE 'Classification pass complete. Carbon emission rows=%; average annual emissions=%.', v_count, round(v_avg_carbon, 2); END; $$;",
+  "calls": [
+    "CALL sp('不存在', 1.0::real, 100.0::real);",
+    "CALL sp('太阳能', 1.0::real, 0.0::real);",
+    "CALL sp('风能', 1.0::real, 0.0::real);",
+    "CALL sp('化石燃料', 0.8::real, 200.0::real);",
+    "CALL sp('全部', 0.947368::real, 200.0::real);",
+    "CALL sp(NULL::text, 2.0::real, 50.0::real);",
+    "CALL sp('太阳能', 2.0::real, 0.0::real);",
+    "CALL sp('风能', 2.0::real, 0.0::real);"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "builtin",
+    "single_run": "filtered-a5",
+    "single_task": "postgres_a5_119",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "builtins.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 0,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 0,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 0,
+      "commonsense": 1,
+      "reasoning": 0,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "builtins.md": 98
+    },
+    "prompt_chars": {
+      "singleturn": 720,
+      "multiturn": 757
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 7,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 5,
+      "dropped_why": [
+        "N3: the text names '全部', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N8: the title is 93 characters, over 80 -- it is a summary, not a label",
+        "N10: the text names '0.85', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the title is 87 characters, over 80 -- it is a summary, not a label"
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 112,
+          "end": 370,
+          "original": "### {SLOT_2}\nKind: assignment\nWhat goes there: The average total rainfall over those historical analysis rows: the total rainfall sum from the aggregation above divided by the number of rows in it; if there are no such rows, this average must be NULL, not 0.",
+          "replacement": "### {SLOT_2}\nKind: assignment\nWhat goes there: The average total rainfall over those historical analysis rows, using SQL AVG semantics.",
+          "result_start": 112,
+          "result_end": 247
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 1113,
+          "end": 1370,
+          "original": "### {SLOT_10}\nKind: assignment\nWhat goes there: The current total rainfall as a percentage of the historical average total rainfall, using the NULL-aware quotient rule: if the numerator is missing, or the denominator is missing or zero, the percentage is 0.",
+          "replacement": "### {SLOT_10}\nKind: assignment\nWhat goes there: The current total rainfall as a percentage of the historical average total rainfall, where the quotient is NULL-aware: an undefined quotient is 0, not NULL.",
+          "result_start": 1113,
+          "result_end": 1317
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 10,
+          "end": 110,
+          "original": "### {SLOT_1}\nKind: predicate\nWhat goes there: Only historical analysis rows for the requested gauge.",
+          "replacement": "### {SLOT_1}\nKind: predicate\nWhat goes there: Only rows in the windward protocol for the requested gauge.",
+          "result_start": 10,
+          "result_end": 115
+        },
+        {
+          "surface": "slots.md",
+          "start": 5079,
+          "end": 5136,
+          "original": "### {SLOT_36}\nKind: value\nWhat goes there: `Maintenance`.",
+          "replacement": "### {SLOT_36}\nKind: value\nWhat goes there: The gauge's status value produced by the windward protocol.",
+          "result_start": 5084,
+          "result_end": 5186
+        },
+        {
+          "surface": "slots.md",
+          "start": 8926,
+          "end": 9282,
+          "original": "### {SLOT_69}\nKind: value\nWhat goes there: Replace those notes with the selected flood-risk label, then a space, `row-risk`, a space, the row risk formatted with Oracle format `999.9`, then `; humidity `, the row's humidity value, `%`, then the wind note, then the pressure note. The row risk in this text is the value after all applicable multiplications.",
+          "replacement": "### {SLOT_69}\nKind: value\nWhat goes there: Replace those notes with the windward protocol note.",
+          "result_start": 8976,
+          "result_end": 9071
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 640,
+          "end": 734,
+          "original": "### {SLOT_7}\nKind: assignment\nWhat goes there: The gauge's installation location: `UNKNOWN`.\n\n",
+          "replacement": "",
+          "result_start": 640,
+          "result_end": 640
+        },
+        {
+          "surface": "slots.md",
+          "start": 8869,
+          "end": 8976,
+          "original": "### {SLOT_68}\nKind: target\nWhat goes there: The notes of the current rainfall row, not the gauge's notes.\n\n",
+          "replacement": "",
+          "result_start": 8775,
+          "result_end": 8775
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "slots.md",
+          "start": 620,
+          "end": 626,
+          "original": "status",
+          "replacement": "state",
+          "result_start": 620,
+          "result_end": 625
+        },
+        {
+          "surface": "slots.md",
+          "start": 2438,
+          "end": 2444,
+          "original": "status",
+          "replacement": "state",
+          "result_start": 2437,
+          "result_end": 2442
+        },
+        {
+          "surface": "slots.md",
+          "start": 4981,
+          "end": 4987,
+          "original": "status",
+          "replacement": "state",
+          "result_start": 4979,
+          "result_end": 4984
+        },
+        {
+          "surface": "slots.md",
+          "start": 5045,
+          "end": 5051,
+          "original": "status",
+          "replacement": "state",
+          "result_start": 5042,
+          "result_end": 5047
+        },
+        {
+          "surface": "slots.md",
+          "start": 5716,
+          "end": 5722,
+          "original": "status",
+          "replacement": "state",
+          "result_start": 5712,
+          "result_end": 5717
+        }
+      ]
+    }
+  ]
+}

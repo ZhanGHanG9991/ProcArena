@@ -1,0 +1,168 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1643,
+          "end": 1742,
+          "original": "| **Updated bus value** | The fetched full-time value followed immediately by **Updated suffix**. |",
+          "replacement": "| **Updated bus value** | The fetched full-time value with **Updated suffix**, using string suffixing. |",
+          "result_start": 1643,
+          "result_end": 1747
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1357,
+          "end": 1405,
+          "original": "| **Cursor row cap** | The exact integer `10`. |",
+          "replacement": "| **Cursor row cap** | The **lantern quota**. |",
+          "result_start": 1357,
+          "result_end": 1404
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1748,
+          "end": 1818,
+          "original": "| **Updated driver home-city value** | The exact text `UPDATED_LOG`. |",
+          "replacement": "| **Updated driver home-city value** | The **blue docket stamp**. |",
+          "result_start": 1747,
+          "result_end": 1814
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2027,
+          "end": 2099,
+          "original": "| **Finished driver home-city value** | The exact text `finished_log`. |",
+          "replacement": "| **Finished driver home-city value** | The **copper quay stamp**. |",
+          "result_start": 2023,
+          "result_end": 2091
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2469,
+          "end": 2574,
+          "original": "| **Above-argument bus value** | The second argument followed immediately by **Above-argument suffix**. |",
+          "replacement": "| **Above-argument bus value** | The **rook braid**. |",
+          "result_start": 2461,
+          "result_end": 2515
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2810,
+          "end": 2824,
+          "original": "Cursor row cap",
+          "replacement": "lantern quota",
+          "result_start": 2751,
+          "result_end": 2764
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5987,
+          "end": 6001,
+          "original": "Cursor row cap",
+          "replacement": "lantern quota",
+          "result_start": 5886,
+          "result_end": 5899
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6022,
+          "end": 6036,
+          "original": "Cursor row cap",
+          "replacement": "lantern quota",
+          "result_start": 5920,
+          "result_end": 5933
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6086,
+          "end": 6100,
+          "original": "Cursor row cap",
+          "replacement": "lantern quota",
+          "result_start": 5983,
+          "result_end": 5996
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3652,
+          "end": 3682,
+          "original": "Updated driver home-city value",
+          "replacement": "blue docket stamp",
+          "result_start": 3592,
+          "result_end": 3609
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4055,
+          "end": 4086,
+          "original": "Finished driver home-city value",
+          "replacement": "copper quay stamp",
+          "result_start": 3982,
+          "result_end": 3999
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5304,
+          "end": 5328,
+          "original": "Above-argument bus value",
+          "replacement": "rook braid",
+          "result_start": 5217,
+          "result_end": 5227
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1405,
+          "end": 1456,
+          "original": "| **Initial bus marker** | The exact text `init`. |",
+          "replacement": "| **Initial bus marker** | The initial text marker applied to school-bus full-time values. |",
+          "result_start": 1405,
+          "result_end": 1497
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2398,
+          "end": 2460,
+          "original": "| **Above-argument suffix** | The exact text `_above_param`. |",
+          "replacement": "| **Above-argument suffix** | The suffix text used for the above-argument construction. |",
+          "result_start": 2439,
+          "result_end": 2528
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5381,
+          "end": 5526,
+          "original": "13. Finally, remove every school bus whose school number equals the first argument. Then remove every driver whose age equals the third argument.",
+          "replacement": "13. Finally, remove every school bus whose school number equals the first argument and every driver whose age equals the third argument.",
+          "result_start": 5449,
+          "result_end": 5585
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 5587,
+          "end": 5587,
+          "original": "",
+          "replacement": "In this processing specification, **Finished bus value** is the exact text `complete`.\n\n",
+          "result_start": 5587,
+          "result_end": 5675
+        }
+      ]
+    }
+  ]
+}

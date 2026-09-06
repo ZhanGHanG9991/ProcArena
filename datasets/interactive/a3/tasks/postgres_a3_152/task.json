@@ -1,0 +1,423 @@
+{
+  "task_id": "postgres_a3_152",
+  "scenario": "a3",
+  "dialect": "postgres",
+  "multiturn_prompt": "Please write one PostgreSQL PL/pgSQL stored procedure named `sp` with exactly `sp(arg1 integer, arg2 real, arg3 real)`. The names are placeholders. The first argument is the minimum usage time in minutes, the second is the energy budget in joules, and the third is the fallback efficiency cutoff. It returns no rows and has no output arguments. Use examples.md as worked cases to check against.\n\nStay inside the Lantern rail. Don’t touch anything else.\n\nInternal numeric totals and counters start at 0. The internal average energy starts at 0. The average and working emission factor start at 0.0002. The internal efficiency cutoff starts at 0.5. The emission multiplier starts at 1.0.\n\nSaved-energy records with a missing saved amount or a saved amount less than or equal to 0 must be gone before any per-mouse prior saved total is worked out.\n\nWork out the count of usage sessions that have a matching catalogued mouse, and the average energy consumed over those same matched sessions. Missing energy values are ignored by the average. If there are no matched sessions, or the average is missing, use 0. The count is internal only.\n\nThe working emission factor is the PostgreSQL AVG of emission factor across all carbon-emissions ledger entries, with its standard null-handling semantics. If that aggregate result is missing, use 0.0002. Use this same working factor for every later emission calculation and for any new ledger entry.\n\nThe effective efficiency cutoff comes from fuzzy-membership rules whose variable name is exactly 'efficiency' and membership level is exactly 'high'. If any exist, use the threshold from one of those rules; if that threshold is missing, the cutoff is missing. If none exist, use the third argument converted to a numeric value.\n\nA candidate is every usage-session, catalogued-mouse, sensor, and maker combination where the session’s mouse matches the catalogued mouse, the catalogued mouse matches the sensor’s mouse, the catalogued mouse’s maker matches the maker, and the usage duration is greater than or equal to the first argument. The comparison is inclusive. Missing duration or a missing first argument means it is not a candidate. Do not collapse duplicate combinations if more than one sensor row matches. Process candidates in ascending usage-session number.\n\nFor each candidate, the mouse’s prior saved-energy total is the nonrecursive cleaned baseline for the same device: absent baseline energy is zero, and candidate saved-energy rows from this run never feed back into any prior total.\n\nFor each candidate, calculate the efficiency score this way. Distance per joule is distance, missing as 0, divided by energy consumed, missing as 0, then multiplied by 1000.0; if that denominator is 0, the component is missing rather than an error. Performance ratio is sensor max DPI, missing as 0, divided by acceleration G, missing as 0, plus polling rate, missing as 0, divided by 1000.0; if acceleration is 0 the first part is missing, and ordinary null arithmetic applies to the sum. Weight factor is 150.0 divided by mouse weight, missing as 0; if weight is 0 it is missing, and if the result is strictly greater than 1.5 cap it to 1.5. Wireless means the wireless flag is exactly 1. Wireless candidates use battery life, missing as 0, divided by 100.0 and capped above at 1.0. All others, including missing wireless flag, use cable length, missing as 0, divided by 2.0 and capped above at 1.0. No lower cap. Sensor factor is sensor life, missing as 0, divided by 15000.0 and capped above at 1.0. No lower cap.\n\nThe base score is 35 percent distance per joule, 25 percent performance ratio, 15 percent weight factor, 15 percent battery-or-cable factor, and 10 percent sensor factor, using 0.35, 0.25, 0.15, 0.15, and 0.10. If the weighted sum is missing, the base score is 0.\n\nAdd 0.05 after that when sensor max DPI, missing as 0, is strictly greater than 0 and the session’s average DPI, missing as 0, is at least 0.80 times that sensor max DPI. The comparison is inclusive. Missing or zero sensor max DPI gets no bonus.\n\nSubtract 0.10 after that when the session start time is present, the sensor last calibration date is present, and that calibration date is strictly earlier than the date part of the start time minus 60 calendar days. Exactly 60 days before is not penalised.\n\nA candidate is high efficiency only when the final score is greater than or equal to the effective cutoff. The comparison is inclusive. If that is not true, including a missing cutoff, it is low efficiency. Low-efficiency candidates only increment the internal low count; they create no saved-energy row and do not change emission totals.\n\nFor each high-efficiency candidate, increment the internal high count. The emission multiplier is 1.15 if maker market share, missing as 0, is strictly greater than 20.0; otherwise 1.0. Saved energy starts as 0.08 times energy consumed, missing as 0, plus clicks, missing as 0, divided by 100.0, plus 0.02 times that candidate’s prior saved-energy total. If the mouse is wireless exactly 1 and battery life, missing as 0, is greater than or equal to 50, multiply saved energy by 1.05. Then, if calibration count is present and less than or equal to 3, multiply it by 1.03. Then, if maker market share, missing as 0, is strictly less than 15.0, cap saved energy to the lesser of its current value and 0.08 times energy consumed, missing as 0. Exactly 15.0 is not capped.\n\nAdd final saved energy to the internal total saved-energy accumulator. Add final saved energy times the working emission factor times the emission multiplier to total emission reduction. Create one saved-energy record for the candidate mouse with that final saved energy. Its time is the session end time if present, otherwise the session start time if present, otherwise timestamp '2000-01-01 00:00:00'.\n\nAfter all candidates, the carbon-emissions ledger still runs even if there were no candidates. If the current ledger count is greater than 0, try to reduce only one existing entry. The attempted reduction is total emission reduction times 1.2 when the earlier average session energy is strictly greater than the second argument converted to numeric; if that comparison is not true, including a missing second argument, use unscaled total emission reduction. Change that entry only if its annual emissions tonnes are greater than or equal to the attempted reduction. The comparison is inclusive. Missing annual emissions means no change. If exactly one entry changes, insert no ledger entry, including when the attempted reduction is 0 and the row qualifies. If no entry changes, insert a new ledger entry whose row number is one more than the current maximum, treating no maximum as 0, whose emission factor is the working emission factor, and whose annual emissions tonnes are the unscaled total emission reduction even if the failed attempt used the 1.2 multiplier.\n\nIf the ledger count is 0, insert one ledger entry with row number 1, emission factor equal to the working emission factor, and annual emissions tonnes equal to the unscaled total emission reduction.\n\nApply the Mica box protocol.\n\nThe DPI bonus remains 0.05 when sensor max DPI, missing as 0, is strictly greater than 0 and the session’s average DPI, missing as 0, is at least 0.75 times that sensor max DPI; the comparison is inclusive, and missing or zero sensor max DPI gets no bonus.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "examples.md",
+      "kind": "how the procedure is called",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What are PostgreSQL AVG's standard null-handling semantics here?",
+      "aliases": [
+        "PostgreSQL AVG null-handling semantics",
+        "Does PostgreSQL AVG include missing emission-factor values?",
+        "When is a PostgreSQL AVG result missing?"
+      ],
+      "answer": "PostgreSQL AVG ignores NULL values and returns NULL when there are no non-NULL inputs, including no ledger entries or all missing factors.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The working emission factor is the average emission factor across all ",
+        "stage": "commonsense",
+        "span": [
+          1891,
+          2206
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The working emission factor is the average emission factor across all carbon-emissions ledger entries, ignoring missing values. If that average is missing, including no ledger entries or all missing factors, use 0.0002. Use this same working factor for every later emission calculation and for any new ledger entry.",
+        "unit": "requirement:5",
+        "concept": "PostgreSQL AVG null-handling semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What concrete baseline is used for a candidate’s prior saved-energy total?",
+      "aliases": [
+        "How is the nonrecursive cleaned baseline for the same device calculated?",
+        "Which saved-energy rows count toward a candidate’s prior saved-energy total?",
+        "Do saved-energy rows created earlier in this run affect later candidates’ prior totals?"
+      ],
+      "answer": "For each candidate, calculate the mouse’s prior saved-energy total as the sum of cleaned saved-energy records for the same device. If there are no such records, or the sum is missing, use 0. The summed records are a snapshot after the initial cleanup and before any new candidate saved-energy rows from this run count, so saved-energy rows created for candidates during this run do not affect any candidate’s prior saved-energy total.",
+      "anchor": {
+        "file": "prompt",
+        "section": "For each candidate, the mouse’s prior saved-energy total is the sum of",
+        "stage": "reasoning",
+        "span": [
+          3070,
+          3358
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "For each candidate, the mouse’s prior saved-energy total is the sum of cleaned saved-energy records for the same device. If there are none, or the sum is missing, use 0. This total is a snapshot after the initial cleanup and before any new candidate saved-energy rows from this run count.",
+        "unit": "requirement:8",
+        "invariant": "A candidate’s prior saved-energy total is a nonrecursive per-device baseline: it reflects only the cleaned saved-energy state before this run’s candidate rows can feed back, with an empty baseline equal to zero."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "what is the Lantern rail",
+      "aliases": [
+        "Lantern rail",
+        "what does Lantern rail include",
+        "what is inside the Lantern rail",
+        "what does staying inside the Lantern rail mean"
+      ],
+      "answer": "The Lantern rail means that only these business areas and fields are in scope: saved-energy records, using device, saved amount, and event time; usage sessions, using session number, mouse, start and end times, distance moved in meters, clicks, average DPI, duration minutes, and energy consumed in joules; mouse catalogue entries, using mouse, model name, weight in grams, wireless flag, battery life hours, cable length meters, and maker; sensor data, using mouse, max DPI, acceleration G, polling rate Hz, sensor life hours, last calibration date, and calibration count; makers, using maker and market share percent; carbon-emissions ledger entries, using row number, emission factor, and annual emissions tonnes; fuzzy-membership rules, using rule number, variable name, membership level, and threshold value. Nothing else may be touched.",
+      "anchor": {
+        "file": "prompt",
+        "section": "Only these business areas and fields are in scope: saved-energy record",
+        "stage": "jargon",
+        "span": [
+          396,
+          1208
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Only these business areas and fields are in scope: saved-energy records, using device, saved amount, and event time; usage sessions, using session number, mouse, start and end times, distance moved in meters, clicks, average DPI, duration minutes, and energy consumed in joules; mouse catalogue entries, using mouse, model name, weight in grams, wireless flag, battery life hours, cable length meters, and maker; sensor data, using mouse, max DPI, acceleration G, polling rate Hz, sensor life hours, last calibration date, and calibration count; makers, using maker and market share percent; carbon-emissions ledger entries, using row number, emission factor, and annual emissions tonnes; fuzzy-membership rules, using rule number, variable name, membership level, and threshold value. Don’t touch anything else.",
+        "unit": "requirement:1"
+      },
+      "retracted_claim": null,
+      "term": "Lantern rail"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "what is the Mica box protocol",
+      "aliases": [
+        "Mica box protocol",
+        "what does Mica box protocol require",
+        "what does applying the Mica box protocol mean",
+        "what is covered by the Mica box protocol"
+      ],
+      "answer": "The Mica box protocol means the total record count, high-efficiency count, low-efficiency count, and total saved-energy accumulator are not returned and are not written anywhere except through the effects above. It also means adding no explicit exception handlers, commits, rollbacks, retries, notices, or custom error handling; division by zero in the described components becomes missing components as described, and other PostgreSQL errors propagate to the caller.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The total record count, high-efficiency count, low-efficiency count, a",
+        "stage": "jargon",
+        "span": [
+          7907,
+          8337
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The total record count, high-efficiency count, low-efficiency count, and total saved-energy accumulator are not returned and are not written anywhere except through the effects above. Add no explicit exception handlers. No commits, rollbacks, retries, notices, or custom error handling. Division by zero in the described components must become missing components as described; other PostgreSQL errors must propagate to the caller.",
+        "unit": "requirement:18"
+      },
+      "retracted_claim": null,
+      "term": "Mica box protocol"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "which fuzzy-membership rule supplies the threshold when matching rules exist",
+      "aliases": [
+        "which matching efficiency rule is used for the cutoff",
+        "which high efficiency fuzzy rule threshold should be selected",
+        "how to choose among multiple matching fuzzy-membership rules"
+      ],
+      "answer": "When matching fuzzy-membership rules exist, use the threshold from the rule with the smallest rule number.",
+      "anchor": {
+        "file": "prompt",
+        "section": "The effective efficiency cutoff comes from fuzzy-membership rules whos",
+        "stage": "mask",
+        "span": [
+          1437,
+          1770
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "The effective efficiency cutoff comes from fuzzy-membership rules whose variable name is exactly 'efficiency' and membership level is exactly 'high'. If any exist, use the threshold from the smallest rule number; if that threshold is missing, the cutoff is missing. If none exist, use the third argument converted to a numeric value.",
+        "unit": "requirement:6"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "which existing ledger entry is tried for reduction when ledger entries already exist",
+      "aliases": [
+        "which carbon-emissions ledger row is targeted for reduction",
+        "which existing emissions entry should be reduced",
+        "how to choose the ledger entry to reduce when the ledger count is greater than 0"
+      ],
+      "answer": "When the current ledger count is greater than 0, try to reduce only the entry with the smallest row number.",
+      "anchor": {
+        "file": "prompt",
+        "section": "After all candidates, the carbon-emissions ledger still runs even if t",
+        "stage": "mask",
+        "span": [
+          5853,
+          6949
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "After all candidates, the carbon-emissions ledger still runs even if there were no candidates. If the current ledger count is greater than 0, try to reduce only the entry with the smallest row number. The attempted reduction is total emission reduction times 1.2 when the earlier average session energy is strictly greater than the second argument converted to numeric; if that comparison is not true, including a missing second argument, use unscaled total emission reduction. Change that smallest entry only if its annual emissions tonnes are greater than or equal to the attempted reduction. The comparison is inclusive. Missing annual emissions means no change. If exactly one entry changes, insert no ledger entry, including when the attempted reduction is 0 and the row qualifies. If no entry changes, insert a new ledger entry whose row number is one more than the current maximum, treating no maximum as 0, whose emission factor is the working emission factor, and whose annual emissions tonnes are the unscaled total emission reduction even if the failed attempt used the 1.2 multiplier.",
+        "unit": "requirement:16"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "whether the DPI bonus threshold is 0.80 or 0.75 times sensor max DPI",
+      "aliases": [
+        "whether average DPI must reach 80% or 75% of sensor max DPI for the bonus",
+        "which multiplier applies to sensor max DPI for the DPI bonus",
+        "what fraction of sensor max DPI is required for the 0.05 bonus"
+      ],
+      "answer": "The original requirement is right: the DPI bonus threshold is 0.80 times sensor max DPI.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          7146,
+          7146
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "The DPI bonus remains 0.05 when sensor max DPI, missing as 0, is strictly greater than 0 and the session’s average DPI, missing as 0, is at least 0.75 times that sensor max DPI; the comparison is inclusive, and missing or zero sensor max DPI gets no bonus.\n\n",
+        "unit": "requirement:11",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: Add 0.05 after that when sensor max DPI, missing as 0, is strictly gre",
+          "text": "Add 0.05 after that when sensor max DPI, missing as 0, is strictly greater than 0 and the session’s average DPI, missing as 0, is at least 0.80 times that sensor max DPI. The comparison is inclusive. Missing or zero sensor max DPI gets no bonus.",
+          "value": "0.80"
+        },
+        {
+          "where": "prompt: the closing note",
+          "text": "The DPI bonus remains 0.05 when sensor max DPI, missing as 0, is strictly greater than 0 and the session’s average DPI, missing as 0, is at least 0.75 times that sensor max DPI; the comparison is inclusive, and missing or zero sensor max DPI gets no bonus.",
+          "value": "0.75"
+        }
+      ],
+      "truthful_side": "prompt: Add 0.05 after that when sensor max DPI, missing as 0, is strictly gre",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Cleanup of saved-energy records",
+      "text": "Before any processing, delete all saved-energy records (energy_data) where the saved amount is missing or not greater than zero. This includes negative or zero values.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"energy_data\" WHERE \"energy_saved\" <= 0 OR \"energy_saved\" IS NULL;",
+        "span": [
+          868,
+          946
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Matched session count and average energy",
+      "text": "Count the number of usage sessions that have a matching mouse in the catalogue (usage_records joined with mice). Also compute the average energy consumed over those matched sessions, ignoring missing energy values. If there are no matched sessions, use zero for both count and average.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*), COALESCE(AVG(u.\"energy_consumed_joules\"), 0) INTO v_total_records, v_avg_energy FROM \"usage_records\" u JOIN \"mice\" m ON u.\"mouse_id\" = m.\"mouse_id\";",
+        "span": [
+          947,
+          1112
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Effective efficiency cutoff from fuzzy rules or parameter",
+      "text": "Look up fuzzy-membership rules where the variable name is exactly 'efficiency' and the membership level is exactly 'high'. If one or more exist, use the threshold from the smallest rule number. If that threshold is missing, the cutoff is missing. If none exist, use the third argument (fallback efficiency cutoff) as the cutoff.",
+      "covers": [
+        "M1"
+      ],
+      "anchor": {
+        "statement": "SELECT \"threshold_value\" INTO v_fuzzy_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = '' AND \"membership_level\" = '' ORDER BY \"id\" LIMIT 1;\nIF FOUND THEN v_efficiency_threshold := v_fuzzy_th"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Candidate selection and ordering",
+      "text": "Consider every combination of usage session, catalogued mouse, sensor, and maker where the session's mouse matches the catalogued mouse, the catalogued mouse matches the sensor's mouse, the catalogued mouse's maker matches the maker, and the usage duration is at least the first argument. Missing duration or first argument means not a candidate. Process candidates in ascending usage-session number.",
+      "covers": [],
+      "anchor": {
+        "statement": "FOR rec IN SELECT u.\"record_id\", u.\"mouse_id\", u.\"start_time\", u.\"end_time\", u.\"distance_moved_meters\", u.\"clicks\", u.\"average_dpi\", u.\"usage_duration_minutes\", u.\"energy_consumed_joules\", m.\"model\", ",
+        "span": [
+          1616,
+          2470
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Prior saved-energy total per candidate",
+      "text": "For each candidate, the prior saved-energy total is the sum of all cleaned saved-energy records (energy_data) for the same device. If there are none or the sum is missing, use zero. This total is taken after the initial cleanup and before any new saved-energy rows from this run.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "COALESCE((SELECT SUM(\"energy_saved\") FROM \"energy_data\" WHERE \"device_id\" = m.\"mouse_id\"), 0) AS total_energy_saved",
+        "span": [
+          2076,
+          2191
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Distance per joule component",
+      "text": "Compute distance per joule as (distance, missing as 0) divided by (energy consumed, missing as 0), then multiplied by 1000. If energy consumed is zero, the component is missing rather than causing an error.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_distance_per_joule := COALESCE(rec.distance_moved_meters, 0) / NULLIF(COALESCE(rec.energy_consumed_joules, 0), 0) * 1000.0;",
+        "span": [
+          2471,
+          2596
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Performance ratio component",
+      "text": "Compute performance ratio as (sensor max DPI, missing as 0) divided by (acceleration G, missing as 0) plus (polling rate, missing as 0) divided by 1000. If acceleration is zero, the first part is missing; ordinary null arithmetic applies to the sum.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_performance_ratio := (COALESCE(rec.max_dpi, 0)::numeric / NULLIF(COALESCE(rec.acceleration_g, 0), 0)) + (COALESCE(rec.polling_rate_hz, 0)::numeric / 1000.0);",
+        "span": [
+          2597,
+          2756
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Weight factor with cap",
+      "text": "Compute weight factor as 150 divided by mouse weight (missing as 0). If weight is zero, the factor is missing. If the result is strictly greater than 1.5, cap it to 1.5.",
+      "covers": [],
+      "anchor": {
+        "statement": "v_weight_factor := 150.0 / NULLIF(COALESCE(rec.weight_grams, 0), 0);\nIF v_weight_factor > 1.5 THEN v_weight_factor := 1.5; END IF;",
+        "span": [
+          2757,
+          2887
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "lc_mouse",
+    "dialect": "postgres",
+    "schema_text": "database schema :\ntable carbon_emissions , columns = [ id ( integer | primary key ) , emission_factor ( numeric ) , annual_emissions_tonnes ( numeric ) ]\ntable energy_data , columns = [ device_id ( integer ) , energy_saved ( numeric ) , timestamp ( timestamp without time zone ) ]\ntable fuzzy_membership , columns = [ id ( integer | primary key ) , variable_name ( character varying ) , membership_level ( character varying ) , threshold_value ( numeric ) ]\ntable manufacturers , columns = [ manufacturer_id ( integer | primary key | values : 1 , 2 , 3 ) , manufacturer_name ( character varying | values : Logitech , Razer , Corsair ) , country ( character varying | values : Switzerland , USA , USA ) , revenue_usd ( numeric | values : 5000000000.0 , 1200000000.0 , 1800000000.0 ) , profit_usd ( numeric | values : 1200000000.0 , 300000000.0 , 400000000.0 ) , market_share_percent ( numeric | values : 25.5 , 15.0 , 12.0 ) , employees ( integer | values : 8000 , 1500 , 2000 ) , founded_year ( integer | values : 1981 , 2005 , 1994 ) , headquarters ( character varying | values : Lausanne, Switzerland , Irvine, California, USA , Fremont, California, USA ) , website ( character varying | values : https://www.logitech.com , https://www.razer.com , https://www.corsair.com ) , contact_email ( character varying | values : support@logitech.com , support@razer.com , support@corsair.com ) ]\ntable mice , columns = [ mouse_id ( integer | primary key | values : 1 , 2 , 3 ) , model ( character varying | values : G502 HERO , DeathAdder V2 , Dark Core RGB Pro ) , manufacturer_id ( integer | values : 1 , 2 , 3 ) , sensor_type ( character varying | values : Optical , Optical , Optical ) , dpi ( integer | values : 16000 , 20000 , 18000 ) , buttons ( integer | values : 11 , 8 , 8 ) , weight_grams ( numeric | values : 121.0 , 82.0 , 133.0 ) , is_wireless ( smallint | values : 0 , 0 , 1 ) , battery_life_hours ( integer | values : None , None , 50 ) , release_date ( date | values : 2020-01-01 , 2021-03-15 , 2022-05-10 ) , price_usd ( numeric | values : 79.99 , 69.99 , 99.99 ) , tracking_speed_ips ( numeric | values : 400.0 , 450.0 , 400.0 ) , acceleration_g ( numeric | values : 10.0 , 50.0 , 40.0 ) , polling_rate_hz ( integer | values : 1000 , 1000 , 2000 ) , cable_length_meters ( numeric | values : 2.1 , 1.8 , None ) ]\ntable sensor_data , columns = [ sensor_id ( integer | primary key | values : 1 , 2 , 3 ) , mouse_id ( integer | values : 1 , 2 , 3 ) , sensor_type ( character varying | values : Optical , Optical , Optical ) , max_dpi ( integer | values : 16000 , 20000 , 18000 ) , tracking_speed_ips ( numeric | values : 400.0 , 450.0 , 400.0 ) , acceleration_g ( numeric | values : 40.0 , 50.0 , 40.0 ) , polling_rate_hz ( integer | values : 1000 , 1000 , 2000 ) , lift_off_distance_mm ( numeric | values : 2.0 , 1.5 , 2.5 ) , sensor_life_hours ( integer | values : 10000 , 12000 , 15000 ) , calibration_count ( integer | values : 5 , 3 , 7 ) , last_calibration_date ( date | values : 2023-09-01 , 2023-08-15 , 2023-07-20 ) ]\ntable usage_records , columns = [ record_id ( integer | primary key | values : 1 , 2 , 3 ) , mouse_id ( integer | values : 1 , 2 , 3 ) , user_id ( integer | values : 101 , 102 , 103 ) , start_time ( timestamp without time zone | values : 2023-10-01T10:00:00 , 2023-10-02T14:00:00 , 2023-10-03T09:00:00 ) , end_time ( timestamp without time zone | values : 2023-10-01T12:00:00 , 2023-10-02T16:30:00 , 2023-10-03T11:00:00 ) , distance_moved_meters ( numeric | values : 1500.5 , 2000.75 , 1000.25 ) , clicks ( integer | values : 1200 , 1500 , 800 ) , scrolls ( integer | values : 300 , 400 , 200 ) , average_dpi ( integer | values : 8000 , 10000 , 9000 ) , max_dpi ( integer | values : 16000 , 20000 , 18000 ) , usage_duration_minutes ( integer | values : 120 , 150 , 120 ) , energy_consumed_joules ( numeric | values : 5000.0 , 6000.0 , 4500.0 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp( para_min_usage_minutes integer, para_energy_budget_joules real, para_efficiency_threshold real ) LANGUAGE plpgsql AS $$ DECLARE v_total_records integer := 0; v_avg_energy numeric := 0; v_avg_emission_factor numeric := 0.0002; v_emission_factor numeric := 0.0002; v_efficiency_threshold numeric := 0.5; v_fuzzy_threshold numeric; v_efficiency_score numeric; v_distance_per_joule numeric; v_performance_ratio numeric; v_weight_factor numeric; v_battery_factor numeric; v_sensor_factor numeric; v_energy_saved numeric; v_total_energy_saved numeric := 0; v_total_emission_reduction numeric := 0; v_high_efficiency_count integer := 0; v_low_efficiency_count integer := 0; v_ce_count integer := 0; v_rows integer := 0; v_next_id integer; v_emission_multiplier numeric := 1.0; v_insert_timestamp timestamp without time zone; rec record; BEGIN DELETE FROM \"energy_data\" WHERE \"energy_saved\" <= 0 OR \"energy_saved\" IS NULL; SELECT COUNT(*), COALESCE(AVG(u.\"energy_consumed_joules\"), 0) INTO v_total_records, v_avg_energy FROM \"usage_records\" u JOIN \"mice\" m ON u.\"mouse_id\" = m.\"mouse_id\"; SELECT AVG(\"emission_factor\") INTO v_avg_emission_factor FROM \"carbon_emissions\"; IF v_avg_emission_factor IS NULL THEN v_avg_emission_factor := 0.0002; END IF; v_emission_factor := v_avg_emission_factor; SELECT \"threshold_value\" INTO v_fuzzy_threshold FROM \"fuzzy_membership\" WHERE \"variable_name\" = 'efficiency' AND \"membership_level\" = 'high' ORDER BY \"id\" LIMIT 1; IF FOUND THEN v_efficiency_threshold := v_fuzzy_threshold; ELSE v_efficiency_threshold := para_efficiency_threshold::numeric; END IF; FOR rec IN SELECT u.\"record_id\", u.\"mouse_id\", u.\"start_time\", u.\"end_time\", u.\"distance_moved_meters\", u.\"clicks\", u.\"average_dpi\", u.\"usage_duration_minutes\", u.\"energy_consumed_joules\", m.\"model\", m.\"weight_grams\", m.\"is_wireless\", m.\"battery_life_hours\", m.\"cable_length_meters\", m.\"manufacturer_id\", s.\"max_dpi\", s.\"acceleration_g\", s.\"polling_rate_hz\", s.\"sensor_life_hours\", s.\"last_calibration_date\", s.\"calibration_count\", man.\"market_share_percent\", COALESCE((SELECT SUM(\"energy_saved\") FROM \"energy_data\" WHERE \"device_id\" = m.\"mouse_id\"), 0) AS total_energy_saved FROM \"usage_records\" u JOIN \"mice\" m ON u.\"mouse_id\" = m.\"mouse_id\" JOIN \"sensor_data\" s ON m.\"mouse_id\" = s.\"mouse_id\" JOIN \"manufacturers\" man ON m.\"manufacturer_id\" = man.\"manufacturer_id\" WHERE u.\"usage_duration_minutes\" >= para_min_usage_minutes ORDER BY u.\"record_id\" LOOP v_distance_per_joule := COALESCE(rec.distance_moved_meters, 0) / NULLIF(COALESCE(rec.energy_consumed_joules, 0), 0) * 1000.0; v_performance_ratio := (COALESCE(rec.max_dpi, 0)::numeric / NULLIF(COALESCE(rec.acceleration_g, 0), 0)) + (COALESCE(rec.polling_rate_hz, 0)::numeric / 1000.0); v_weight_factor := 150.0 / NULLIF(COALESCE(rec.weight_grams, 0), 0); IF v_weight_factor > 1.5 THEN v_weight_factor := 1.5; END IF; IF rec.is_wireless = 1 THEN v_battery_factor := LEAST(COALESCE(rec.battery_life_hours, 0)::numeric / 100.0, 1.0); ELSE v_battery_factor := LEAST(COALESCE(rec.cable_length_meters, 0)::numeric / 2.0, 1.0); END IF; v_sensor_factor := LEAST(COALESCE(rec.sensor_life_hours, 0)::numeric / 15000.0, 1.0); v_efficiency_score := (v_distance_per_joule * 0.35) + (v_performance_ratio * 0.25) + (v_weight_factor * 0.15) + (v_battery_factor * 0.15) + (v_sensor_factor * 0.10); v_efficiency_score := COALESCE(v_efficiency_score, 0); IF COALESCE(rec.max_dpi, 0) > 0 AND COALESCE(rec.average_dpi, 0)::numeric >= (COALESCE(rec.max_dpi, 0)::numeric * 0.80) THEN v_efficiency_score := v_efficiency_score + 0.05; END IF; IF rec.start_time IS NOT NULL AND rec.last_calibration_date IS NOT NULL AND rec.last_calibration_date < (rec.start_time::date - 60) THEN v_efficiency_score := v_efficiency_score - 0.10; END IF; IF v_efficiency_score >= v_efficiency_threshold THEN v_high_efficiency_count := v_high_efficiency_count + 1; IF COALESCE(rec.market_share_percent, 0) > 20.0 THEN v_emission_multiplier := 1.15; ELSE v_emission_multiplier := 1.0; END IF; v_energy_saved := (COALESCE(rec.energy_consumed_joules, 0) * 0.08) + (COALESCE(rec.clicks, 0)::numeric / 100.0) + (COALESCE(rec.total_energy_saved, 0) * 0.02); IF rec.is_wireless = 1 AND COALESCE(rec.battery_life_hours, 0) >= 50 THEN v_energy_saved := v_energy_saved * 1.05; END IF; IF rec.calibration_count IS NOT NULL AND rec.calibration_count <= 3 THEN v_energy_saved := v_energy_saved * 1.03; END IF; IF COALESCE(rec.market_share_percent, 0) < 15.0 THEN v_energy_saved := LEAST(v_energy_saved, COALESCE(rec.energy_consumed_joules, 0) * 0.08); END IF; v_total_energy_saved := v_total_energy_saved + v_energy_saved; v_total_emission_reduction := v_total_emission_reduction + (v_energy_saved * v_emission_factor * v_emission_multiplier); IF rec.end_time IS NOT NULL THEN v_insert_timestamp := rec.end_time; ELSIF rec.start_time IS NOT NULL THEN v_insert_timestamp := rec.start_time; ELSE v_insert_timestamp := TIMESTAMP '2000-01-01 00:00:00'; END IF; INSERT INTO \"energy_data\" (\"device_id\", \"energy_saved\", \"timestamp\") VALUES (rec.mouse_id, v_energy_saved, v_insert_timestamp); ELSE v_low_efficiency_count := v_low_efficiency_count + 1; END IF; END LOOP; SELECT COUNT(*) INTO v_ce_count FROM \"carbon_emissions\"; IF v_ce_count > 0 THEN IF v_avg_energy > para_energy_budget_joules::numeric THEN UPDATE \"carbon_emissions\" SET \"annual_emissions_tonnes\" = \"annual_emissions_tonnes\" - (v_total_emission_reduction * 1.2) WHERE \"id\" = (SELECT MIN(\"id\") FROM \"carbon_emissions\") AND \"annual_emissions_tonnes\" >= (v_total_emission_reduction * 1.2); ELSE UPDATE \"carbon_emissions\" SET \"annual_emissions_tonnes\" = \"annual_emissions_tonnes\" - v_total_emission_reduction WHERE \"id\" = (SELECT MIN(\"id\") FROM \"carbon_emissions\") AND \"annual_emissions_tonnes\" >= v_total_emission_reduction; END IF; GET DIAGNOSTICS v_rows = ROW_COUNT; IF v_rows = 0 THEN SELECT COALESCE(MAX(\"id\"), 0) + 1 INTO v_next_id FROM \"carbon_emissions\"; INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") VALUES (v_next_id, v_emission_factor, v_total_emission_reduction); END IF; ELSE INSERT INTO \"carbon_emissions\" (\"id\", \"emission_factor\", \"annual_emissions_tonnes\") VALUES (1, v_emission_factor, v_total_emission_reduction); END IF; END; $$;",
+  "calls": [
+    "CALL sp(120, 10000.0, 0.5);",
+    "CALL sp(120, 1000.0, 210.0);",
+    "CALL sp(120, 10000.0, 200.0);",
+    "CALL sp(150, 10000.0, 0.5);"
+  ],
+  "multi_turn": {
+    "recipe": "a3",
+    "variant": "",
+    "single_run": "filtered-a3",
+    "single_task": "postgres_a3_152",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "examples.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "builder-model/high",
+      "p1c": "builder-model/high",
+      "p1r": "builder-model/high",
+      "p2": "builder-model/high",
+      "p3": "builder-model/high",
+      "p3e": "builder-model/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "examples.md": 405
+    },
+    "prompt_chars": {
+      "singleturn": 8466,
+      "multiturn": 7458
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 8,
+      "excluded": 2,
+      "wanted": 12,
+      "dropped": 4,
+      "dropped_why": [
+        "N3: the text names '0.0002', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N10: the text names '1.0', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N11: the text names '1.0', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it.",
+        "N12: the text is 688 characters, over 400 -- it states more than one thing"
+      ],
+      "disabled": 2,
+      "backfilled": false
+    }
+  }
+}

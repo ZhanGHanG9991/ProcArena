@@ -1,0 +1,404 @@
+{
+  "task_id": "oracle_a4_098",
+  "scenario": "a4",
+  "dialect": "oracle",
+  "multiturn_prompt": "Fill in the attached template.sql using slots.md. The procedure is sp(arg1 NUMBER, arg2 NUMBER); treat the argument names as placeholders. The first argument identifies the song the procedure's selection is based on, and the second is the sales figure used by the procedure. In business terms, the procedure applies a sales adjustment to songs and then refreshes the chart positions and the affected singers' net worth to match the adjusted sales.\n\nReturn the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "template.sql",
+      "kind": "template",
+      "perturbed": false
+    },
+    {
+      "file": "slots.md",
+      "kind": "slot dictionary",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does SQL's three-valued logic mean for a comparison when a value is NULL?",
+      "aliases": [
+        "SQL three-valued logic",
+        "How does SQL evaluate a comparison if either operand is NULL?",
+        "Does a greater-than comparison with NULL return false?",
+        "What happens to NULL comparisons in a PL/pgSQL condition?"
+      ],
+      "answer": "In SQL, a comparison with NULL evaluates to UNKNOWN, not TRUE; in a condition it is treated as false, so if either the song's sales figure or the supplied sales figure is NULL, the song's sales is left unchanged.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_3",
+        "stage": "commonsense",
+        "span": [
+          378,
+          634
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_3}\n- Kind: condition\n- What must go there: The fetched song's sales figure is above the supplied sales figure. If the song's sales figure is null or the supplied sales figure is null, the condition is false, so the song's sales is left unchanged.",
+        "unit": "slot:SLOT_3",
+        "concept": "SQL three-valued logic"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "How is the highest chart position for an updated song computed?",
+      "aliases": [
+        "What exact number should be written into each updated song's highest chart position?",
+        "How do I determine an updated song's rank among the affected rows?",
+        "Which song rows are counted when assigning a highest chart position?"
+      ],
+      "answer": "For each updated song, set its highest chart position to the number of song rows whose id is greater than the supplied song id and less than or equal to that updated song's id. Because the chart-position update affects exactly the song rows with id greater than the supplied song id, this is the same as ranking the affected song rows by ascending id: the affected row with the lowest id gets 1, the next gets 2, and so on.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_8",
+        "stage": "reasoning",
+        "span": [
+          1427,
+          1818
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_8}\n- Kind: value\n- What must go there: The value assigned to each updated song's highest chart position is the number of qualifying songs up to and including that song: songs whose id is above the supplied song id and no higher than the updated song's id. That makes it the updated song's rank among the qualifying songs ordered by ascending id, so the lowest qualifying id gets 1.",
+        "unit": "slot:SLOT_8",
+        "invariant": "Each updated song's highest chart position is that song's rank among the rows affected by the chart-position update, ordered by ascending id."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the meridian rule?",
+      "aliases": [
+        "meridian rule",
+        "What does the meridian rule mean?",
+        "When does a supplied sales figure satisfy the meridian rule?"
+      ],
+      "answer": "The meridian rule for this slot is that the supplied sales figure is below 0. Null is not below 0, so it must not satisfy the meridian rule.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_1",
+        "stage": "jargon",
+        "span": [
+          10,
+          154
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_1}\n- Kind: condition\n- What must go there: The supplied sales figure is below 0. Null isn't below 0, so it must not satisfy the check.",
+        "unit": "slot:SLOT_1",
+        "also": [
+          "slot:SLOT_6",
+          "slot:SLOT_12"
+        ]
+      },
+      "retracted_claim": null,
+      "term": "meridian rule"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What happens to the processed-row counter for each row the cursor fetches?",
+      "aliases": [
+        "How is the processed-row counter updated?",
+        "What is the processed-row counter's assignment?"
+      ],
+      "answer": "### {SLOT_2}\n- Kind: assignment\n- What must go there: The processed-row counter gets 1 more than its current value. This happens for every row the cursor fetches, regardless of whether that row's sales figure is changed.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_2",
+        "stage": "mask",
+        "span": [
+          160,
+          380
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_2}\n- Kind: assignment\n- What must go there: The processed-row counter gets 1 more than its current value. This happens for every row the cursor fetches, regardless of whether that row's sales figure is changed.",
+        "unit": "slot:SLOT_2"
+      },
+      "retracted_claim": "The slot dictionary defines every slot; fill only those slots and leave all non-slot code exactly as written — no statements added, removed, or reordered.\n\n"
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "What value is assigned to each singer's net worth in the net-worth update?",
+      "aliases": [
+        "What is written in the net-worth update?",
+        "What is the value for the net-worth update?"
+      ],
+      "answer": "### {SLOT_11}\n- Kind: value\n- What must go there: The value is the larger of:\n\n- the singer's current net worth in millions, with a null current value treated as 0;\n- the total of all of that singer's song sales, across every song by that singer, not only songs whose id is above the supplied song id, expressed in millions, with a null total treated as 0 (1,000,000 in sales counts as 1).\n\nIt must use the sales figures as they are after the sales-capping loop, so the totals reflect any capped amounts. If all of that singer's song sales are null, the total is null and the 0 substitute applies.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "SLOT_11",
+        "stage": "mask",
+        "span": [
+          2098,
+          2695
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "### {SLOT_11}\n- Kind: value\n- What must go there: The value is the larger of:\n\n- the singer's current net worth in millions, with a null current value treated as 0;\n- the total of all of that singer's song sales, across every song by that singer, not only songs whose id is above the supplied song id, expressed in millions, with a null total treated as 0 (1,000,000 in sales counts as 1).\n\nIt must use the sales figures as they are after the sales-capping loop, so the totals reflect any capped amounts. If all of that singer's song sales are null, the total is null and the 0 substitute applies.",
+        "unit": "slot:SLOT_11"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Does the chart-position update write to the highest or lowest chart position?",
+      "aliases": [
+        "Which chart position is the target for SLOT_7?",
+        "Is SLOT_7 the highest or lowest chart position?"
+      ],
+      "answer": "SLOT_7 is correct as stated in PASSAGE U1: the update writes each updated song's highest chart position. The closing note's 'lowest' is wrong.",
+      "anchor": {
+        "file": "slots.md",
+        "section": "the closing note",
+        "stage": "contradiction",
+        "span": [
+          2093,
+          2093
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n### Note\n\nFor {SLOT_7}, the thing being written to in the chart-position update is each updated song's lowest chart position, and it is a per-song field, not a singer field.",
+        "unit": "slot:SLOT_7",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "slots.md: SLOT_7",
+          "text": "### {SLOT_7}\n- Kind: target\n- What must go there: The thing being written to in the chart-position update is each updated song's highest chart position. It is a per-song field, not a singer field.",
+          "value": "highest"
+        },
+        {
+          "where": "slots.md: the closing note",
+          "text": "For {SLOT_7}, the thing being written to in the chart-position update is each updated song's lowest chart position, and it is a per-song field, not a singer field.",
+          "value": "lowest"
+        }
+      ],
+      "truthful_side": "slots.md: SLOT_7",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Scope of songs considered",
+      "text": "Only songs whose Song_ID is greater than the first argument are candidates for adjustment and chart refresh. The song identified by the first argument and all songs with smaller IDs are not changed.",
+      "covers": [],
+      "anchor": {
+        "statement": "CURSOR ref_cursor IS SELECT * FROM \"song\" WHERE \"Song_ID\" > para_Song_ID FOR UPDATE;",
+        "span": [
+          74,
+          158
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Negative sales figure is rejected",
+      "text": "If the second argument is less than zero, the procedure raises an error and makes no changes.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Sales < 0 THEN\n    RAISE_APPLICATION_ERROR(-20001, '');\n  END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Cap each candidate song's sales",
+      "text": "For every candidate song, if its Sales is greater than the second argument, set its Sales down to exactly the second argument. Songs already at or below that figure are left unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"Sales\" > para_Sales THEN\n      UPDATE \"song\" SET \"Sales\" = para_Sales WHERE CURRENT OF ref_cursor;\n    END IF;",
+        "span": [
+          493,
+          611
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "At least one candidate song must exist",
+      "text": "If there are no songs with Song_ID greater than the first argument, the procedure raises an error and makes no changes.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF v_processed_count = 0 THEN\n    RAISE_APPLICATION_ERROR(-20002, '');\n  END IF;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Adjust sales before refreshing derived values",
+      "text": "Once the sales cap has been applied to all candidate songs, the procedure recalculates chart positions for those songs and then updates affected singers' net worth. The net worth calculation therefore uses the adjusted Sales figures.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF rec.\"Sales\" > para_Sales THEN\n      UPDATE \"song\" SET \"Sales\" = para_Sales WHERE CURRENT OF ref_cursor;\n    END IF;\n  END LOOP;\n  CLOSE ref_cursor;\n  IF v_processed_count = 0 THEN\n    RAISE_APPLICA"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Refresh chart positions by song-ID rank",
+      "text": "For each song with Song_ID greater than the first argument, set Highest_Position to the number of such songs whose Song_ID is greater than the first argument and not greater than this song's Song_ID. This gives 1 to the smallest candidate Song_ID, 2 to the next, and so on.",
+      "covers": [
+        "R1",
+        "M1",
+        "M2"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"song\" s SET \"Highest_Position\" = (SELECT COUNT(*) FROM \"song\" s2 WHERE s2.\"Song_ID\" > para_Song_ID AND s2.\"Song_ID\" <= s.\"Song_ID\") WHERE s.\"Song_ID\" > para_Song_ID;",
+        "span": [
+          776,
+          949
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Only singers with candidate songs are updated",
+      "text": "A singer's Net_Worth_Millions is changed only if that singer has at least one song with Song_ID greater than the first argument. Singers without such a song are left unchanged.",
+      "covers": [],
+      "anchor": {
+        "statement": "WHERE EXISTS (SELECT 1 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\" AND sng.\"Song_ID\" > para_Song_ID)",
+        "span": [
+          1135,
+          1245
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Net worth equals the greater of current value and sales total",
+      "text": "For each affected singer, set Net_Worth_Millions to the greater of the singer's current value, treating a missing value as zero, and the total Sales of all songs by that singer divided by one million, treating a missing total as zero.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"singer\" s SET \"Net_Worth_Millions\" = GREATEST(NVL(\"Net_Worth_Millions\", 0), NVL((SELECT SUM(sng.\"Sales\") / 1000000 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\"), 0)) WHERE EXISTS (SEL",
+        "span": [
+          952,
+          1246
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "All changes are rolled back on any error",
+      "text": "If any error occurs, all updates made by the procedure are undone and the error is raised again. The procedure is all-or-nothing.",
+      "covers": [],
+      "anchor": {
+        "statement": "EXCEPTION\n  WHEN OTHERS THEN\n    ROLLBACK TO sp_savepoint;\n    RAISE;\nEND;",
+        "span": [
+          1247,
+          1321
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "singer",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable singer , columns = [ Singer_ID ( NUMBER | primary key | values : 1 , 5 ) , Name ( VARCHAR2 | values : Abigail Johnson , Jacqueline Mars ) , Birth_Year ( NUMBER | values : 1948 , 1953 ) , Net_Worth_Millions ( NUMBER | values : 17.0 , 28.8 ) , Citizenship ( VARCHAR2 | values : United States , United States ) ]\ntable song , columns = [ Song_ID ( NUMBER | primary key | values : 8 , 1 ) , Title ( VARCHAR2 | values : Call on Me , Call on Me ) , Singer_ID ( NUMBER | values : 1 , 6 ) , Sales ( NUMBER | values : 292000 , 1094000 ) , Highest_Position ( NUMBER | values : 1 , 1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Song_ID NUMBER, para_Sales NUMBER) IS\nCURSOR ref_cursor IS SELECT * FROM \"song\" WHERE \"Song_ID\" > para_Song_ID FOR UPDATE;\nrec \"song\"%ROWTYPE;\nv_processed_count NUMBER := 0;\nBEGIN\n  SAVEPOINT sp_savepoint;\n  IF para_Sales < 0 THEN\n    RAISE_APPLICATION_ERROR(-20001, 'para_Sales must not be negative');\n  END IF;\n  OPEN ref_cursor;\n  LOOP\n    FETCH ref_cursor INTO rec;\n    EXIT WHEN ref_cursor%NOTFOUND;\n    v_processed_count := v_processed_count + 1;\n    IF rec.\"Sales\" > para_Sales THEN\n      UPDATE \"song\" SET \"Sales\" = para_Sales WHERE CURRENT OF ref_cursor;\n    END IF;\n  END LOOP;\n  CLOSE ref_cursor;\n  IF v_processed_count = 0 THEN\n    RAISE_APPLICATION_ERROR(-20002, 'No song rows processed for the given parameters');\n  END IF;\n  UPDATE \"song\" s SET \"Highest_Position\" = (SELECT COUNT(*) FROM \"song\" s2 WHERE s2.\"Song_ID\" > para_Song_ID AND s2.\"Song_ID\" <= s.\"Song_ID\") WHERE s.\"Song_ID\" > para_Song_ID;\n  UPDATE \"singer\" s SET \"Net_Worth_Millions\" = GREATEST(NVL(\"Net_Worth_Millions\", 0), NVL((SELECT SUM(sng.\"Sales\") / 1000000 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\"), 0)) WHERE EXISTS (SELECT 1 FROM \"song\" sng WHERE sng.\"Singer_ID\" = s.\"Singer_ID\" AND sng.\"Song_ID\" > para_Song_ID);\nEXCEPTION\n  WHEN OTHERS THEN\n    ROLLBACK TO sp_savepoint;\n    RAISE;\nEND;",
+  "calls": [
+    "BEGIN sp(0, NULL); END;",
+    "BEGIN sp(1, 100000); END;",
+    "BEGIN sp(0, 200000); END;",
+    "BEGIN sp(1, 100000); END;",
+    "BEGIN sp(0, 0); END;"
+  ],
+  "multi_turn": {
+    "recipe": "a4",
+    "variant": "",
+    "single_run": "filtered-ora-a4",
+    "single_task": "oracle_a4_098",
+    "surface": [
+      "slots.md",
+      "prompt"
+    ],
+    "frozen": [
+      "template.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "template.sql": 920,
+      "slots.md": 2268
+    },
+    "prompt_chars": {
+      "singleturn": 659,
+      "multiturn": 503
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 9,
+      "excluded": 1,
+      "wanted": 9,
+      "dropped": 0,
+      "disabled": 1,
+      "backfilled": false
+    }
+  }
+}

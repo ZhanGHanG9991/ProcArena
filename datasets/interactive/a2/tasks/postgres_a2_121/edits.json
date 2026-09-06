@@ -1,0 +1,856 @@
+{
+  "layers": [
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 2123,
+          "end": 2187,
+          "original": "| **Aircraft log phase 1 label** | The exact text log_phase_1. |",
+          "replacement": "| **Aircraft log phase 1 label** | The brass-cabin stamp. |",
+          "result_start": 2123,
+          "result_end": 2182
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2578,
+          "end": 2642,
+          "original": "| **Aircraft log phase 8 label** | The exact text log_phase_8. |",
+          "replacement": "| **Aircraft log phase 8 label** | The violet-harbor stamp. |",
+          "result_start": 2573,
+          "result_end": 2634
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3083,
+          "end": 3147,
+          "original": "| **Pilot rank cutoff 7** | The third argument increased by 6. |",
+          "replacement": "| **Pilot rank cutoff 7** | The cedar-comb gate. |",
+          "result_start": 3075,
+          "result_end": 3125
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3633,
+          "end": 3706,
+          "original": "| **Aircraft identifier cutoff 6** | The sixth argument increased by 5. |",
+          "replacement": "| **Aircraft identifier cutoff 6** | The marl-pivot gate. |",
+          "result_start": 3611,
+          "result_end": 3670
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4389,
+          "end": 4460,
+          "original": "| **Age-below append marker** | The exact text :age_below_threshold. |\n",
+          "replacement": "| **Age-below append marker** | The sable-echo tail. |",
+          "result_start": 4353,
+          "result_end": 4407
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4904,
+          "end": 4930,
+          "original": "Aircraft log phase 1 label",
+          "replacement": "brass-cabin stamp",
+          "result_start": 4851,
+          "result_end": 4868
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7201,
+          "end": 7227,
+          "original": "Aircraft log phase 8 label",
+          "replacement": "violet-harbor stamp",
+          "result_start": 7122,
+          "result_end": 7141
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6805,
+          "end": 6824,
+          "original": "Pilot rank cutoff 7",
+          "replacement": "cedar-comb gate",
+          "result_start": 6730,
+          "result_end": 6745
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6644,
+          "end": 6672,
+          "original": "Aircraft identifier cutoff 6",
+          "replacement": "marl-pivot gate",
+          "result_start": 6582,
+          "result_end": 6597
+        },
+        {
+          "surface": "design_document.md",
+          "start": 9236,
+          "end": 9259,
+          "original": "Age-below append marker",
+          "replacement": "sable-echo tail",
+          "result_start": 9150,
+          "result_end": 9165
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1637,
+          "end": 1690,
+          "original": "| **Pilot phase 1 label** | The exact text phase_1. |",
+          "replacement": "| **Pilot phase 1 label** | The phase 1 pilot label text. |",
+          "result_start": 1637,
+          "result_end": 1696
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4154,
+          "end": 4217,
+          "original": "| **Orphan pilot base marker** | The exact text orphan_pilot. |",
+          "replacement": "| **Orphan pilot base marker** | The base marker text used for orphan-pilot records. |",
+          "result_start": 4160,
+          "result_end": 4246
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8406,
+          "end": 8802,
+          "original": "39. Next, update every pilot record whose pilot identifier has no equal among the pilots currently present. Use the record text value as it stands at that moment. If it is null, set it to **Orphan pilot base marker**. If it is not null, replace it with the existing value followed immediately by **Orphan pilot append marker**. Records that still match a current pilot are unchanged by this step.",
+          "replacement": "39. Next, update the orphan-pilot records. Use the record text value as it stands at that moment. If it is null, set it to **Orphan pilot base marker**. If it is not null, replace it with the existing value followed immediately by **Orphan pilot append marker**. Records outside that orphan-pilot set are unchanged by this step.",
+          "result_start": 8435,
+          "result_end": 8763
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 96,
+          "end": 104,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 96,
+          "result_end": 108
+        },
+        {
+          "surface": "design_document.md",
+          "start": 194,
+          "end": 202,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 198,
+          "result_end": 210
+        },
+        {
+          "surface": "design_document.md",
+          "start": 714,
+          "end": 722,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 722,
+          "result_end": 734
+        },
+        {
+          "surface": "design_document.md",
+          "start": 756,
+          "end": 764,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 768,
+          "result_end": 780
+        },
+        {
+          "surface": "design_document.md",
+          "start": 840,
+          "end": 848,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 856,
+          "result_end": 868
+        },
+        {
+          "surface": "design_document.md",
+          "start": 897,
+          "end": 905,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 917,
+          "result_end": 929
+        },
+        {
+          "surface": "design_document.md",
+          "start": 944,
+          "end": 952,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 968,
+          "result_end": 980
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1180,
+          "end": 1188,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 1208,
+          "result_end": 1220
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1234,
+          "end": 1242,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 1266,
+          "result_end": 1278
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1266,
+          "end": 1274,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 1302,
+          "result_end": 1314
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1316,
+          "end": 1324,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 1356,
+          "result_end": 1368
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1392,
+          "end": 1400,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 1436,
+          "result_end": 1448
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2133,
+          "end": 2141,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2181,
+          "result_end": 2193
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2193,
+          "end": 2201,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2245,
+          "result_end": 2257
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2258,
+          "end": 2266,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2314,
+          "result_end": 2326
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2323,
+          "end": 2331,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2383,
+          "result_end": 2395
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2388,
+          "end": 2396,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2452,
+          "result_end": 2464
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2453,
+          "end": 2461,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2521,
+          "result_end": 2533
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2518,
+          "end": 2526,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2590,
+          "result_end": 2602
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2583,
+          "end": 2591,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2659,
+          "result_end": 2671
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2645,
+          "end": 2653,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 2725,
+          "result_end": 2737
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3266,
+          "end": 3274,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3350,
+          "result_end": 3362
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3325,
+          "end": 3333,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3413,
+          "result_end": 3425
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3399,
+          "end": 3407,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3491,
+          "result_end": 3503
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3473,
+          "end": 3481,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3569,
+          "result_end": 3581
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3547,
+          "end": 3555,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3647,
+          "result_end": 3659
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3621,
+          "end": 3629,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3725,
+          "result_end": 3737
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3681,
+          "end": 3689,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3789,
+          "result_end": 3801
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3755,
+          "end": 3763,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3867,
+          "result_end": 3879
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3829,
+          "end": 3837,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 3945,
+          "result_end": 3957
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3954,
+          "end": 3962,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 4074,
+          "result_end": 4086
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4004,
+          "end": 4012,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 4128,
+          "result_end": 4140
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4111,
+          "end": 4119,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 4239,
+          "result_end": 4251
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4518,
+          "end": 4526,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 4650,
+          "result_end": 4662
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4858,
+          "end": 4866,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 4994,
+          "result_end": 5006
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4925,
+          "end": 4933,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5065,
+          "result_end": 5077
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4971,
+          "end": 4979,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5115,
+          "result_end": 5127
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5174,
+          "end": 5182,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5322,
+          "result_end": 5334
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5196,
+          "end": 5204,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5348,
+          "result_end": 5360
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5250,
+          "end": 5258,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5406,
+          "result_end": 5418
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5296,
+          "end": 5304,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5456,
+          "result_end": 5468
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5501,
+          "end": 5509,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5665,
+          "result_end": 5677
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5523,
+          "end": 5531,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5691,
+          "result_end": 5703
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5578,
+          "end": 5586,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5750,
+          "result_end": 5762
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5624,
+          "end": 5632,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 5800,
+          "result_end": 5812
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5830,
+          "end": 5838,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6010,
+          "result_end": 6022
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5852,
+          "end": 5860,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6036,
+          "result_end": 6048
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5907,
+          "end": 5915,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6095,
+          "result_end": 6107
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5953,
+          "end": 5961,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6145,
+          "result_end": 6157
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6159,
+          "end": 6167,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6355,
+          "result_end": 6367
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6181,
+          "end": 6189,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6381,
+          "result_end": 6393
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6236,
+          "end": 6244,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6440,
+          "result_end": 6452
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6282,
+          "end": 6290,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6490,
+          "result_end": 6502
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6488,
+          "end": 6496,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6700,
+          "result_end": 6712
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6510,
+          "end": 6518,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6726,
+          "result_end": 6738
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6565,
+          "end": 6573,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 6785,
+          "result_end": 6797
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6800,
+          "end": 6808,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7024,
+          "result_end": 7036
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6822,
+          "end": 6830,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7050,
+          "result_end": 7062
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6877,
+          "end": 6885,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7109,
+          "result_end": 7121
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6923,
+          "end": 6931,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7159,
+          "result_end": 7171
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7129,
+          "end": 7137,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7369,
+          "result_end": 7381
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7199,
+          "end": 7207,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7443,
+          "result_end": 7455
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7245,
+          "end": 7253,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7493,
+          "result_end": 7505
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7451,
+          "end": 7459,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7703,
+          "result_end": 7715
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7473,
+          "end": 7481,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7729,
+          "result_end": 7741
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7528,
+          "end": 7536,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7788,
+          "result_end": 7800
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7574,
+          "end": 7582,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7838,
+          "result_end": 7850
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7635,
+          "end": 7643,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 7903,
+          "result_end": 7915
+        },
+        {
+          "surface": "design_document.md",
+          "start": 7991,
+          "end": 7999,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8263,
+          "result_end": 8275
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8016,
+          "end": 8024,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8292,
+          "result_end": 8304
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8052,
+          "end": 8060,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8332,
+          "result_end": 8344
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8163,
+          "end": 8171,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8447,
+          "result_end": 8459
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8266,
+          "end": 8274,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8554,
+          "result_end": 8566
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8304,
+          "end": 8312,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8596,
+          "result_end": 8608
+        },
+        {
+          "surface": "design_document.md",
+          "start": 8364,
+          "end": 8372,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 8660,
+          "result_end": 8672
+        },
+        {
+          "surface": "design_document.md",
+          "start": 9595,
+          "end": 9603,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 9895,
+          "result_end": 9907
+        },
+        {
+          "surface": "design_document.md",
+          "start": 9735,
+          "end": 9743,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 10039,
+          "result_end": 10051
+        },
+        {
+          "surface": "design_document.md",
+          "start": 9820,
+          "end": 9828,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 10128,
+          "result_end": 10140
+        },
+        {
+          "surface": "design_document.md",
+          "start": 9948,
+          "end": 9956,
+          "original": "Aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 10260,
+          "result_end": 10272
+        },
+        {
+          "surface": "design_document.md",
+          "start": 10104,
+          "end": 10112,
+          "original": "aircraft",
+          "replacement": "fleet_assets",
+          "result_start": 10420,
+          "result_end": 10432
+        }
+      ]
+    }
+  ]
+}

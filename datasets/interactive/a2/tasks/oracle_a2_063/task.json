@@ -1,0 +1,515 @@
+{
+  "task_id": "oracle_a2_063",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create the stored procedure `sp` with exactly this signature: `sp(arg1 NUMBER, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2)`. The first argument is the school whose basketball match slice is being maintained; the second is the team in that slice; the third is the neutral-site record to write for the team's placeholder row; the fourth is the home record to apply to the relevant rows. Follow the attached design document for every condition, threshold, and effect; it is the complete specification. Return only the complete stored procedure, nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What does SQL SUM return when there are no rows?",
+      "aliases": [
+        "standard SQL SUM empty-set semantics",
+        "What is the result of SUM over an empty set in SQL?",
+        "Does SQL SUM return null or zero for an empty input?"
+      ],
+      "answer": "In standard SQL, SUM over an empty set returns NULL, not 0.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Initial school total",
+        "stage": "commonsense",
+        "span": [
+          1914,
+          2080
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Initial school total** | The sum of all school identifiers in the basketball match table at the start of the procedure; if there are no rows, the value is null. |",
+        "unit": "rule:Initial school total",
+        "concept": "standard SQL SUM empty-set semantics"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "When is the current school sum computed, and what value is used if the table is empty?",
+      "aliases": [
+        "At exactly what point in the greater-than branch is the current school sum read?",
+        "What is the current school sum when no rows are present?"
+      ],
+      "answer": "After the greater-than branch's conditional insert, compute the sum of all school identifiers in the basketball match table; if there are no rows at that moment, use the zero count for the sum.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Current school sum",
+        "stage": "reasoning",
+        "span": [
+          2903,
+          3098
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Current school sum** | The sum of all school identifiers in the basketball match table after the greater-than branch's conditional insert; if there are no rows, the value is the zero count. |",
+        "unit": "rule:Current school sum",
+        "invariant": "The greater-than branch's high-team deletion decision is governed by the current sum of school identifiers at decision time, with an empty table counted as the zero count."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Harrow gate?",
+      "aliases": [
+        "Harrow gate",
+        "What does Harrow gate mean?",
+        "What is a Harrow gate?",
+        "What value is the Harrow gate?"
+      ],
+      "answer": "The first argument: the caller-supplied school identifier used as the comparison base and lower bound of the school range.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "School threshold",
+        "stage": "jargon",
+        "span": [
+          1336,
+          1485
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **School threshold** | The first argument: the caller-supplied school identifier used as the comparison base and lower bound of the school range. |",
+        "unit": "rule:School threshold"
+      },
+      "retracted_claim": null,
+      "term": "Harrow gate"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the Stroud corridor?",
+      "aliases": [
+        "Stroud corridor",
+        "What does Stroud corridor mean?",
+        "What is a Stroud corridor?",
+        "How is the Stroud corridor defined?"
+      ],
+      "answer": "The inclusive range from the school threshold through three-times school threshold.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "School range",
+        "stage": "jargon",
+        "span": [
+          2314,
+          2420
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **School range** | The inclusive range from the school threshold through three-times school threshold. |",
+        "unit": "rule:School range"
+      },
+      "retracted_claim": null,
+      "term": "Stroud corridor"
+    },
+    {
+      "id": "J3",
+      "op": "jargon",
+      "key": "What is the Kenning marker?",
+      "aliases": [
+        "Kenning marker",
+        "What does Kenning marker mean?",
+        "What is a Kenning marker?",
+        "What value is the Kenning marker?"
+      ],
+      "answer": "The SQL null value, used when a value is absent.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Null value",
+        "stage": "jargon",
+        "span": [
+          3216,
+          3286
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Null value** | The SQL null value, used when a value is absent. |\n",
+        "unit": "rule:Null value"
+      },
+      "retracted_claim": null,
+      "term": "Kenning marker"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What numeric value is the zero count?",
+      "aliases": [
+        "What value is used for the zero count?",
+        "What number is the zero count?",
+        "What is the value of the zero count?"
+      ],
+      "answer": "The zero count is the numeric value 0.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Zero count",
+        "stage": "mask",
+        "span": [
+          2972,
+          3070
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Zero count** | The numeric value 0, meaning no rows in a count or no rows present for a sum. |",
+        "unit": "rule:Zero count"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "How is the team threshold used in the deletion logic?",
+      "aliases": [
+        "What role does the team threshold play in the deletion rules?",
+        "In what way is the team threshold the deletion cut-off?"
+      ],
+      "answer": "The team threshold is the deletion cut-off.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "Team threshold",
+        "stage": "mask",
+        "span": [
+          1378,
+          1536
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "| **Team threshold** | The second argument: the caller-supplied team identifier used as the deletion cut-off and as the team identifier on the inserted row. |",
+        "unit": "rule:Team threshold"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M3",
+      "op": "mask",
+      "key": "Which rows are the applicable rows for the two home-record updates?",
+      "aliases": [
+        "What is the condition for updating conference home record?",
+        "What is the condition for updating overall home record?",
+        "When should a row's conference or overall home record be set to the home record value?"
+      ],
+      "answer": "A row is applicable if its school identifier is in the school range and at least one of these is true: the home record value is null, the row's current corresponding home record is null, or the row's current corresponding home record is different from the home record value.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "4. After either branch, on the current contents of the table, run these i",
+        "stage": "mask",
+        "span": [
+          4918,
+          5811
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "4. After either branch, on the current contents of the table, run these in this order:\n   1. Delete every row whose overall win percentage is less than the overall win percentage cutoff and whose school identifier is outside the school range.\n   2. Set each row's conference home record to the home record value when the row's school identifier is in the school range and at least one of these is true: the home record value is the null value, the row's conference home record is the null value, or the row's conference home record is different from the home record value.\n   3. Set each row's overall home record to the home record value when the row's school identifier is in the school range and at least one of these is true: the home record value is the null value, the row's overall home record is the null value, or the row's overall home record is different from the home record value.",
+        "unit": "step:4"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Which part of the document references the Stroud corridor?",
+      "aliases": [
+        "Is the Stroud corridor referenced by the processing rules or by section 6?",
+        "Where should the Stroud corridor reference be found?"
+      ],
+      "answer": "The rule catalogue is correct: Stroud corridor is the set referenced by the processing rules. Section 6 does not reference Stroud corridor, so the closing sentence is wrong.",
+      "anchor": {
+        "file": "design_document.md",
+        "section": "section 5, the processing specification",
+        "stage": "contradiction",
+        "span": [
+          5374,
+          5374
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "Stroud corridor is the set referenced by section 6.\n\n",
+        "unit": "rule:Stroud corridor",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "design_document.md: Stroud corridor",
+          "text": "| **Stroud corridor** | The set referenced by the processing rules. |",
+          "value": "the processing rules"
+        },
+        {
+          "where": "design_document.md: section 5, the processing specification",
+          "text": "Stroud corridor is the set referenced by section 6.",
+          "value": "section 6"
+        }
+      ],
+      "truthful_side": "design_document.md: Stroud corridor",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "High total activates cleanup branch",
+      "text": "When the total of School_ID over all rows in basketball_match is greater than the first argument, the procedure follows the cleanup path that deletes lower Team_ID rows. When the total is not greater, it skips that path and goes to the low-total placeholder path.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF sum_val > para_School_ID THEN",
+        "span": [
+          299,
+          331
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Lower Team_ID rows removed first",
+      "text": "In the cleanup path, before deciding about a placeholder, delete every row whose Team_ID is less than the second argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"basketball_match\" WHERE \"Team_ID\" < para_Team_ID;",
+        "span": [
+          336,
+          398
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Placeholder inserted when cleanup leaves no target",
+      "text": "After the lower Team_ID deletion, if the table row count has become zero, or if no row with the second argument's Team_ID remains, insert a placeholder row.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF remaining_count = 0 OR target_count = 0 THEN\n      INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n      VALUES (para_School_ID * 2, para_Team_ID, para_All_Neutral);\n    END ",
+        "span": [
+          563,
+          766
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Placeholder row carries supplied values",
+      "text": "The inserted placeholder row uses twice the first argument as School_ID, the second argument as Team_ID, and the third argument as All_Neutral. Only those three columns are set by the insert.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n      VALUES (para_School_ID * 2, para_Team_ID, para_All_Neutral);",
+        "span": [
+          617,
+          754
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Remaining total can trigger upper cleanup",
+      "text": "In the cleanup path, after the placeholder decision, total the School_ID values of the rows that remain. If that total is greater than the first argument, a further deletion is made.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COALESCE(SUM(\"School_ID\"), 0) INTO remaining_school_sum FROM \"basketball_match\";\n    IF remaining_school_sum > para_School_ID THEN",
+        "span": [
+          771,
+          908
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Upper Team_ID removal scope",
+      "text": "The further deletion removes rows whose Team_ID is greater than the second argument and whose School_ID is outside the inclusive interval from the first argument to three times the first argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"basketball_match\"\n      WHERE \"Team_ID\" > para_Team_ID\n        AND \"School_ID\" NOT BETWEEN para_School_ID AND (para_School_ID * 3);",
+        "span": [
+          915,
+          1059
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Low total path also inserts placeholder",
+      "text": "When the total of School_ID over all rows is not greater than the first argument, the procedure still checks for a row with the second argument's Team_ID. If there is no such row, it inserts the same placeholder row.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO target_count FROM \"basketball_match\" WHERE \"Team_ID\" = para_Team_ID;\n    IF target_count = 0 THEN\n      INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n    ",
+        "span": [
+          1083,
+          1357
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Home record applied to in-slice rows",
+      "text": "For every row whose School_ID lies in the inclusive interval from the first argument to three times the first argument, set ACC_Home to the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"basketball_match\"\n  SET \"ACC_Home\" = para_ACC_Home\n  WHERE \"School_ID\" BETWEEN para_School_ID AND (para_School_ID * 3)",
+        "span": [
+          1511,
+          1637
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "ACC_Home update only on change",
+      "text": "The ACC_Home update skips a row when the current ACC_Home already equals the fourth argument. It does apply when either the fourth argument or the current ACC_Home is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND (para_ACC_Home IS NULL OR \"ACC_Home\" IS NULL OR \"ACC_Home\" != para_ACC_Home);",
+        "span": [
+          1642,
+          1723
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "All_Home record applied to in-slice rows",
+      "text": "For every row whose School_ID lies in the inclusive interval from the first argument to three times the first argument, set All_Home to the fourth argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"basketball_match\"\n  SET \"All_Home\" = para_ACC_Home\n  WHERE \"School_ID\" BETWEEN para_School_ID AND (para_School_ID * 3)",
+        "span": [
+          1726,
+          1852
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "All_Home update only on change",
+      "text": "The All_Home update skips a row when the current All_Home already equals the fourth argument. It does apply when either the fourth argument or the current All_Home is null.",
+      "covers": [],
+      "anchor": {
+        "statement": "AND (para_ACC_Home IS NULL OR \"All_Home\" IS NULL OR \"All_Home\" != para_ACC_Home);",
+        "span": [
+          1857,
+          1938
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "university_basketball",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable basketball_match , columns = [ Team_ID ( NUMBER | primary key | values : 2 , 1 ) , School_ID ( NUMBER | values : 5 , 5 ) , Team_Name ( VARCHAR2 | values : Virginia Tech , Virginia Tech ) , ACC_Regular_Season ( VARCHAR2 | values : 10–6 , 9–7 ) , ACC_Percent ( VARCHAR2 | values : .875 , .875 ) , ACC_Home ( VARCHAR2 | values : 6–2 , 7–1 ) , ACC_Road ( VARCHAR2 | values : 3–5 , 6–2 ) , All_Games ( VARCHAR2 | values : 28–6 , 35–2 ) , All_Games_Percent ( NUMBER | values : 0.706 , 0.946 ) , All_Home ( VARCHAR2 | values : 14–3 , 15–1 ) , All_Road ( VARCHAR2 | values : 4–8 , 4–8 ) , All_Neutral ( VARCHAR2 | values : 4–3 , 4–3 ) ]\ntable university , columns = [ School_ID ( NUMBER | primary key | values : 2 , 4 ) , School ( VARCHAR2 | values : Lebanon Valley College , Lebanon Valley College ) , Location ( VARCHAR2 | values : Annville, PA , Stony Brook, NY ) , Founded ( NUMBER | values : 1957 , 1892 ) , Affiliation ( VARCHAR2 | values : Public , Public ) , Enrollment ( NUMBER | values : 19067 , 19095 ) , Nickname ( VARCHAR2 | values : Fightin' Blue Hens , Seawolves ) , Primary_conference ( VARCHAR2 | values : American Athletic Conference ( D-I ) , American Athletic Conference ( D-I ) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID NUMBER, para_Team_ID NUMBER, para_All_Neutral VARCHAR2, para_ACC_Home VARCHAR2) IS\n  sum_val NUMBER;\n  remaining_count NUMBER;\n  target_count NUMBER;\n  remaining_school_sum NUMBER;\nBEGIN\n  SELECT SUM(\"School_ID\") INTO sum_val FROM \"basketball_match\";\n  IF sum_val > para_School_ID THEN\n    DELETE FROM \"basketball_match\" WHERE \"Team_ID\" < para_Team_ID;\n    SELECT COUNT(*) INTO remaining_count FROM \"basketball_match\";\n    SELECT COUNT(*) INTO target_count FROM \"basketball_match\" WHERE \"Team_ID\" = para_Team_ID;\n    IF remaining_count = 0 OR target_count = 0 THEN\n      INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n      VALUES (para_School_ID * 2, para_Team_ID, para_All_Neutral);\n    END IF;\n    SELECT COALESCE(SUM(\"School_ID\"), 0) INTO remaining_school_sum FROM \"basketball_match\";\n    IF remaining_school_sum > para_School_ID THEN\n      DELETE FROM \"basketball_match\"\n      WHERE \"Team_ID\" > para_Team_ID\n        AND \"School_ID\" NOT BETWEEN para_School_ID AND (para_School_ID * 3);\n    END IF;\n  ELSE\n    SELECT COUNT(*) INTO target_count FROM \"basketball_match\" WHERE \"Team_ID\" = para_Team_ID;\n    IF target_count = 0 THEN\n      INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n      VALUES (para_School_ID * 2, para_Team_ID, para_All_Neutral);\n    END IF;\n  END IF;\n  DELETE FROM \"basketball_match\"\n  WHERE \"All_Games_Percent\" < 0.75\n    AND \"School_ID\" NOT BETWEEN para_School_ID AND (para_School_ID * 3);\n  UPDATE \"basketball_match\"\n  SET \"ACC_Home\" = para_ACC_Home\n  WHERE \"School_ID\" BETWEEN para_School_ID AND (para_School_ID * 3)\n    AND (para_ACC_Home IS NULL OR \"ACC_Home\" IS NULL OR \"ACC_Home\" != para_ACC_Home);\n  UPDATE \"basketball_match\"\n  SET \"All_Home\" = para_ACC_Home\n  WHERE \"School_ID\" BETWEEN para_School_ID AND (para_School_ID * 3)\n    AND (para_ACC_Home IS NULL OR \"All_Home\" IS NULL OR \"All_Home\" != para_ACC_Home);\nEND;",
+  "calls": [
+    "CALL sp(2, -1, 'N1', 'H1')",
+    "CALL sp(2, 0, NULL, 'H2')",
+    "CALL sp(2, 1, 'N3', NULL)",
+    "CALL sp(10, 4, 'N5', 'H5')",
+    "CALL sp(0, 2, 'N6', 'H6')",
+    "CALL sp(-1, 100, 'N7', 'H7')",
+    "CALL sp(1, 4, '', 'H8')"
+  ],
+  "multi_turn": {
+    "recipe": "a2",
+    "variant": "",
+    "single_run": "filtered-ora-a2",
+    "single_task": "oracle_a2_063",
+    "surface": [
+      "design_document.md"
+    ],
+    "frozen": [
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 3,
+      "mask": 3,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 3,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 3,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "design_document.md": 6536
+    },
+    "prompt_chars": {
+      "singleturn": 554,
+      "multiturn": 554
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 11,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 1,
+      "dropped_why": [
+        "N8: the text names '0.75', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

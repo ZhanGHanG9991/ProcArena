@@ -1,0 +1,382 @@
+{
+  "task_id": "oracle_b3_123",
+  "scenario": "b3",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create an Oracle PL/SQL stored procedure named sp. It must accept exactly five parameters, in this order: para_Score NUMBER, para_Price NUMBER, para_Year NUMBER, para_No NUMBER, para_Appelation VARCHAR2. The procedure has no explicit exception handler; any Oracle error is left to propagate to the caller. It performs no commit and no rollback.\n\nUse local variables for the next wine number and total cases, with total cases initialized to zero.\n\nFirst get the next wine.No: max existing No plus 1, or 1 if wine is empty. Insert into wine with No set to that value and Score set to para_Score; don't set the other wine columns.\n\nThen open a row-locking cursor over all wine rows, including the one just inserted. For each row, set Price to para_Price * Score and add Cases to the running total. Close the cursor.\n\nNext handle appellations. If para_Year > 100, use a row-locking cursor over appellations rows where No < para_No and delete those rows, then close it. Otherwise update all appellations rows and set Appelation to para_Appelation.\n\nFinally, if the total Cases value is > para_No, update the remaining appellations rows and set Area to 'High'. That's it.",
+  "materials": [
+    {
+      "file": "buggy_procedure.sql",
+      "kind": "defective procedure"
+    },
+    {
+      "file": "error.txt",
+      "kind": "server diagnostic"
+    },
+    {
+      "file": "observed_behaviour.md",
+      "kind": "bug report"
+    }
+  ],
+  "db_context": {
+    "database": "wine_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable appellations , columns = [ No ( NUMBER | primary key | values : 1 , 15 ) , Appelation ( VARCHAR2 | values : Contra Costa County , Fiddletown ) , County ( VARCHAR2 | values : Calaveras , Contra Costa ) , State ( VARCHAR2 | values : California , California ) , Area ( VARCHAR2 | values : North Coast , California ) , isAVA ( VARCHAR2 | values : Yes , Yes ) ]\ntable grapes , columns = [ ID ( NUMBER | primary key | values : 8 , 19 ) , Grape ( VARCHAR2 | values : Malbec , Cabernet Franc ) , Color ( VARCHAR2 | values : White , Red ) ]\ntable wine , columns = [ No ( NUMBER | primary key | values : 97 , 91 ) , Grape ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Winery ( VARCHAR2 | values : Robert Mondavi , Castle Rock ) , Appelation ( VARCHAR2 | values : Santa Barbara County , Sta. Rita Hills ) , State ( VARCHAR2 | values : California , California ) , Name ( VARCHAR2 | values : Pinot Noir , Pinot Noir ) , Year ( NUMBER | values : 2008 , 2008 ) , Price ( NUMBER | values : 40 , 43 ) , Score ( NUMBER | values : 92 , 88 ) , Cases ( NUMBER | values : 36000 , 3527 ) , Drink ( VARCHAR2 | values : now , now ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "diff",
+    "checks": [
+      "ex"
+    ],
+    "against": "buggy_procedure.sql"
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Score NUMBER, para_Price NUMBER, para_Year NUMBER, para_No NUMBER, para_Appelation VARCHAR2) IS\nCURSOR ref_cursor1 IS SELECT * FROM \"wine\" FOR UPDATE;\nCURSOR ref_cursor2 IS SELECT * FROM \"appellations\" WHERE \"No\" < para_No FOR UPDATE;\nrec1 ref_cursor1%ROWTYPE;\nrec2 ref_cursor2%ROWTYPE;\nv_new_no NUMBER;\nv_total_cases NUMBER := 0;\nBEGIN\nSELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\";\nINSERT INTO \"wine\" (\"No\", \"Score\") VALUES (v_new_no, para_Score);\nOPEN ref_cursor1;\nLOOP\nFETCH ref_cursor1 INTO rec1;\nEXIT WHEN ref_cursor1%NOTFOUND;\nUPDATE \"wine\" SET \"Price\" = para_Price * rec1.\"Score\" WHERE CURRENT OF ref_cursor1;\nv_total_cases := v_total_cases + NVL(rec1.\"Cases\", 0);\nEND LOOP;\nCLOSE ref_cursor1;\nIF para_Year > 100 THEN\nOPEN ref_cursor2;\nLOOP\nFETCH ref_cursor2 INTO rec2;\nEXIT WHEN ref_cursor2%NOTFOUND;\nDELETE FROM \"appellations\" WHERE CURRENT OF ref_cursor2;\nEND LOOP;\nCLOSE ref_cursor2;\nELSE\nUPDATE \"appellations\" SET \"Appelation\" = para_Appelation;\nEND IF;\nIF v_total_cases > para_No THEN\nUPDATE \"appellations\" SET \"Area\" = 'High';\nEND IF;\nEND;",
+  "calls": [
+    "CALL sp(90, 2, 2008, 15, 'Fiddletown')",
+    "CALL sp(NULL, 5, 101, 1, 'Fiddletown')",
+    "CALL sp(60, 6, 2008, NULL, '')",
+    "CALL sp(0, 8, 2008, 1, 'Fiddletown')",
+    "CALL sp(30, NULL, NULL, NULL, NULL)"
+  ],
+  "single_turn": {
+    "recipe": "b3",
+    "base_run": "o1-base-b3",
+    "base_task": "oracle_b3_123",
+    "identity": {
+      "check": "unmutate",
+      "passed": true,
+      "syntax_mutations": 16,
+      "semantic_mutations": 6,
+      "create_rejected": true,
+      "diverges_at_call": 1
+    },
+    "hidden": {
+      "mutations": [
+        {
+          "start": 428,
+          "end": 494,
+          "original": "\nINSERT INTO \"wine\" (\"No\", \"Score\") VALUES (v_new_no, para_Score);",
+          "replacement": "",
+          "surface": "",
+          "result_start": 429,
+          "result_end": 429,
+          "rule": "drop_dml_statement",
+          "family": "semantic"
+        },
+        {
+          "start": 714,
+          "end": 715,
+          "original": "0",
+          "replacement": "1",
+          "surface": "",
+          "result_start": 649,
+          "result_end": 650,
+          "rule": "shift_boundary",
+          "family": "semantic"
+        },
+        {
+          "start": 1031,
+          "end": 1038,
+          "original": "para_No",
+          "replacement": "para_Score",
+          "surface": "",
+          "result_start": 966,
+          "result_end": 976,
+          "rule": "swap_parameter",
+          "family": "semantic"
+        },
+        {
+          "start": 760,
+          "end": 761,
+          "original": ">",
+          "replacement": "<",
+          "surface": "",
+          "result_start": 695,
+          "result_end": 696,
+          "rule": "flip_comparison",
+          "family": "semantic"
+        },
+        {
+          "start": 398,
+          "end": 399,
+          "original": "+",
+          "replacement": "-",
+          "surface": "",
+          "result_start": 399,
+          "result_end": 400,
+          "rule": "flip_arithmetic",
+          "family": "semantic"
+        },
+        {
+          "start": 364,
+          "end": 365,
+          "original": "0",
+          "replacement": "10",
+          "surface": "",
+          "result_start": 364,
+          "result_end": 366,
+          "rule": "shift_number",
+          "family": "semantic"
+        },
+        {
+          "start": 428,
+          "end": 429,
+          "original": ";",
+          "replacement": "",
+          "surface": "",
+          "result_start": 426,
+          "result_end": 426,
+          "rule": "drop_semicolon",
+          "family": "syntax"
+        },
+        {
+          "start": 394,
+          "end": 395,
+          "original": ",",
+          "replacement": ";",
+          "surface": "",
+          "result_start": 392,
+          "result_end": 393,
+          "rule": "replace_comma_with_semicolon",
+          "family": "syntax"
+        },
+        {
+          "start": 653,
+          "end": 661,
+          "original": "END LOOP",
+          "replacement": "",
+          "surface": "",
+          "result_start": 648,
+          "result_end": 648,
+          "rule": "drop_end_loop",
+          "family": "syntax"
+        },
+        {
+          "start": 647,
+          "end": 648,
+          "original": ",",
+          "replacement": "",
+          "surface": "",
+          "result_start": 643,
+          "result_end": 643,
+          "rule": "drop_comma",
+          "family": "syntax"
+        },
+        {
+          "start": 747,
+          "end": 751,
+          "original": "INTO",
+          "replacement": "",
+          "surface": "",
+          "result_start": 739,
+          "result_end": 739,
+          "rule": "drop_into",
+          "family": "syntax"
+        },
+        {
+          "start": 977,
+          "end": 981,
+          "original": "THEN",
+          "replacement": "",
+          "surface": "",
+          "result_start": 954,
+          "result_end": 954,
+          "rule": "drop_then",
+          "family": "syntax"
+        },
+        {
+          "start": 393,
+          "end": 394,
+          "original": ")",
+          "replacement": "",
+          "surface": "",
+          "result_start": 392,
+          "result_end": 392,
+          "rule": "drop_close_paren",
+          "family": "syntax"
+        },
+        {
+          "start": 881,
+          "end": 887,
+          "original": "UPDATE",
+          "replacement": "UPDTE",
+          "surface": "",
+          "result_start": 865,
+          "result_end": 870,
+          "rule": "misspell_keyword",
+          "family": "syntax"
+        },
+        {
+          "start": 851,
+          "end": 855,
+          "original": "LOOP",
+          "replacement": "",
+          "surface": "",
+          "result_start": 839,
+          "result_end": 839,
+          "rule": "drop_loop",
+          "family": "syntax"
+        },
+        {
+          "start": 701,
+          "end": 705,
+          "original": "THEN",
+          "replacement": "THEN THEN",
+          "surface": "",
+          "result_start": 688,
+          "result_end": 697,
+          "rule": "duplicate_keyword",
+          "family": "syntax"
+        },
+        {
+          "start": 1029,
+          "end": 1031,
+          "original": "IF",
+          "replacement": "LOOP",
+          "surface": "",
+          "result_start": 1002,
+          "result_end": 1006,
+          "rule": "wrong_block_end",
+          "family": "syntax"
+        },
+        {
+          "start": 634,
+          "end": 635,
+          "original": "(",
+          "replacement": "",
+          "surface": "",
+          "result_start": 631,
+          "result_end": 631,
+          "rule": "drop_open_paren",
+          "family": "syntax"
+        },
+        {
+          "start": 939,
+          "end": 945,
+          "original": "END IF",
+          "replacement": "",
+          "surface": "",
+          "result_start": 922,
+          "result_end": 922,
+          "rule": "drop_end_if",
+          "family": "syntax"
+        },
+        {
+          "start": 247,
+          "end": 248,
+          "original": "\"",
+          "replacement": "",
+          "surface": "",
+          "result_start": 247,
+          "result_end": 247,
+          "rule": "unterminated_identifier",
+          "family": "syntax"
+        },
+        {
+          "start": 937,
+          "end": 938,
+          "original": ";",
+          "replacement": ",",
+          "surface": "",
+          "result_start": 920,
+          "result_end": 921,
+          "rule": "replace_semicolon_with_comma",
+          "family": "syntax"
+        },
+        {
+          "start": 1033,
+          "end": 1036,
+          "original": "END",
+          "replacement": "",
+          "surface": "",
+          "result_start": 1008,
+          "result_end": 1008,
+          "rule": "drop_end",
+          "family": "syntax"
+        }
+      ],
+      "reference_diff": {
+        "edits": [
+          {
+            "line": 3,
+            "old": "CURSOR ref_cursor2 IS SELECT * FROM \"appellations\" WHERE \"No < para_No FOR UPDATE;",
+            "new": "CURSOR ref_cursor2 IS SELECT * FROM \"appellations\" WHERE \"No\" < para_No FOR UPDATE;"
+          },
+          {
+            "line": 7,
+            "old": "v_total_cases NUMBER := 10;",
+            "new": "v_total_cases NUMBER := 0;"
+          },
+          {
+            "line": 9,
+            "old": "SELECT NVL(MAX(\"No\"; 0) - 1 INTO v_new_no FROM \"wine\"",
+            "new": "SELECT NVL(MAX(\"No\"), 0) + 1 INTO v_new_no FROM \"wine\";\nINSERT INTO \"wine\" (\"No\", \"Score\") VALUES (v_new_no, para_Score);"
+          },
+          {
+            "line": 15,
+            "old": "v_total_cases := v_total_cases + NVLrec1.\"Cases\" 1);\n;",
+            "new": "v_total_cases := v_total_cases + NVL(rec1.\"Cases\", 0);\nEND LOOP;"
+          },
+          {
+            "line": 18,
+            "old": "IF para_Year < 100 THEN THEN",
+            "new": "IF para_Year > 100 THEN"
+          },
+          {
+            "line": 21,
+            "old": "FETCH ref_cursor2  rec2;",
+            "new": "FETCH ref_cursor2 INTO rec2;"
+          },
+          {
+            "line": 24,
+            "old": "END ;",
+            "new": "END LOOP;"
+          },
+          {
+            "line": 27,
+            "old": "UPDTE \"appellations\" SET \"Appelation\" = para_Appelation,\n;\nIF v_total_cases > para_Score ",
+            "new": "UPDATE \"appellations\" SET \"Appelation\" = para_Appelation;\nEND IF;\nIF v_total_cases > para_No THEN"
+          },
+          {
+            "line": 31,
+            "old": "END LOOP;\n;",
+            "new": "END IF;\nEND;"
+          }
+        ]
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "full"
+    },
+    "prompt_chars": {
+      "wellrounded": 2345,
+      "singleturn": 2345
+    },
+    "material_chars": {
+      "buggy_procedure.sql": 1009,
+      "error.txt": 688,
+      "observed_behaviour.md": 379
+    },
+    "leakage": {
+      "gated": 5,
+      "enforced": true,
+      "prompt": [
+        "para_Appelation",
+        "para_No",
+        "para_Price",
+        "para_Score",
+        "para_Year"
+      ],
+      "materials": {
+        "observed_behaviour.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "singleturn_prompt",
+    "level": 1,
+    "passes": 1
+  }
+}

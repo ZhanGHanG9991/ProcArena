@@ -1,0 +1,101 @@
+{
+  "task_id": "oracle_a2_063",
+  "scenario": "a2",
+  "dialect": "oracle",
+  "singleturn_prompt": "Create the stored procedure `sp` with exactly this signature: `sp(arg1 NUMBER, arg2 NUMBER, arg3 VARCHAR2, arg4 VARCHAR2)`. The first argument is the school whose basketball match slice is being maintained; the second is the team in that slice; the third is the neutral-site record to write for the team's placeholder row; the fourth is the home record to apply to the relevant rows. Follow the attached design document for every condition, threshold, and effect; it is the complete specification. Return only the complete stored procedure, nothing else.",
+  "materials": [
+    {
+      "file": "design_document.md",
+      "kind": "design document"
+    }
+  ],
+  "db_context": {
+    "database": "university_basketball",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable basketball_match , columns = [ Team_ID ( NUMBER | primary key | values : 2 , 1 ) , School_ID ( NUMBER | values : 5 , 5 ) , Team_Name ( VARCHAR2 | values : Virginia Tech , Virginia Tech ) , ACC_Regular_Season ( VARCHAR2 | values : 10–6 , 9–7 ) , ACC_Percent ( VARCHAR2 | values : .875 , .875 ) , ACC_Home ( VARCHAR2 | values : 6–2 , 7–1 ) , ACC_Road ( VARCHAR2 | values : 3–5 , 6–2 ) , All_Games ( VARCHAR2 | values : 28–6 , 35–2 ) , All_Games_Percent ( NUMBER | values : 0.706 , 0.946 ) , All_Home ( VARCHAR2 | values : 14–3 , 15–1 ) , All_Road ( VARCHAR2 | values : 4–8 , 4–8 ) , All_Neutral ( VARCHAR2 | values : 4–3 , 4–3 ) ]\ntable university , columns = [ School_ID ( NUMBER | primary key | values : 2 , 4 ) , School ( VARCHAR2 | values : Lebanon Valley College , Lebanon Valley College ) , Location ( VARCHAR2 | values : Annville, PA , Stony Brook, NY ) , Founded ( NUMBER | values : 1957 , 1892 ) , Affiliation ( VARCHAR2 | values : Public , Public ) , Enrollment ( NUMBER | values : 19067 , 19095 ) , Nickname ( VARCHAR2 | values : Fightin' Blue Hens , Seawolves ) , Primary_conference ( VARCHAR2 | values : American Athletic Conference ( D-I ) , American Athletic Conference ( D-I ) ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_School_ID NUMBER, para_Team_ID NUMBER, para_All_Neutral VARCHAR2, para_ACC_Home VARCHAR2) IS\n  sum_val NUMBER;\n  remaining_count NUMBER;\n  target_count NUMBER;\n  remaining_school_sum NUMBER;\nBEGIN\n  SELECT SUM(\"School_ID\") INTO sum_val FROM \"basketball_match\";\n  IF sum_val > para_School_ID THEN\n    DELETE FROM \"basketball_match\" WHERE \"Team_ID\" < para_Team_ID;\n    SELECT COUNT(*) INTO remaining_count FROM \"basketball_match\";\n    SELECT COUNT(*) INTO target_count FROM \"basketball_match\" WHERE \"Team_ID\" = para_Team_ID;\n    IF remaining_count = 0 OR target_count = 0 THEN\n      INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n      VALUES (para_School_ID * 2, para_Team_ID, para_All_Neutral);\n    END IF;\n    SELECT COALESCE(SUM(\"School_ID\"), 0) INTO remaining_school_sum FROM \"basketball_match\";\n    IF remaining_school_sum > para_School_ID THEN\n      DELETE FROM \"basketball_match\"\n      WHERE \"Team_ID\" > para_Team_ID\n        AND \"School_ID\" NOT BETWEEN para_School_ID AND (para_School_ID * 3);\n    END IF;\n  ELSE\n    SELECT COUNT(*) INTO target_count FROM \"basketball_match\" WHERE \"Team_ID\" = para_Team_ID;\n    IF target_count = 0 THEN\n      INSERT INTO \"basketball_match\" (\"School_ID\", \"Team_ID\", \"All_Neutral\")\n      VALUES (para_School_ID * 2, para_Team_ID, para_All_Neutral);\n    END IF;\n  END IF;\n  DELETE FROM \"basketball_match\"\n  WHERE \"All_Games_Percent\" < 0.75\n    AND \"School_ID\" NOT BETWEEN para_School_ID AND (para_School_ID * 3);\n  UPDATE \"basketball_match\"\n  SET \"ACC_Home\" = para_ACC_Home\n  WHERE \"School_ID\" BETWEEN para_School_ID AND (para_School_ID * 3)\n    AND (para_ACC_Home IS NULL OR \"ACC_Home\" IS NULL OR \"ACC_Home\" != para_ACC_Home);\n  UPDATE \"basketball_match\"\n  SET \"All_Home\" = para_ACC_Home\n  WHERE \"School_ID\" BETWEEN para_School_ID AND (para_School_ID * 3)\n    AND (para_ACC_Home IS NULL OR \"All_Home\" IS NULL OR \"All_Home\" != para_ACC_Home);\nEND;",
+  "calls": [
+    "CALL sp(2, -1, 'N1', 'H1')",
+    "CALL sp(2, 0, NULL, 'H2')",
+    "CALL sp(2, 1, 'N3', NULL)",
+    "CALL sp(10, 4, 'N5', 'H5')",
+    "CALL sp(0, 2, 'N6', 'H6')",
+    "CALL sp(-1, 100, 'N7', 'H7')",
+    "CALL sp(1, 4, '', 'H8')"
+  ],
+  "single_turn": {
+    "recipe": "a2",
+    "base_run": "o1-base-a2",
+    "base_task": "oracle_a2_063",
+    "identity": {
+      "check": "document_coverage",
+      "passed": true,
+      "elements": 17
+    },
+    "hidden": {
+      "coverage_inventory": {
+        "parameters": [
+          "para_School_ID",
+          "para_Team_ID",
+          "para_All_Neutral",
+          "para_ACC_Home"
+        ],
+        "tables": [
+          "basketball_match"
+        ],
+        "columns": [
+          "ACC_Home",
+          "All_Games_Percent",
+          "All_Home",
+          "All_Neutral",
+          "School_ID",
+          "Team_ID"
+        ],
+        "literals": [],
+        "numbers": [
+          "0",
+          "2",
+          "3"
+        ],
+        "operations": [
+          "delete:basketball_match",
+          "insert:basketball_match",
+          "update:basketball_match"
+        ]
+      }
+    },
+    "models": {
+      "t1": "ds-flash/high",
+      "t3": "ds-flash/high",
+      "prompt_variant": "T2"
+    },
+    "prompt_chars": {
+      "wellrounded": 3352,
+      "singleturn": 554
+    },
+    "material_chars": {
+      "design_document.md": 7043
+    },
+    "leakage": {
+      "gated": 11,
+      "enforced": true,
+      "prompt": [],
+      "materials": {
+        "design_document.md": []
+      }
+    }
+  },
+  "hardened": {
+    "surface": "design_document.md",
+    "level": 1,
+    "passes": 1
+  }
+}

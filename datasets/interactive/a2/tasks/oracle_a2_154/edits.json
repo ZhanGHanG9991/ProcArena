@@ -1,0 +1,321 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1342,
+          "end": 1426,
+          "original": "| **Weight threshold** | 15; a weight is below it only when strictly less than 15. |",
+          "replacement": "| **Weight threshold** | 15; a weight is below it under the usual strict meaning of “below.” |",
+          "result_start": 1342,
+          "result_end": 1436
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1437,
+          "end": 1539,
+          "original": "| **Initial age result** | The Oracle ROUND of (the first argument plus 3), with no second argument. |",
+          "replacement": "| **Initial age result** | The **Mercer step**. |",
+          "result_start": 1437,
+          "result_end": 1486
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1857,
+          "end": 1897,
+          "original": "| **BAL city** | The exact text `BAL`. |",
+          "replacement": "| **BAL city** | The **Holt sentinel**. |",
+          "result_start": 1804,
+          "result_end": 1845
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2284,
+          "end": 2481,
+          "original": "| **Final result** | The Oracle ROUND of (the Oracle TRUNC of the current running result value divided by 3), with no second argument; TRUNC truncates toward zero and ROUND rounds to an integer. |\n",
+          "replacement": "| **Final result** | The **Wexler fold**. |",
+          "result_start": 2232,
+          "result_end": 2275
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3634,
+          "end": 3652,
+          "original": "Initial age result",
+          "replacement": "Mercer step",
+          "result_start": 3428,
+          "result_end": 3439
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3985,
+          "end": 3993,
+          "original": "BAL city",
+          "replacement": "Holt sentinel",
+          "result_start": 3772,
+          "result_end": 3785
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5916,
+          "end": 5924,
+          "original": "BAL city",
+          "replacement": "Holt sentinel",
+          "result_start": 5707,
+          "result_end": 5720
+        },
+        {
+          "surface": "design_document.md",
+          "start": 6010,
+          "end": 6018,
+          "original": "BAL city",
+          "replacement": "Holt sentinel",
+          "result_start": 5806,
+          "result_end": 5819
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5415,
+          "end": 5427,
+          "original": "Final result",
+          "replacement": "Wexler fold",
+          "result_start": 5207,
+          "result_end": 5218
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 1487,
+          "end": 1601,
+          "original": "| **Age action threshold** | 10; the condition is true only when the first argument is strictly greater than 10. |",
+          "replacement": "| **Age action threshold** | A value; the condition is true only when the first argument is strictly greater than it. |",
+          "result_start": 1487,
+          "result_end": 1606
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2063,
+          "end": 2178,
+          "original": "| **Increased result** | The Oracle ROUND of (the current running result value plus 12), with no second argument. |",
+          "replacement": "| **Increased result** | The Oracle ROUND of (the current running result value plus a fixed amount), with no second argument. |",
+          "result_start": 2068,
+          "result_end": 2195
+        },
+        {
+          "surface": "design_document.md",
+          "start": 2179,
+          "end": 2231,
+          "original": "| **Completion text** | The exact text `complete`. |",
+          "replacement": "| **Completion text** | The exact text used for the running label at the completion point. |",
+          "result_start": 2196,
+          "result_end": 2288
+        }
+      ]
+    },
+    {
+      "op": "env_contradiction",
+      "edits": [
+        {
+          "surface": "design_document.md",
+          "start": 79,
+          "end": 86,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 79,
+          "result_end": 84
+        },
+        {
+          "surface": "design_document.md",
+          "start": 168,
+          "end": 175,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 166,
+          "result_end": 171
+        },
+        {
+          "surface": "design_document.md",
+          "start": 189,
+          "end": 196,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 185,
+          "result_end": 190
+        },
+        {
+          "surface": "design_document.md",
+          "start": 736,
+          "end": 743,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 730,
+          "result_end": 735
+        },
+        {
+          "surface": "design_document.md",
+          "start": 763,
+          "end": 770,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 755,
+          "result_end": 760
+        },
+        {
+          "surface": "design_document.md",
+          "start": 841,
+          "end": 848,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 831,
+          "result_end": 836
+        },
+        {
+          "surface": "design_document.md",
+          "start": 873,
+          "end": 880,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 861,
+          "result_end": 866
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1035,
+          "end": 1042,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 1021,
+          "result_end": 1026
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1063,
+          "end": 1070,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 1047,
+          "result_end": 1052
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1118,
+          "end": 1125,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 1100,
+          "result_end": 1105
+        },
+        {
+          "surface": "design_document.md",
+          "start": 1174,
+          "end": 1181,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 1154,
+          "result_end": 1159
+        },
+        {
+          "surface": "design_document.md",
+          "start": 3758,
+          "end": 3765,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 3736,
+          "result_end": 3741
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4080,
+          "end": 4087,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 4056,
+          "result_end": 4061
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4608,
+          "end": 4615,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 4582,
+          "result_end": 4587
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4802,
+          "end": 4809,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 4774,
+          "result_end": 4779
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4931,
+          "end": 4938,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 4901,
+          "result_end": 4906
+        },
+        {
+          "surface": "design_document.md",
+          "start": 4960,
+          "end": 4967,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 4928,
+          "result_end": 4933
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5022,
+          "end": 5029,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 4988,
+          "result_end": 4993
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5047,
+          "end": 5054,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 5011,
+          "result_end": 5016
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5290,
+          "end": 5297,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 5252,
+          "result_end": 5257
+        },
+        {
+          "surface": "design_document.md",
+          "start": 5693,
+          "end": 5700,
+          "original": "student",
+          "replacement": "Pupil",
+          "result_start": 5653,
+          "result_end": 5658
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 6236,
+          "end": 6879,
+          "original": "Before inserting, look for the lowest-numbered existing notification where the trigger rule is the kept rule number, recipient type matches the second argument with two nulls treated as equal, notification time matches the time just described with two nulls treated as equal, content matches the content just described with two nulls treated as equal, acknowledgement marker is 0 or null, and status is exactly Pending. If found, do not insert and do not consume the next notification number; change only its recipient count to the smaller of the recipient cap and its current recipient count, using 0 if null, plus the newly calculated count.",
+          "replacement": "Before inserting, look for the lowest-numbered existing notification where the trigger rule is the kept rule number, recipient type matches the second argument using PostgreSQL null-safe equality, notification time matches the time just described using PostgreSQL null-safe equality, content matches the content just described using PostgreSQL null-safe equality, acknowledgement marker is 0 or null, and status is exactly Pending. If found, do not insert and do not consume the next notification number; change only its recipient count to the smaller of the recipient cap and its current recipient count, using 0 if null, plus the newly calculated count.",
+          "result_start": 6236,
+          "result_end": 6891
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 5111,
+          "end": 5494,
+          "original": "If the kept accuracy is not below the first argument, check for a threshold violation only by the '>' and '<' rules above. For a threshold violation, calculate severity as a real value. With '>', use reading divided by threshold, but if the threshold is 0 or the result is null, use 1. With '<', use threshold divided by reading, but if the reading is 0 or the result is null, use 1.",
+          "replacement": "If the kept accuracy is not below the first argument, use only the governing '>' and '<' threshold-violation rule above; for any threshold violation, severity is the real-valued magnitude of the threshold crossing in the violated direction, with an undefined crossing ratio treated as neutral severity 1.",
+          "result_start": 5111,
+          "result_end": 5415
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 407,
+          "end": 1462,
+          "original": "Business fields in scope only: carbon emission factor and annual tonnes, with annual tonnes changed; saved energy amount only, not device identity or recording time; computer component scores, overall score, test/rated temperatures, and watts, with overall score and watts changed; collection record number, collector number, collection time, measured type, reading, unit, and accuracy; collector number, status, location, and note text, with status and note text changed; rule number, measured type, threshold, operator, action, and active marker, with active marker changed; notification record number, trigger rule number, time, recipient type/count, content, acknowledgement marker, and status for matching, and write notification number, trigger rule number, time, recipient type/count, delivery method, content, acknowledgement marker/time, and status. Do not base anything on collection record limits/averages/memo text, collector hardware/date/maker/map/elevation details, rule display name/unit/frequency/description, or any other stored details.",
+          "replacement": "Business fields in scope only: apply the Lantern boundary pact.",
+          "result_start": 407,
+          "result_end": 470
+        },
+        {
+          "surface": "prompt",
+          "start": 8955,
+          "end": 9118,
+          "original": "Do not use explicit transaction control. Do not catch or suppress errors. Apart from the single notice above, any PostgreSQL runtime error must propagate normally.",
+          "replacement": "Follow the Brassline discipline.",
+          "result_start": 7963,
+          "result_end": 7995
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 1248,
+          "end": 1578,
+          "original": "For every carbon emission entry whose emission factor is strictly greater than the third argument treated as numeric, reduce annual tonnes by: total saved energy * 0.001 * that entry’s emission factor * derating * average collection accuracy / 100.0. Store the larger of 0 and the reduced value, using PostgreSQL numeric behavior.",
+          "replacement": "For every applicable carbon emission entry, reduce annual tonnes by: total saved energy * 0.001 * that entry’s emission factor * derating * average collection accuracy / 100.0. Store the larger of 0 and the reduced value, using PostgreSQL numeric behavior.",
+          "result_start": 1248,
+          "result_end": 1504
+        },
+        {
+          "surface": "prompt",
+          "start": 7227,
+          "end": 7682,
+          "original": "After all qualifying combinations are handled, update computer systems using the running violation count. If the count is strictly greater than 0, only systems whose test temperature is strictly greater than rated temperature are changed: overall score becomes the larger of 0 and the rounded integer result of adding CPU, GPU, memory, and storage scores and dividing by 4.0, using PostgreSQL rounding/casting behavior. Do not change watts in this branch.",
+          "replacement": "After all qualifying combinations are handled, update computer systems using the running violation count. If the count is strictly greater than 0, only the affected systems are changed: overall score becomes the larger of 0 and the rounded integer result of adding CPU, GPU, memory, and storage scores and dividing by 4.0, using PostgreSQL rounding/casting behavior. Do not change watts in this branch.",
+          "result_start": 7153,
+          "result_end": 7555
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 7870,
+          "end": 7870,
+          "original": "",
+          "replacement": "The recipient cap is 100000 when the second argument is exactly Public, 1000 when it is exactly Government, and 50000 for anything else including null.\n\n",
+          "result_start": 7870,
+          "result_end": 8023
+        }
+      ]
+    }
+  ]
+}

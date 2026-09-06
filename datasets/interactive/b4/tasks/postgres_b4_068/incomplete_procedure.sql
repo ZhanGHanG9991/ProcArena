@@ -1,0 +1,2 @@
+CREATE OR REPLACE PROCEDURE sp(para_span_first text, para_league_id text, para_openings integer, para_team_id text) LANGUAGE plpgsql AS $$ DECLARE ref_cursor CURSOR FOR SELECT * FROM "home_game"; rec RECORD; BEGIN INSERT INTO "home_game" ("span_first") VALUES (para_span_first); OPEN ref_cursor;-- TODO: finish the cursor pass that derives league ids from the supplied league prefix and each row's span, then handle the openings buckets including the oversized cleanup and set the new row's coach when a team was provided
+ END; $$;

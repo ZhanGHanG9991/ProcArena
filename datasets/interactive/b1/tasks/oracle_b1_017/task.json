@@ -1,0 +1,464 @@
+{
+  "task_id": "oracle_b1_017",
+  "scenario": "b1",
+  "dialect": "oracle",
+  "multiturn_prompt": "Here is the current procedure. Apply the attached change request to it and return the complete updated stored procedure, nothing else. Keep the interface exactly as sp(arg1 IN BINARY_FLOAT, arg2 IN BINARY_FLOAT, arg3 IN NUMBER, arg4 IN VARCHAR2); treat those argument names as placeholders. The first argument is the highest position, the second is the sales value, the third is the singer id, and the fourth is the citizenship. The change request describes the required behavior, so make sure the final procedure does all of it.",
+  "materials": [
+    {
+      "file": "current_procedure.sql",
+      "kind": "current procedure",
+      "perturbed": false
+    },
+    {
+      "file": "change_request.md",
+      "kind": "change request",
+      "perturbed": true
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "S1",
+      "op": "commonsense",
+      "key": "What range do you mean by \"the twenties\"?",
+      "aliases": [
+        "the twenties",
+        "Does \"the twenties\" include 20 and 29?",
+        "Which numbers are in the twenties?"
+      ],
+      "answer": "The twenties are the range from 20 through 29 inclusive, i.e., at least 20 and below 30.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is at least 20 and below 30, every singer whos",
+        "stage": "commonsense",
+        "span": [
+          1164,
+          1386
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is at least 20 and below 30, every singer whose id is less than the third argument has its citizenship set to the second argument's text form, and every singer whose id is divisible by 5 is deleted.",
+        "unit": "step:4",
+        "concept": "the twenties"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What exact operation do I perform at the end to give every song title its required final prefix?",
+      "aliases": [
+        "How do I apply the final song-title prefix?",
+        "When is the second-argument text prefix added to every song title?",
+        "What is the final song-title form after all branch-specific work?"
+      ],
+      "answer": "At the very end, after all branch-specific work has completed, prefix every song's title with the second argument's text form followed by an underscore: set the song's title to the second argument's text form + '_' + the song's current title.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "At the very end, after all branch-specific work, every song's title is",
+        "stage": "reasoning",
+        "span": [
+          1675,
+          1818
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "At the very end, after all branch-specific work, every song's title is prefixed with the second argument's text form followed by an underscore.",
+        "unit": "step:7",
+        "invariant": "At the end of every call, every song's title must be the second argument's text form, an underscore, followed by the title that song had after all branch-specific work."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is the Morrison convention?",
+      "aliases": [
+        "Morrison convention",
+        "What's the Morrison convention?",
+        "What does the Morrison convention mean?"
+      ],
+      "answer": "It is the convention for reading the four positional arguments: the first is the highest position, the second is the sales value, the third is a singer id, and the fourth is a citizenship.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "Use the first argument as the highest position, the second as the sale",
+        "stage": "jargon",
+        "span": [
+          259,
+          396
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "Use the first argument as the highest position, the second as the sales value, the third as a singer id, and the fourth as a citizenship.",
+        "unit": "step:1"
+      },
+      "retracted_claim": null,
+      "term": "Morrison convention"
+    },
+    {
+      "id": "J2",
+      "op": "jargon",
+      "key": "What is the Alderney gate?",
+      "aliases": [
+        "Alderney gate",
+        "What's the Alderney gate?",
+        "What does the Alderney gate mean?"
+      ],
+      "answer": "It is the branch taken when the first argument is 40 or above: insert a singer with the third argument as its id and the fourth argument as its citizenship.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is 40 or above, a singer is inserted with the ",
+        "stage": "jargon",
+        "span": [
+          1536,
+          1674
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is 40 or above, a singer is inserted with the third argument as its id and the fourth argument as its citizenship.",
+        "unit": "step:6"
+      },
+      "retracted_claim": null,
+      "term": "Alderney gate"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What prefix is added in this branch?",
+      "aliases": [
+        "What prefix should be used?",
+        "What value is the prefix?",
+        "Which string is prepended?"
+      ],
+      "answer": "The prefix is '0_'.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is below 10, any singer whose id equals the th",
+        "stage": "mask",
+        "span": [
+          288,
+          592
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is below 10, any singer whose id equals the third argument and whose citizenship matches the second argument's text form is deleted; every singer whose id is greater than the third argument also has its citizenship prefixed with '0_'; and every song's title is prefixed with '0_'.",
+        "unit": "step:2"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "M2",
+      "op": "mask",
+      "key": "How is the inserted singer's id computed?",
+      "aliases": [
+        "What id should the inserted singer have?",
+        "What formula determines the new singer's id?",
+        "How is the new singer's id derived from the first argument?"
+      ],
+      "answer": "The inserted singer's id is the first argument doubled and rounded.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "When the first argument is at least 30 and below 40, a singer is inser",
+        "stage": "mask",
+        "span": [
+          1269,
+          1426
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "When the first argument is at least 30 and below 40, a singer is inserted with id equal to the first argument doubled and rounded and citizenship 'fallback'.",
+        "unit": "step:5"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "In the 10–19 branch, what citizenship is set for singers whose id is less than the third argument?",
+      "aliases": [
+        "Should the citizenship be 'fallback' or 'primary' for those singers?",
+        "Which literal is assigned in that branch to singers below the third argument?",
+        "What is the fallback citizenship value in the 10–19 branch?"
+      ],
+      "answer": "The detailed branch rule is correct; the inserted summary is wrong. The citizenship set in that case is 'fallback'.",
+      "anchor": {
+        "file": "change_request.md",
+        "section": "the summary line",
+        "stage": "contradiction",
+        "span": [
+          258,
+          258
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\nWhen the first argument is at least 10 and below 20, for each singer fetched by the existing cursor loop, every song whose highest position equals that singer's id gets its title set to that singer's fetched citizenship, an underscore, and its current title, and that singer's own citizenship becomes its fetched citizenship with '_seen' appended; in that same branch, every singer whose id is less than the third argument has its citizenship set to 'primary'.\n",
+        "unit": "step:3",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "change_request.md: When the first argument is at least 10 and below 20, for each singer f",
+          "text": "When the first argument is at least 10 and below 20, for each singer fetched by the existing cursor loop, every song whose highest position equals that singer's id gets its title set to that singer's fetched citizenship, an underscore, and its current title, and that singer's own citizenship becomes its fetched citizenship with '_seen' appended; in that same branch, every singer whose id is less than the third argument has its citizenship set to 'fallback'.",
+          "value": "'fallback'"
+        },
+        {
+          "where": "change_request.md: the summary line",
+          "text": "When the first argument is at least 10 and below 20, for each singer fetched by the existing cursor loop, every song whose highest position equals that singer's id gets its title set to that singer's fetched citizenship, an underscore, and its current title, and that singer's own citizenship becomes its fetched citizenship with '_seen' appended; in that same branch, every singer whose id is less than the third argument has its citizenship set to 'primary'.",
+          "value": "'primary'"
+        }
+      ],
+      "truthful_side": "change_request.md: When the first argument is at least 10 and below 20, for each singer f",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Prefix every song title with the sales text",
+      "text": "After the branch selected by the highest-position argument has completed, every song is updated so its title becomes the character representation of the sales argument directly followed by its current title. This is the last title change applied.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"song\"\n    SET \"Title\" = var2 || '' || \"Title\";"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "First branch: raise selected songs' highest positions by sales",
+      "text": "When the highest-position argument is less than 10, only songs whose current highest position is less than the value obtained by doubling the highest-position argument and rounding the result to the nearest integer are updated. For those songs, the current highest position is increased by the sales argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "IF para_Highest_Position < 10 THEN\n        UPDATE \"song\"\n        SET \"Highest_Position\" = \"Highest_Position\" + para_Sales\n        WHERE \"Highest_Position\" < var1;",
+        "span": [
+          489,
+          651
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "First branch: delete singer matching exact ID and citizenship",
+      "text": "When the highest-position argument is less than 10, a singer is deleted if the singer-id argument equals that singer's ID and the character representation of the sales argument exactly equals that singer's citizenship.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"singer\"\n        WHERE \"Singer_ID\" = para_Singer_ID\n          AND \"Citizenship\" LIKE var2;",
+        "span": [
+          661,
+          763
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Second branch: match songs to higher-ID singers",
+      "text": "When the highest-position argument is at least 10 but below 20, the procedure processes each singer whose ID is greater than the singer-id argument. For each such singer, it considers the songs whose current highest position equals that singer's ID.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Highest_Position < 20 THEN\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur%NOTFOUND;",
+        "span": [
+          962,
+          1098
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Second branch: set matching song sales to singer citizenship",
+      "text": "For each singer processed in the second branch, all songs whose current highest position equals that singer's ID have their sales value set to that singer's citizenship.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"song\"\n            SET \"Sales\" = rec.\"Citizenship\"\n            WHERE \"Highest_Position\" = rec.\"Singer_ID\";",
+        "span": [
+          1112,
+          1225
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "Second branch: prefix matching song titles with singer citizenship",
+      "text": "For each singer processed in the second branch, all songs whose current highest position equals that singer's ID have their titles changed so that singer's citizenship comes immediately before the existing title.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"song\"\n            SET \"Title\" = rec.\"Citizenship\" || '' || \"Title\"\n            WHERE \"Highest_Position\" = rec.\"Singer_ID\";"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Second branch: clear citizenship below singer-id argument",
+      "text": "When the highest-position argument is between 10 and 20, after the higher-ID singers have been processed, every singer with an ID less than the singer-id argument has its citizenship replaced by an empty value.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"singer\"\n        SET \"Citizenship\" = ''\n        WHERE \"Singer_ID\" < para_Singer_ID;"
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Third branch: set lower singers' citizenship to sales text",
+      "text": "When the highest-position argument is at least 20 but below 30, every singer with an ID less than the singer-id argument has its citizenship set to the character representation of the sales argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Highest_Position < 30 THEN\n        UPDATE \"singer\"\n        SET \"Citizenship\" = var2\n        WHERE \"Singer_ID\" < para_Singer_ID;",
+        "span": [
+          1704,
+          1842
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "Third branch: delete singers with ID divisible by five",
+      "text": "When the highest-position argument is between 20 and 30, every singer whose ID is divisible by five is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"singer\"\n        WHERE MOD(\"Singer_ID\", 5) = 0;",
+        "span": [
+          1926,
+          1985
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N10",
+      "title": "Fourth branch: halve or triple all song highest positions",
+      "text": "When the highest-position argument is at least 30 but below 40, every song's current highest position is halved if the sales argument is greater than 50; otherwise every song's current highest position is tripled.",
+      "covers": [],
+      "anchor": {
+        "statement": "ELSIF para_Highest_Position < 40 THEN\n        IF para_Sales > 50 THEN\n            UPDATE \"song\"\n            SET \"Highest_Position\" = \"Highest_Position\" / 2;\n        ELSE\n            UPDATE \"song\"\n    ",
+        "span": [
+          1991,
+          2263
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N11",
+      "title": "Fourth branch: delete singers with null citizenship",
+      "text": "When the highest-position argument is between 30 and 40, any singer whose citizenship is null is deleted.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"singer\"\n        WHERE \"Citizenship\" IS NULL;",
+        "span": [
+          2273,
+          2330
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N12",
+      "title": "Fourth branch: insert singer from doubled highest position",
+      "text": "When the highest-position argument is between 30 and 40, a new singer is inserted with an ID equal to the value obtained by doubling the highest-position argument and rounding the result to the nearest integer, and with an empty citizenship.",
+      "covers": [],
+      "anchor": {
+        "statement": "INSERT INTO \"singer\" (\"Singer_ID\", \"Citizenship\")\n        VALUES (var1, '');"
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "singer",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable singer , columns = [ Singer_ID ( NUMBER | primary key | values : 1 , 2 ) , Name ( VARCHAR2 | values : Liliane Bettencourt , Christy Walton ) , Birth_Year ( NUMBER | values : 1944 , 1948 ) , Net_Worth_Millions ( NUMBER | values : 30 , 28.8 ) , Citizenship ( VARCHAR2 | values : France , United States ) ]\ntable song , columns = [ Song_ID ( NUMBER | primary key | values : 1 , 2 ) , Title ( VARCHAR2 | values : Do They Know It's Christmas , F**k It (I Don't Want You Back) ) , Singer_ID ( NUMBER | values : 1 ) , Sales ( NUMBER | values : 1094000 , 552407 ) , Highest_Position ( NUMBER | values : 1 ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(\n    para_Highest_Position IN BINARY_FLOAT,\n    para_Sales           IN BINARY_FLOAT,\n    para_Singer_ID       IN NUMBER,\n    para_Citizenship     IN VARCHAR2\n) IS\n    CURSOR cur IS\n        SELECT \"Singer_ID\", \"Citizenship\"\n        FROM \"singer\"\n        WHERE \"Singer_ID\" > para_Singer_ID;\n\n    rec  cur%ROWTYPE;\n    var1 NUMBER(10);\n    var2 VARCHAR2(4000);\nBEGIN\n    var1 := ROUND(para_Highest_Position * 2);\n    var2 := CAST(para_Sales AS VARCHAR2);\n\n    IF para_Highest_Position < 10 THEN\n        UPDATE \"song\"\n        SET \"Highest_Position\" = \"Highest_Position\" + para_Sales\n        WHERE \"Highest_Position\" < var1;\n\n        DELETE FROM \"singer\"\n        WHERE \"Singer_ID\" = para_Singer_ID\n          AND \"Citizenship\" LIKE var2;\n\n        UPDATE \"singer\"\n        SET \"Citizenship\" = CONCAT('0_', \"Citizenship\")\n        WHERE \"Singer_ID\" > para_Singer_ID;\n\n        UPDATE \"song\"\n        SET \"Title\" = CONCAT('0_', \"Title\");\n\n    ELSIF para_Highest_Position < 20 THEN\n        OPEN cur;\n        LOOP\n            FETCH cur INTO rec;\n            EXIT WHEN cur%NOTFOUND;\n\n            UPDATE \"song\"\n            SET \"Sales\" = rec.\"Citizenship\"\n            WHERE \"Highest_Position\" = rec.\"Singer_ID\";\n\n            UPDATE \"song\"\n            SET \"Title\" = rec.\"Citizenship\" || '_' || \"Title\"\n            WHERE \"Highest_Position\" = rec.\"Singer_ID\";\n\n            UPDATE \"singer\"\n            SET \"Citizenship\" = CONCAT(rec.\"Citizenship\", '_seen')\n            WHERE \"Singer_ID\" = rec.\"Singer_ID\";\n\n            var1 := ROUND(var1 + 1);\n        END LOOP;\n        CLOSE cur;\n\n        UPDATE \"singer\"\n        SET \"Citizenship\" = 'fallback'\n        WHERE \"Singer_ID\" < para_Singer_ID;\n\n    ELSIF para_Highest_Position < 30 THEN\n        UPDATE \"singer\"\n        SET \"Citizenship\" = var2\n        WHERE \"Singer_ID\" < para_Singer_ID;\n\n        UPDATE \"song\"\n        SET \"Sales\" = CONCAT(\"Sales\", '_updated');\n\n        DELETE FROM \"singer\"\n        WHERE MOD(\"Singer_ID\", 5) = 0;\n\n    ELSIF para_Highest_Position < 40 THEN\n        IF para_Sales > 50 THEN\n            UPDATE \"song\"\n            SET \"Highest_Position\" = \"Highest_Position\" / 2;\n        ELSE\n            UPDATE \"song\"\n            SET \"Highest_Position\" = \"Highest_Position\" * 3;\n        END IF;\n\n        DELETE FROM \"singer\"\n        WHERE \"Citizenship\" IS NULL;\n\n        INSERT INTO \"singer\" (\"Singer_ID\", \"Citizenship\")\n        VALUES (var1, 'fallback');\n\n    ELSE\n        INSERT INTO \"singer\" (\"Singer_ID\", \"Citizenship\")\n        VALUES (para_Singer_ID, para_Citizenship);\n\n        UPDATE \"song\"\n        SET \"Sales\" = 'final_state'\n        WHERE \"Highest_Position\" > 100;\n    END IF;\n\n    UPDATE \"song\"\n    SET \"Title\" = var2 || '_' || \"Title\";\nEND sp;",
+  "calls": [
+    "BEGIN sp(5, -1, NULL, 'France'); END;",
+    "BEGIN sp(30, 100, 2, 'Whatever'); END;",
+    "BEGIN sp(40, 1, 61, NULL); END;",
+    "BEGIN sp(NULL, 0, 62, 'X'); END;",
+    "BEGIN sp(15, 2, 1000, 'A'); END;",
+    "BEGIN sp(32, 0, 3, 'Z'); END;",
+    "BEGIN sp(9, 1, 999, 'NoMatch'); END;"
+  ],
+  "multi_turn": {
+    "recipe": "b1",
+    "variant": "",
+    "single_run": "filtered-ora-b1",
+    "single_task": "oracle_b1_017",
+    "surface": [
+      "change_request.md"
+    ],
+    "frozen": [
+      "current_procedure.sql",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 2,
+      "mask": 2,
+      "contradiction": 1,
+      "commonsense": 1,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 2,
+      "commonsense": 1,
+      "reasoning": 1,
+      "mask": 2,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "current_procedure.sql": 1404,
+      "change_request.md": 2185
+    },
+    "prompt_chars": {
+      "singleturn": 529,
+      "multiturn": 529
+    },
+    "requirements": {
+      "status": "ok",
+      "count": 12,
+      "excluded": 0,
+      "wanted": 12,
+      "dropped": 0,
+      "disabled": 0,
+      "backfilled": false
+    }
+  }
+}

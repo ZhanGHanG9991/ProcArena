@@ -1,0 +1,74 @@
+{
+  "layers": [
+    {
+      "op": "commonsense",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 816,
+          "end": 996,
+          "original": "Any such record whose school number is strictly greater than the first argument and whose driver number is strictly greater than the second argument gets that count plus 1 instead.",
+          "replacement": "Any such record whose school number is greater than the first argument and whose driver number is greater than the second argument gets that count plus 1 instead.",
+          "result_start": 816,
+          "result_end": 978
+        }
+      ]
+    },
+    {
+      "op": "reasoning",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 726,
+          "end": 815,
+          "original": "Surviving school bus records get years working equal to the count from the existing loop.",
+          "replacement": "For every surviving school bus record, years working is the existing-loop count, plus exactly one when the record's school number is greater than the first argument and its driver number is greater than the second argument.",
+          "result_start": 726,
+          "result_end": 949
+        }
+      ]
+    },
+    {
+      "op": "jargon",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 438,
+          "end": 725,
+          "original": "When it finishes, every driver's age is the sixth argument, except: a driver whose home city is exactly the fourth argument ends at the sixth argument minus 1, and a driver whose name is exactly the fifth argument ends at the sixth argument plus 1. If both match, the plus-1 result wins.",
+          "replacement": "When it finishes, every driver's age is the sixth argument, subject to the Sunderland clause.",
+          "result_start": 438,
+          "result_end": 531
+        }
+      ]
+    },
+    {
+      "op": "mask",
+      "edits": [
+        {
+          "surface": "prompt",
+          "start": 0,
+          "end": 100,
+          "original": "Complete the missing block in incomplete_procedure.sql using only the school bus and driver records.",
+          "replacement": "Complete the missing block in incomplete_procedure.sql using the school bus and driver records.",
+          "result_start": 0,
+          "result_end": 95
+        }
+      ]
+    },
+    {
+      "op": "contradiction",
+      "edits": [
+        {
+          "surface": "incomplete_procedure.sql",
+          "start": 697,
+          "end": 825,
+          "original": "-- TODO: TODO: finish the remaining driver age adjustments and update the school bus years-working totals from the counted rows.",
+          "replacement": "-- TODO: finish the remaining driver age adjustments and commit the school bus years-working totals from the counted rows.",
+          "result_start": 697,
+          "result_end": 819
+        }
+      ]
+    }
+  ]
+}

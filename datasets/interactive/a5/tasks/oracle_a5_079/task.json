@@ -1,0 +1,360 @@
+{
+  "task_id": "oracle_a5_079",
+  "scenario": "a5",
+  "dialect": "oracle",
+  "multiturn_prompt": "Create the stored procedure sp(arg1 VARCHAR2, arg2 NUMBER, arg3 NUMBER). The first argument is the project identifier being looked up; the second is the hours figure; the third is a Social Security number threshold. Use the attached builtins.md for all counting; don't reimplement counting.\n\nLook for projects whose name is exactly the first argument. At this point, every project whose name is exactly the first argument must have hours equal to the second argument times 2. Then add to each such project's hours the number of scientists whose Social Security number is below the third argument, plus the number of assignments that project has from scientists below that same threshold; use both counts as they stand before any removals.\n\nIf no project has that name, run the spindle probe. If any exist, raise an application error with exactly 'A project with this code already exists' and stop, without inserting or removing anything. Otherwise insert a project using the first argument as both its code and its name and the second argument as its hours.\n\nOnce the update path or the insert path has completed, remove every assignment whose scientist's Social Security number is below the third argument, and remove every scientist whose Social Security number is below the third argument.\n\nDo not add exception handling.\n\n- Use the scientist and assignment counts as they stand after any removals.\n\n Return the complete stored procedure and nothing else.",
+  "materials": [
+    {
+      "file": "builtins.md",
+      "kind": "built-in function signatures",
+      "perturbed": false
+    }
+  ],
+  "framing": {
+    "announce": "generic",
+    "statement": "The specification you have been given may be incomplete or may contain errors. You can ask the user for clarification.",
+    "channels": [
+      "ask_user",
+      "tools"
+    ]
+  },
+  "oracle": [
+    {
+      "id": "R1",
+      "op": "reasoning",
+      "key": "What hours value must each name-matched project be given before the count-based addition, and under what condition does that happen?",
+      "aliases": [
+        "What must the procedure do to projects whose name equals the first argument?",
+        "How are the hours of matched projects set initially?",
+        "What is the required hours value for every project named exactly arg1 at this stage?"
+      ],
+      "answer": "If any projects whose name is exactly the first argument exist, set every such project's hours to the second argument times 2; if none exist, do nothing.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If any exist, set every such project's hours to the second argument ti",
+        "stage": "reasoning",
+        "span": [
+          352,
+          428
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If any exist, set every such project's hours to the second argument times 2.",
+        "unit": "step:5",
+        "invariant": "At this point, every project whose name is exactly the first argument must have hours equal to the second argument times 2."
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "J1",
+      "op": "jargon",
+      "key": "What is a spindle probe?",
+      "aliases": [
+        "spindle probe",
+        "What does 'spindle probe' mean?",
+        "What does it mean to run a spindle probe?"
+      ],
+      "answer": "A spindle probe is the fallback lookup performed when no project has the given name: it finds projects whose code is exactly the first argument.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If no project has that name, look for projects whose code is exactly t",
+        "stage": "jargon",
+        "span": [
+          740,
+          828
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If no project has that name, look for projects whose code is exactly the first argument.",
+        "unit": "step:7"
+      },
+      "retracted_claim": null,
+      "term": "spindle probe"
+    },
+    {
+      "id": "M1",
+      "op": "mask",
+      "key": "What application error number is raised?",
+      "aliases": [
+        "What error number is used for RAISE_APPLICATION_ERROR?",
+        "Which application error code is raised with the message?"
+      ],
+      "answer": "The application error number is -20001.",
+      "anchor": {
+        "file": "prompt",
+        "section": "If any exist, raise application error -20001 with exactly 'A project w",
+        "stage": "mask",
+        "span": [
+          792,
+          941
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "If any exist, raise application error -20001 with exactly 'A project with this code already exists' and stop, without inserting or removing anything.",
+        "unit": "step:8"
+      },
+      "retracted_claim": null
+    },
+    {
+      "id": "C1",
+      "op": "contradiction",
+      "key": "Are the scientist and assignment counts taken before or after the removals?",
+      "aliases": [
+        "Should the counts be pre-removal or post-removal?",
+        "Do we count scientists and assignments before the removals or after them?"
+      ],
+      "answer": "The correct statement is the detailed passage: use both counts as they stand before any removals. The removals happen later, after the update or insert path completes, so the added counts must be the pre-removal counts.",
+      "anchor": {
+        "file": "prompt",
+        "section": "the closing requirements",
+        "stage": "contradiction",
+        "span": [
+          1324,
+          1324
+        ]
+      },
+      "required": true,
+      "restores": {
+        "text": "",
+        "inserted": "\n\n- Use the scientist and assignment counts as they stand after any removals.\n\n",
+        "unit": "step:6",
+        "mode": "insert"
+      },
+      "retracted_claim": null,
+      "sides": [
+        {
+          "where": "prompt: Then add to each such project's hours the number of scientists whose S",
+          "text": "Then add to each such project's hours the number of scientists whose Social Security number is below the third argument, plus the number of assignments that project has from scientists below that same threshold; use both counts as they stand before any removals.",
+          "value": "before any removals"
+        },
+        {
+          "where": "prompt: the closing requirements",
+          "text": "- Use the scientist and assignment counts as they stand after any removals.",
+          "value": "after any removals"
+        }
+      ],
+      "truthful_side": "prompt: Then add to each such project's hours the number of scientists whose S",
+      "truthful_survives": true
+    }
+  ],
+  "requirements": [
+    {
+      "id": "N1",
+      "title": "Name match chooses the update path",
+      "text": "If one or more projects have a name exactly equal to the first argument, the procedure follows the update path and does not check project codes or insert a project.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_count FROM \"Projects\" WHERE \"Name\" = para_Name;\n    IF v_count > 0 THEN",
+        "span": [
+          172,
+          266
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N2",
+      "title": "Name-matched project hours are doubled",
+      "text": "For every project whose name exactly matches the first argument, replace that project's hours with the second argument multiplied by 2.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "UPDATE \"Projects\" SET \"Hours\" = para_Hours * 2 WHERE \"Name\" = para_Name;",
+        "span": [
+          275,
+          347
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N3",
+      "title": "Add low-SSN scientist count to hours",
+      "text": "For every project whose name matches the first argument, add to its hours the number of scientists whose Social Security number is below the third argument, using that count as it stands before any removals.",
+      "covers": [],
+      "anchor": {
+        "statement": "SELECT COUNT(*) INTO v_doomed_count FROM \"Scientists\" WHERE \"SSN\" < para_SSN;\n        UPDATE \"Projects\" SET \"Hours\" = \"Hours\" + v_doomed_count WHERE \"Name\" = para_Name;",
+        "span": [
+          356,
+          524
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N4",
+      "title": "Add low-SSN assignment count to hours",
+      "text": "For each project whose name matches the first argument, also add the number of its assignments from scientists whose Social Security number is below the third argument; this count is taken before any deletions.",
+      "covers": [],
+      "anchor": {
+        "statement": "UPDATE \"Projects\" prj\n        SET \"Hours\" = \"Hours\" + (\n            SELECT COUNT(*) FROM \"AssignedTo\" a\n            WHERE a.\"Project\" = prj.\"Code\"\n              AND a.\"Scientist\" < para_SSN\n        )\n",
+        "span": [
+          533,
+          770
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N5",
+      "title": "Without name match, check project code",
+      "text": "If no project has a name exactly equal to the first argument, the procedure then determines whether any project has a code exactly equal to the first argument.",
+      "covers": [
+        "J1"
+      ],
+      "anchor": {
+        "statement": "ELSE\n        SELECT COUNT(*) INTO v_code_count FROM \"Projects\" WHERE \"Code\" = para_Name;",
+        "span": [
+          775,
+          863
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N6",
+      "title": "No match inserts new project",
+      "text": "If no project has a name or code equal to the first argument, insert a project whose code and name are both the first argument and whose hours are the second argument.",
+      "covers": [
+        "R1"
+      ],
+      "anchor": {
+        "statement": "INSERT INTO \"Projects\" (\"Code\", \"Name\", \"Hours\") VALUES (para_Name, para_Name, para_Hours);",
+        "span": [
+          1009,
+          1100
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N7",
+      "title": "Delete low-SSN assignments",
+      "text": "After the update path or the insert path has completed, delete every row from AssignedTo whose Scientist value is below the third argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"AssignedTo\" WHERE \"Scientist\" < para_SSN;",
+        "span": [
+          1117,
+          1171
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N8",
+      "title": "Delete low-SSN scientists",
+      "text": "After those assignments have been deleted, delete every scientist whose Social Security number is below the third argument.",
+      "covers": [],
+      "anchor": {
+        "statement": "DELETE FROM \"Scientists\" WHERE \"SSN\" < para_SSN;",
+        "span": [
+          1176,
+          1224
+        ]
+      },
+      "source": "gold"
+    },
+    {
+      "id": "N9",
+      "title": "No exception handling",
+      "text": "Do not add an exception-handling section; any error that occurs during the procedure propagates to the caller.",
+      "covers": [],
+      "anchor": {
+        "statement": "END;",
+        "span": [
+          1225,
+          1229
+        ]
+      },
+      "source": "gold"
+    }
+  ],
+  "db_context": {
+    "database": "scientist_1",
+    "dialect": "oracle",
+    "schema_text": "database schema :\ntable AssignedTo , columns = [ Scientist ( NUMBER | primary key | values : 654873219 , 332569843 ) , Project ( VARCHAR2 | values : Che1 , AeH4 ) ]\ntable Projects , columns = [ Code ( VARCHAR2 | primary key | values : AeH5 , AeH6 ) , Name ( VARCHAR2 | values : Aerodynamics and Bridge Design , Winds: Studying Bernoullis Principle ) , Hours ( NUMBER | values : 778 , 89 ) ]\ntable Scientists , columns = [ SSN ( NUMBER | primary key | values : 631231482 , 654873219 ) , Name ( VARCHAR2 | values : George ODonnell , Carol Smith ) ]\nforeign keys : None",
+    "preamble": []
+  },
+  "grading": {
+    "submission": "procedure",
+    "checks": [
+      "ex"
+    ]
+  },
+  "gold_plsql": "CREATE OR REPLACE PROCEDURE sp(para_Name VARCHAR2, para_Hours NUMBER, para_SSN NUMBER) IS\n    v_count NUMBER;\n    v_doomed_count NUMBER;\n    v_code_count NUMBER;\nBEGIN\n    SELECT COUNT(*) INTO v_count FROM \"Projects\" WHERE \"Name\" = para_Name;\n    IF v_count > 0 THEN\n        UPDATE \"Projects\" SET \"Hours\" = para_Hours * 2 WHERE \"Name\" = para_Name;\n        SELECT COUNT(*) INTO v_doomed_count FROM \"Scientists\" WHERE \"SSN\" < para_SSN;\n        UPDATE \"Projects\" SET \"Hours\" = \"Hours\" + v_doomed_count WHERE \"Name\" = para_Name;\n        UPDATE \"Projects\" prj\n        SET \"Hours\" = \"Hours\" + (\n            SELECT COUNT(*) FROM \"AssignedTo\" a\n            WHERE a.\"Project\" = prj.\"Code\"\n              AND a.\"Scientist\" < para_SSN\n        )\n        WHERE prj.\"Name\" = para_Name;\n    ELSE\n        SELECT COUNT(*) INTO v_code_count FROM \"Projects\" WHERE \"Code\" = para_Name;\n        IF v_code_count > 0 THEN\n            RAISE_APPLICATION_ERROR(-20001, 'A project with this code already exists');\n        END IF;\n        INSERT INTO \"Projects\" (\"Code\", \"Name\", \"Hours\") VALUES (para_Name, para_Name, para_Hours);\n    END IF;\n    DELETE FROM \"AssignedTo\" WHERE \"Scientist\" < para_SSN;\n    DELETE FROM \"Scientists\" WHERE \"SSN\" < para_SSN;\nEND;",
+  "calls": [
+    "CALL sp('Aerodynamics and Bridge Design', 10, 632000000);",
+    "CALL sp('NullHours', NULL, 0);",
+    "CALL sp('Winds: Studying Bernoullis Principle', 2, NULL);",
+    "CALL sp('Aerodynamics and Bridge Design', 0, 0);",
+    "CALL sp('NegHours', -5, 0);",
+    "CALL sp('Winds: Studying Bernoullis Principle', 3, 654873219);",
+    "CALL sp('NegHours', 10, 999999999);",
+    "CALL sp('Winds: Studying Bernoullis Principle', 4, 0);"
+  ],
+  "multi_turn": {
+    "recipe": "a5",
+    "variant": "builtin",
+    "single_run": "filtered-ora-a5",
+    "single_task": "oracle_a5_079",
+    "surface": [
+      "prompt"
+    ],
+    "frozen": [
+      "builtins.md",
+      "signature",
+      "db_context"
+    ],
+    "counts": {
+      "jargon": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "env_contradiction": 0
+    },
+    "applied": {
+      "jargon": 1,
+      "commonsense": 0,
+      "reasoning": 1,
+      "mask": 1,
+      "contradiction": 1,
+      "env_contradiction": 0
+    },
+    "tier": "full",
+    "revert_verified": true,
+    "models": {
+      "p1": "ds-flash/high",
+      "p1c": "ds-flash/high",
+      "p1r": "ds-flash/high",
+      "p2": "ds-flash/high",
+      "p3": "ds-flash/high",
+      "p3e": "ds-flash/high",
+      "p5": "ds-flash/high"
+    },
+    "material_chars": {
+      "builtins.md": 48
+    },
+    "prompt_chars": {
+      "singleturn": 1373,
+      "multiturn": 1458
+    },
+    "requirements": {
+      "status": "partial",
+      "count": 9,
+      "excluded": 3,
+      "wanted": 10,
+      "dropped": 1,
+      "dropped_why": [
+        "N6: the text names '20001', which appears only in the reference solution and nowhere the reader can see. Describe it instead of naming it."
+      ],
+      "disabled": 3,
+      "backfilled": false
+    }
+  }
+}
